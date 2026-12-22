@@ -13,6 +13,32 @@ Point at the video in your browser and click MDM's **Download video** button ove
 
 If the button turns amber and says **Open the post to download it**, the feed didn't say which post the video belongs to: click the post's date, or open the video on its own page, and use the button there.
 
+## Facebook Stories
+
+Open the individual story in your signed-in browser and pause it so it stays on the screen.
+Click **Download video** over the player. The extension looks for that story's own MP4
+or its DASH or HLS stream.
+If you opened the story from the tray, the extension may request the same story page again
+to find the file. If Facebook only supplies a video ID, MDM tries the video's watch page.
+Pasting a `/stories/…` address into MDM doesn't use the extension's lookup.
+
+Facebook can leave an earlier story in the address bar. The button first matches the MP4
+the player loaded against the paused video (duration, size and tracks), so the story on
+screen is the one sent. If two files match, or none, it shows a warning instead of guessing:
+let the story play for a moment, pause it and click again.
+
+Some stories play as separate picture and sound tracks. Then the button sends the video's
+own page (`facebook.com/watch/?v=…`, the video the player's picture track belongs to), and
+MDM joins both tracks into one file.
+
+When a story shares a reel and the story file is unavailable, the button can follow the
+story's own reel link, including **View reel on Instagram**. MDM offers the full reel,
+which may be longer than the preview in the story. Check the title, choose a quality
+and click **Download now**.
+
+If the story changes during the lookup, pause the one you want and click again.
+Expired stories, photos and stories without an identifiable video may have no download.
+
 ## With the video's link
 
 1. Copy the video's own link: open the video or the post on its own page and copy the address. A reel's (`facebook.com/reel/...`), a video's (`facebook.com/watch/?v=...`) and a post's own address work; your feed's address doesn't.

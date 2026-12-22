@@ -352,6 +352,7 @@
       if (state === "off") return { act: "flash", kind: "off", text: t("video_off") };
       // "several" (#1092): more than one of what the tab played fits the video.
       if (state === "unnamed" || state === "several") return { act: "flash", kind: "warn", text: t("video_unnamed") };
+      if (state === "no-story") return { act: "flash", kind: "warn", text: t("video_no_choices") };
       if (state === "feed") return { act: "flash", kind: "warn", text: t("video_open_post") };
     }
     // "use-window", "gone" (the app forgot it: restarted), a choice the app didn't take, and
@@ -580,6 +581,23 @@
     return null;
   }
 
+  // The story tray and an entire bucket aren't one story. The last part names the card,
+  // not the video it holds. Facebook also writes the padding as %3D in some links.
+  function facebookStory(u) {
+    if (u.protocol !== "https:" || !/^(?:(?:www|m|web|mobile|touch)\.)?facebook\.com$/.test(u.hostname)) return "";
+    const m = /^\/stories\/\d+\/([^/]+)\/?$/.exec(u.pathname);
+    const key = m && decoded(m[1]);
+    return /^(?:Uzpf[\w+-]{6,160}={0,2}|\d{6,24})$/.test(key || "") ? key : "";
+  }
+
+  function facebookPlayerId(v, top) {
+    const none = new Map();
+    return nearest(v, (node) => {
+      const id = node.getAttribute?.("data-video-id");
+      return { sure: /^\d{6,}$/.test(id || "") ? new Map([[id, id]]) : none, maybe: none };
+    }, top);
+  }
+
   // The big sites with feeds: what names a post in their pages, the address yt-dlp reads it by
   // (its extractors' own address shapes), and their pages that are one video's own.
   const SITES = [
@@ -638,19 +656,14 @@
       // A sponsored post's player names nothing: nothing goes.
       hosts: /^(?:[\w-]+\.)?facebook\.com$/,
       embed: (u) => /^\/plugins\/video\.php$/.test(u.pathname),
-      find(v) {
+      find(v, url) {
+        // A story may link to a different post. Resolve its own attachment on the click.
+        if (facebookStory(url)) return null;
         const top = postAround(v, "aria-posinset");
         const none = new Map();
-        const own = nearest(
-          v,
-          (node) => {
-            const id = node.getAttribute?.("data-video-id");
-            return { sure: /^\d{6,}$/.test(id || "") ? new Map([[id, `https://www.facebook.com/reel/${id}/`]]) : none, maybe: none };
-          },
-          top,
-        );
+        const id = facebookPlayerId(v, top);
+        if (id) return `https://www.facebook.com/reel/${id}/`;
         return (
-          own ||
           nearest(v, (node) => ({ sure: this.read(node).sure, maybe: none }), top) ||
           nearest(v, (node) => ({ sure: none, maybe: this.read(node).maybe }), top)
         );
@@ -695,8 +708,9 @@
         return { sure, maybe };
       },
       own: (u) =>
-        /^\/(?:reel\/\d|watch\/?$|video\.php$|[^/]+\/videos\/|[^/]+\/posts\/|permalink\.php$|story\.php$|groups\/[^/]+\/(?:permalink|posts)\/|plugins\/video\.php$|share\/[vrp]\/)/.test(u.pathname) &&
-        (!/^\/watch\/?$/.test(u.pathname) || /^\d+$/.test(u.searchParams.get("v") || "")),
+        Boolean(facebookStory(u)) ||
+        (/^\/(?:reel\/\d|watch\/?$|video\.php$|[^/]+\/videos\/|[^/]+\/posts\/|permalink\.php$|story\.php$|groups\/[^/]+\/(?:permalink|posts)\/|plugins\/video\.php$|share\/[vrp]\/)/.test(u.pathname) &&
+          (!/^\/watch\/?$/.test(u.pathname) || /^\d+$/.test(u.searchParams.get("v") || ""))),
     },
     {
       // A post's timestamp links to it (/<user>/status/<id>); other status links (a quoted post,
@@ -1805,11 +1819,219 @@ button:focus-visible { outline: none; }
     }
     return pageStreamAt.url;
   }
+  // ---- Facebook story files ---------------------------------------------------------------
+  // A Story's player often has a blob: source. Facebook supplies complete files in the
+  // attachment's delivery data. Neither a DASH byte range nor the first file on the page
+  // (often a preloaded story) is a substitute.
+  function storyMedia(value, stream) {
+    if (typeof value !== "string" || value.length > 16384) return "";
+    try {
+      const u = new URL(value);
+      if (u.protocol !== "https:" || u.username || u.password || u.port || !/(^|\.)(?:fbcdn\.net|cdninstagram\.com)$/.test(u.hostname)) return "";
+      if (!(stream ? /\.(?:mpd|m3u8)$/i : /\.mp4$/i).test(u.pathname)) return "";
+      if ([...u.searchParams.keys()].some((k) => /^(?:byte(?:start|end|range)|range)$/i.test(k))) return "";
+      return u.href;
+    } catch {
+      return "";
+    }
+  }
+
+  const storyFile = (url) => storyMedia(url, false);
+  const storyStream = (url) => storyMedia(url, true);
+
+  function storyAttachment(media) {
+    if (!media || (media.__typename && media.__typename !== "Video")) return null;
+    const old = media.videoDeliveryLegacyFields || media;
+    const delivery = media.videoDeliveryResponseFragment?.videoDeliveryResponseResult || media.videoDeliveryResponseResult || media;
+    const entries = (list) => Array.isArray(list) ? list.slice(0, 16) : [];
+    const progressive = entries(delivery.progressive_urls);
+    const hd = (p) => typeof p?.metadata?.quality === "string" && /^hd$/i.test(p.metadata.quality);
+    const src = [old.browser_native_hd_url, old.playable_url_quality_hd, old.hd_src, old.hdSrc,
+      ...progressive.filter(hd).map((p) => p.progressive_url), old.browser_native_sd_url, old.playable_url, old.sd_src, old.sdSrc,
+      ...progressive.map((p) => p?.progressive_url)].map(storyFile).find(Boolean);
+    if (src) return { src };
+    // A manifest describes both tracks. Never treat a DASH representation as the whole video.
+    const stream = [old.dash_manifest_url, old.playable_url_dash, ...entries(delivery.dash_manifest_urls).map((x) => x?.manifest_url),
+      ...entries(delivery.hls_playlist_urls).map((x) => x?.hls_playlist_url)].map(storyStream).find(Boolean);
+    if (stream) return { stream };
+    const id = media.videoID || media.videoId || media.video_id || (media.__typename === "Video" && media.id);
+    if (typeof id === "string" && /^\d{6,24}$/.test(id)) return { url: "https://www.facebook.com/watch/?v=" + id };
+    return null;
+  }
+
+  // The card can share a reel. Keep just its canonical address, from the closest container
+  // that holds this one player. An account link, an advertisement or two reels name nothing.
+  function storyReel(v) {
+    const read = (node) => {
+      const sure = new Map();
+      for (const { u: href } of linksIn(node)) {
+        // Facebook's outbound link wrapper. Read the destination without visiting the redirect.
+        const wrapped = /^https:\/\/(?:l|lm|www)\.facebook\.com\/l\.php\?/.test(href.href);
+        const u = wrapped ? linkTo(href.searchParams.get("u")) : href;
+        if (!u || u.protocol !== "https:" || u.port || u.username || u.password) continue;
+        const site = u.hostname.replace(/^(?:www|m|web)\./, "");
+        const id = /^\/reels?\/([\w-]{6,32})\/?$/.exec(u.pathname)?.[1];
+        if (!id) continue;
+        if (site === "instagram.com" || (site === "facebook.com" && /^\d+$/.test(id))) {
+          sure.set(site + id, "https://www." + site + "/reel/" + id + "/");
+        }
+      }
+      return { sure, maybe: new Map() };
+    };
+    const dialog = v.closest?.('[role="dialog"]');
+    const near = nearest(v, read, dialog || postAround(v, "aria-posinset"));
+    if (near || !v.getBoundingClientRect) return near;
+    // Facebook can mount the "View reel on Instagram" overlay separately from the player.
+    // A hidden preload does not count, but a second player on screen makes it ambiguous.
+    const scope = dialog || document;
+    const visible = [...scope.querySelectorAll("video")].filter((p) => {
+      const r = p.getBoundingClientRect();
+      return r.width >= 200 && r.height >= 112 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight &&
+        !p.closest('[aria-hidden="true"]') && getComputedStyle(p).visibility !== "hidden";
+    });
+    if (visible.length !== 1 || visible[0] !== v) return null;
+    const links = [...read(scope).sure.values()];
+    return links.length === 1 ? links[0] : null;
+  }
+
+  // Read JSON as data only. Walk the wrappers to find the exact card, then only its own
+  // attachment, never a nested recommendation, owner or an adjacent card in the bucket.
+  function storyIn(scripts, key, playerId) {
+    const found = new Map();
+    const records = new Map();
+    // S:_ISC:<number> is a story card id. Never turn it into a watch URL.
+    let number = "";
+    try {
+      number = /^S:_ISC:(\d+)$/.exec(atob(key))?.[1] || "";
+    } catch {
+      // A numeric key needs no decoding.
+    }
+    const matches = (x) => x === key || (number && x === number);
+    let bytes = 0;
+    let nodes = 0;
+    for (const text of scripts) {
+      if (!text) continue;
+      // An incomplete scan is different from conflicting attachments. Discard partial
+      // matches, but still allow a lookup on the clicked player.
+      if (text.length > 12 * 1024 * 1024) return undefined;
+      if (!text.includes(key) && !(number && text.includes(number)) && !/browser_native_|playable_url|progressive_urls|dash_manifest_url|hls_playlist_url/.test(text)) continue;
+      if ((bytes += text.length) > 12 * 1024 * 1024) return undefined;
+      const stack = [];
+      try {
+        stack.push(JSON.parse(text));
+      } catch {
+        continue;
+      }
+      while (stack.length) {
+        const node = stack.pop();
+        if (!node || typeof node !== "object") continue;
+        if (++nodes > 100000) return undefined;
+        if (node.__typename === "Video" && typeof node.id === "string") {
+          const record = storyAttachment(node);
+          if (record?.src || (record?.stream && !records.has(node.id))) records.set(node.id, record);
+        }
+        if ((matches(node.id) || matches(node.story_card_id) || matches(node.post_id)) && Array.isArray(node.attachments)) {
+          for (const a of node.attachments) {
+            const media = a?.media || a?.styles?.attachment?.media || a?.style_type_renderer?.attachment?.media;
+            if (playerId && media?.id && media.id !== playerId) return null;
+            const target = storyAttachment(media);
+            if (target) {
+              const id = media.videoID || media.videoId || media.video_id || media.id || target.src || target.stream;
+              if (!found.has(id) || target.src || (target.stream && !found.get(id).src)) found.set(id, target);
+            }
+          }
+        }
+        // A separate record can supply the file by id. Never index a neighbouring card's
+        // attachment as a standalone record, even if Facebook reused the video id.
+        for (const child of Object.values(node)) if (child && typeof child === "object" && child !== node.attachments) stack.push(child);
+      }
+    }
+    // undefined: no attachment here. null: conflicting matches, so don't try a different one.
+    if (!found.size) return records.get(playerId);
+    if (found.size !== 1) return null;
+    const [id, target] = found.entries().next().value;
+    const best = target.src ? target : records.get(id) || target;
+    return typeof id === "string" && /^\d{6,24}$/.test(id) ? { ...best, id } : best;
+  }
+
+  async function facebookStoryTarget(v, key, check = {}) {
+    const conflict = () => {
+      check.conflict = true;
+      return null;
+    };
+    if (v.mediaKeys || !key || facebookStory(location) !== key) return null;
+    const playerId = facebookPlayerId(v, postAround(v, "aria-posinset"));
+    const inline = storyIn((function* () {
+      for (const script of document.querySelectorAll('script[type="application/json"], script[data-sjs]')) yield script.textContent;
+    })(), key, playerId);
+    if (inline === null) return conflict();
+    if (inline?.src) return inline;
+    // Preserve the player's own id when the page has no card data. No nearby post links.
+    const reel = !playerId && storyReel(v);
+    if (reel) return { url: reel };
+    let player;
+    if (/^blob:/.test(v.currentSrc || "")) {
+      player = await send({ type: "story-player", blob: v.currentSrc });
+    } else if (!v.currentSrc && v.videoHeight && Number.isFinite(v.duration) && v.duration > 0) {
+      const r = v.getBoundingClientRect();
+      const at = { x: r.left + r.width / 2, y: r.top + r.height / 2, height: v.videoHeight, duration: v.duration };
+      player = await send({ type: "story-player", blob: "", at });
+    }
+    if (facebookStory(location) !== key || v.mediaKeys) return null;
+    const expected = playerId || inline?.id;
+    if (expected && player?.id && player.id !== expected) return conflict();
+    const ownFile = player?.urls?.map(storyFile).find(Boolean);
+    if (ownFile) return { src: ownFile };
+    const stream = inline?.stream || player?.urls?.map(storyStream).find(Boolean);
+    if (stream) return { stream };
+    const videoId = expected || player?.id;
+    const fallback = inline || (videoId ? { url: "https://www.facebook.com/watch/?v=" + videoId } : null);
+    const fresh = await readStoryPage(location.pathname, key, videoId);
+    if (fresh === null) return conflict();
+    return fresh === undefined ? fallback : fresh;
+  }
+
+  async function readStoryPage(path, key, videoId) {
+    // A story opened from the tray without navigating may have no data in the document.
+    // On request only, read its own page using the browser's normal same-origin session.
+    // No tracking parameters, redirects, executable scripts or requests to other origins.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const r = await fetch(location.origin + path, {
+        mode: "same-origin", credentials: "same-origin", redirect: "error", signal: controller.signal,
+      });
+      if (!r.ok || !r.body) return undefined;
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let html = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        html += value;
+        if (html.length > 12 * 1024 * 1024) return undefined;
+      }
+      return storyIn((function* () {
+        for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+          if (/\bdata-sjs\b|\btype\s*=\s*["']application\/json["']/i.test(m[1])) yield m[2];
+        }
+      })(), key, videoId);
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
+  }
+  // ---- end of Facebook story files
+
   // What the button sends for a video, and its look-up's key: what it plays (its blob:) when
   // nothing names it (#1092: what the tab played for it may still be offered), else the page (the
   // stream it wrote for it, read as the look-up starts).
-  const lookKey = (d) =>
-    d.url === null ? (d.blob ? `played ${d.blob}` : d.page ? `page ${location.href}` : null) : `${d.url} ${d.src}`;
+  const lookKey = (d) => {
+    if (d.story) return `${d.url} ${d.src || d.blob} ${d.playerKey}`;
+    if (d.url !== null) return `${d.url} ${d.src}`;
+    return d.blob ? `played ${d.blob}` : d.page ? `page ${location.href}` : null;
+  };
   // What download sends for the video now ({v, d, key}), kept a moment (the DOM walk is not free).
   let current = null;
   function describeNow(v) {
@@ -1881,10 +2103,13 @@ button:focus-visible { outline: none; }
   // look-ups running, #1053) is asked again rather than kept.
   function startLook(c, byUser = false) {
     if (!c || !c.key || c.d.drm || (c.d.src && !STREAM.test(c.d.src))) return null;
+    // Opening a story from the tray can require a same-origin page request. Never on hover.
+    if (c.d.story && !byUser) return null;
     const kept = looks.get(c.key);
     // A hover finishing after a pick must leave the handoff alone; a new click may refresh it.
     if (kept?.picked && !byUser) return kept;
-    if (usable(kept) && !(byUser && kept.state === "busy")) return kept;
+    if (c.d.story && kept && (kept.state === "no-story" || Date.now() - kept.at > 60000)) looks.delete(c.key);
+    else if (usable(kept) && !(byUser && kept.state === "busy")) return kept;
     // Nothing names it and it plays nothing yet: the stream its page wrote for it; none, nothing
     // to look up.
     const page = c.d.url === null && !c.d.blob && c.d.page ? pageStream() : "";
@@ -1901,7 +2126,8 @@ button:focus-visible { outline: none; }
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
     looks.set(c.key, l);
-    const alive = () => looks.get(c.key) === l && location.href === l.href;
+    const alive = () => looks.get(c.key) === l && location.href === l.href && (!c.d.story ||
+      (c.v.isConnected && !c.v.mediaKeys && storyPlayerKey(c.v) === c.d.playerKey && (!c.d.blob || c.v.currentSrc === c.d.blob)));
     // A look-up (`more`: #1092's stream the tab played, in place of the page's) followed until
     // `end`: the background's first answer and the state it came to.
     const lookUp = async (more, end) => {
@@ -1919,7 +2145,40 @@ button:focus-visible { outline: none; }
       }
       return { r, s };
     };
+    const finish = (s) => {
+      Object.assign(l, s, { at: Date.now() });
+      if (alive() && current && current.key === c.key) {
+        render();
+        if (menuOpen) fillMenu();
+      }
+      return l;
+    };
     l.done = (async () => {
+      if (c.d.story) {
+        // Facebook can advance the player while the address still names an old story.
+        // First identify the media the tab actually played. No story page request or
+        // post lookup is necessary when the MP4 header uniquely matches the player.
+        const loaded = await playedLook(c.v, lookUp, alive, true);
+        if (!alive()) return finish({ state: "no-story" });
+        if (loaded?.file || loaded?.storyStream) return finish(loaded);
+        if (loaded?.state === "several") return finish({ state: "no-story", conflict: true });
+        const check = {};
+        // The video of the picture track this player loaded: tied to the player, not to the
+        // address bar, which can still name an earlier story.
+        const target = loaded?.storyVideo ? { url: "https://www.facebook.com/watch/?v=" + loaded.storyVideo }
+          : await facebookStoryTarget(c.v, c.d.story, check);
+        if (check.conflict) return finish({ state: "no-story", conflict: true });
+        if (!alive()) return finish({ state: "no-story" });
+        if (target?.src) return finish({ state: "ready", file: true, played: target.src, ext: "mp4" });
+        if (!target?.url && !target?.stream) return finish({ state: "no-story" });
+        if (target.stream) {
+          l.storyStream = asked.src = target.stream;
+        } else {
+          // A video id without a progressive file goes through the normal watch-page lookup.
+          l.storyUrl = asked.url = target.url;
+          if (target.url.startsWith("https://www.instagram.com/reel/")) asked.storyReel = true;
+        }
+      }
       // #2324: a page's own sound player playing a blob: (a sound its page fetched, or streams):
       // what the tab loaded for it first, then the page. Such a page is rarely one yt-dlp reads
       // (a site's own player, often behind a sign-in), and this asks the app nothing: an MDM
@@ -1928,12 +2187,12 @@ button:focus-visible { outline: none; }
       if (sound && sound.show) l.show = sound.show;
       const { r, s: found } = sound ? { r: null, s: sound } : await lookUp({}, l.at + LOOKUP_MS);
       if (r && r.show) l.show = String(r.show);
-      if (r && r.post) l.post = String(r.post);
+      if (r && r.post && !c.d.story) l.post = String(r.post);
       let s = found;
       // #1092: the page found nothing (a feed, a post yt-dlp can't read, a site it doesn't
       // know): what the tab played for this video, when something fits it.
       // Not for an embedded YouTube player (#1965): what its page played is the page's own.
-      if (!sound && !c.d.embed && playedWanted(s) && alive()) {
+      if (!sound && !c.d.embed && !c.d.story && playedWanted(s) && alive()) {
         // Nothing played yet: the stream its page wrote for it, within the same minute (the
         // look-up ends then, whatever it found).
         const p =
@@ -1945,12 +2204,7 @@ button:focus-visible { outline: none; }
           s = { reason: undefined, message: undefined, notice: undefined, ...p };
         }
       }
-      Object.assign(l, s, { at: Date.now() });
-      if (alive() && current && current.key === c.key) {
-        render();
-        if (menuOpen) fillMenu();
-      }
-      return l;
+      return finish(s);
     })();
     render();
     return l;
@@ -1962,7 +2216,7 @@ button:focus-visible { outline: none; }
   // it is the page's only one playing something. A page's own sound player: its <audio>'s.
   function playedFacts(p) {
     const v = mediaOf(p);
-    const others = [...videos, ...audios].filter((o) => o !== v && (o.currentSrc || o.src));
+    const others = [...videos, ...audios].filter((o) => o !== v && (o.currentSrc || o.src || o.srcObject));
     const at = began.get(v) || 0;
     const next = at ? others.map((o) => began.get(o) || 0).filter((x) => x > at) : [];
     const d = v.duration;
@@ -1982,11 +2236,13 @@ button:focus-visible { outline: none; }
   // its turn (its qualities); "several" when more than one fits and none is clearly this one (said,
   // never guessed). `played`: what it is, for the window too. Null: nothing fits. `lookUp`:
   // startLook's.
-  async function playedLook(v, lookUp, alive) {
-    const r = await within(send({ type: "video-played", ...playedFacts(v) }), LOOKUP_MS);
+  async function playedLook(v, lookUp, alive, story = false) {
+    const r = await within(send({ type: "video-played", ...playedFacts(v), ...(story ? { story: true } : {}) }), LOOKUP_MS);
     if (r && Number(r.several) > 0) return { state: "several" };
+    if (story && r && typeof r.storyVideo === "string" && /^\d{6,24}$/.test(r.storyVideo)) return { storyVideo: r.storyVideo };
     const p = r && r.played;
     if (!p || typeof p.url !== "string" || !/^https?:/i.test(p.url) || !alive()) return null;
+    if (story && !(p.stream ? storyStream(p.url) : storyFile(p.url))) return null;
     if (!p.stream) {
       return {
         state: "ready",
@@ -1998,7 +2254,8 @@ button:focus-visible { outline: none; }
         size: Number(p.size) || 0,
       };
     }
-    const { r: again, s } = await lookUp({ played: p.url }, Date.now() + LOOKUP_MS);
+    const { r: again, s } = await lookUp({ played: p.url, ...(story ? { src: p.url } : {}) }, Date.now() + LOOKUP_MS);
+    if (story) return { ...s, storyStream: p.url };
     return { ...s, played: p.url, ...(again && again.show ? { show: String(again.show) } : {}) };
   }
 
@@ -2870,9 +3127,20 @@ button:focus-visible { outline: none; }
   }
   let hideTimer = 0;
 
+  // The same Facebook story URL may stay in the toolbar while the player is replaced.
+  // A source object, unlike its empty currentSrc string, distinguishes the two loads.
+  const storySources = new WeakMap();
+  let storySourceId = 0;
+  function storyPlayerKey(v) {
+    const object = v.srcObject || v;
+    if (!storySources.has(object)) storySources.set(object, ++storySourceId);
+    return storySources.get(object) + "-" + (began.get(v) || 0) + "-" + v.duration;
+  }
+
   // What the button sends for `v` (its rectangle `r`): see `download`.
   function describe(v, r) {
     const url = videoPage(v);
+    const story = v.localName === "video" && facebookStory(location);
     // What plays: a page's own sound player's <audio> for its box (soundIn).
     const m = mediaOf(v);
     // Its own plain file (not a stream the page assembles, blob:). Not beside a post a big site's
@@ -2884,7 +3152,8 @@ button:focus-visible { outline: none; }
     const embed = Boolean(embeddedYouTube(v));
     return {
       drm: Boolean(m.mediaKeys),
-      src: post ? "" : file,
+      src: story ? storyFile(file) : post ? "" : file,
+      ...(story ? { story, playerKey: storyPlayerKey(m) } : {}),
       // What a player fed by the page plays (a MediaSource's blob:): one per video it plays.
       blob: /^blob:/i.test(m.currentSrc || "") ? m.currentSrc : "",
       // Before it plays (no file, no blob:): the stream its page wrote for it is looked for as
@@ -3090,6 +3359,21 @@ button:focus-visible { outline: none; }
       let l = lookOf(c);
       if (row && (!l || l.picked || l.state !== "ready" || !row.token || row.token !== l.token)) return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
       setStatus({ state: "sending", text: t("video_sending") });
+      // Never give yt-dlp the story tray address, even through "All qualities" or on a
+      // change of story while the lookup was pending.
+      if (d.story && d.url !== location.href) return setStatus({ state: "warn", text: t("video_choice_expired") }, 7000);
+      if (d.story && !d.src) {
+        l = startLook(c, true);
+        if (l?.state === "pending") await within(l.done, LOOKUP_MS);
+        if (j.href !== location.href || j.video.currentSrc !== j.src || j.video.mediaKeys || !j.video.isConnected ||
+            d.playerKey !== storyPlayerKey(j.video)) {
+          return setStatus({ state: "warn", text: t("video_choice_expired") }, 7000);
+        }
+        if (!l?.file && !l?.storyUrl && !l?.storyStream) {
+          return setStatus({ state: "warn", text: t(l?.conflict ? "video_unnamed" : "video_no_choices"),
+            acts: [["retry", t("video_retry")]], again: { toWindow } }, 9000);
+        }
+      }
       // What the tab played for it (#1092) goes to the window too: the page has nothing.
       if (toWindow) return await useWindow(playedJob(j, l));
       if (l && l.file) return await useWindow(playedJob(j, l), { direct: true, words: qualityName(l, t) });
@@ -3122,6 +3406,8 @@ button:focus-visible { outline: none; }
   // The click `j` with what the tab played for its video (#1092, `l.played`): a file as the video's
   // own (`src`), a stream for the window.
   function playedJob(j, l) {
+    if (l?.storyStream) return { ...j, asked: { ...j.asked, src: l.storyStream } };
+    if (l?.storyUrl) return { ...j, asked: { ...j.asked, url: l.storyUrl, ...(l.asked.storyReel ? { storyReel: true } : {}) } };
     if (!l || !l.played) return j;
     return { ...j, asked: { ...j.asked, ...(l.file ? { src: l.played } : {}), played: l.played } };
   }
