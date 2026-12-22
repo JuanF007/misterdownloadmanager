@@ -2029,7 +2029,7 @@ button:focus-visible { outline: none; }
         if (html.length > 12 * 1024 * 1024) return undefined;
       }
       return storyIn((function* () {
-        for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+        for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
           if (/\bdata-sjs\b|\btype\s*=\s*["']application\/json["']/i.test(m[1])) yield m[2];
         }
       })(), key, videoId);

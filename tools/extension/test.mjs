@@ -3159,7 +3159,8 @@ function samplePage(html) {
     if (named) v.currentSrc = blob;
     const text = data(card(id, media));
     const doc = { querySelectorAll: (s) => (s.startsWith("script") && inPage ? [{ textContent: text }] : []) };
-    const again = async () => (inPage ? { ok: false } : new Response('<script type="application/json" data-sjs>' + text + "</script>"));
+    // An HTML parser ends the script at this end tag too.
+    const again = async () => (inPage ? { ok: false } : new Response('<script type="application/json" data-sjs>' + text + "</script\t\n bar>"));
     const check = {};
     const target = await read(new URL(page), doc, again, async (m) => {
       if (m.type === "story-player") return { id: named, urls: [] };
