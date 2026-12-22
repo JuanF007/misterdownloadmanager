@@ -2578,7 +2578,9 @@ async function videoPlayed(m, sender) {
     // loaded twice (its address signed again) is one.
     const own = storyVideoId(candidates[0].url);
     if (candidates.some((c) => c !== candidates[0] && (!own || storyVideoId(c.url) !== own))) return { several: candidates.length };
-    if ([...ids].some((id) => id !== own)) return { several: candidates.length + ids.size };
+    // A picture track of another video fits as well. A manifest without an id of its own loads
+    // such tracks itself: they are its own as long as they name one video.
+    if (candidates[0].stream && !own ? ids.size > 1 : [...ids].some((id) => id !== own)) return { several: candidates.length + ids.size };
     candidates = candidates.slice(0, 1);
   }
   const r = playedChoice(candidates, v);

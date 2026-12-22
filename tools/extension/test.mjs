@@ -4381,7 +4381,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
     context.storyPlayerKey = () => "player";
     context.pick = async (...args) => { calls.push(["pick", ...args]); };
     const renewed = ready({ storyUrl: "https://www.facebook.com/watch/?v=234567890" });
-    for (const [token, expected] of [["renewed-token", []], ["live-token", ["pick"]]]) {
+    for (const [token, expected] of [["renewed", []], ["live-token", ["pick"]]]) {
       activeLook = ready();
       calls.length = 0;
       statuses.length = 0;
@@ -7664,9 +7664,9 @@ const MP4 = (() => {
   load(api, false);
   served = {};
   // `efg`: the text the CDN's field holds ("" for none); `sig` tells two addresses of one video apart.
-  const play = (name, seconds, efg, { tracks, sig = "a" } = {}) => {
+  const play = (name, seconds, efg, { tracks, height = 1280, sig = "a" } = {}) => {
     const url = cdn + name + ".mp4?" + (efg ? "efg=" + encodeURIComponent(Buffer.from(efg).toString("base64")) + "&" : "") + "oh=" + sig;
-    served[url] = { bytes: MP4({ seconds, height: 1280, data: 128 << 10, ...(tracks ? { tracks } : {}) }) };
+    served[url] = { bytes: MP4({ seconds, height, data: 128 << 10, ...(tracks ? { tracks } : {}) }) };
     listeners.responseStarted(res(url + "&bytestart=0&byteend=4095", "xmlhttprequest",
       H("video/mp4", { "Content-Length": "4096" }), { tabId: 4, frameId: 0, initiator: "https://www.facebook.com", statusCode: 200 }));
     return url;
@@ -7687,6 +7687,11 @@ const MP4 = (() => {
   play("again", 26.6, '{"video_id":4444444444}');
   play("again", 26.6, '{"video_id":4444444444}', { sig: "b" });
   const file = play("alone", 27.7, "");
+  // A manifest (90 s) and the picture track its player loaded from it.
+  const own = cdn + "own.mpd";
+  served[own] = { body: MPD(false) };
+  listeners.responseStarted(res(own, "xmlhttprequest", H("application/dash+xml"), { tabId: 4 }));
+  play("part", 90, '{"video_id":5555555555}', { ...picture, height: 1080 });
   await settle();
   await settle();
   assert.deepEqual(await ask(21.1), { storyVideo: "12345678901234567" }, "a number past 2^53 keeps its digits");
@@ -7695,6 +7700,7 @@ const MP4 = (() => {
   assert.ok((await ask(24.4)).several > 1, "a track without an id fits too: the other one's id is a guess");
   assert.ok((await ask(25.5)).several > 1, "a whole file and another video's track fit");
   assert.ok((await ask(26.6)).played?.url.startsWith(cdn + "again.mp4?"), "one video under two signed addresses is one");
+  assert.equal((await say({ type: "video-played", story: true, height: 1080, duration: 90 })).played?.url, own, "a manifest is no tie with its own track");
   ok("Facebook Stories: a video id keeps all its digits, and files that tie are said, never picked");
 
   // The length of a file the page's data names, read for the player's button.
