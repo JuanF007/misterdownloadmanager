@@ -4386,7 +4386,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       calls.length = 0;
       statuses.length = 0;
       context.startLook = () => ({ ...renewed, token });
-      await context.runDownload({ token: "live-token", choice: 1 });
+      await context.runDownload({ token: ready().token, choice: 1 });
       assert.deepEqual(calls.map(([name]) => name), expected, token);
       assert.equal(statuses.some((s) => s.text === "video_choice_expired"), !expected.length, token);
     }
