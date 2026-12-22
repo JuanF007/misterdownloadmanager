@@ -24,8 +24,10 @@ Pasting a `/stories/…` address into MDM doesn't use the extension's lookup.
 
 Facebook can leave an earlier story in the address bar. The button first matches the MP4
 the player loaded against the paused video (duration, size and tracks), so the story on
-screen is the one sent. If two files match, or none, it shows a warning instead of guessing:
-let the story play for a moment, pause it and click again.
+screen is the one sent. What the page itself says about the story in the address is used only
+when it names the player's own video or its file is as long as the video in the player.
+If two files match, or nothing can be tied to the player, the button shows a warning instead
+of guessing: let the story play for a moment, pause it and click again.
 
 Some stories play as separate picture and sound tracks. Then the button sends the video's
 own page (`facebook.com/watch/?v=…`, the video the player's picture track belongs to), and

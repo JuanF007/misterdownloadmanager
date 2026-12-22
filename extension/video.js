@@ -1947,7 +1947,10 @@ button:focus-visible { outline: none; }
       }
     }
     // undefined: no attachment here. null: conflicting matches, so don't try a different one.
-    if (!found.size) return records.get(playerId);
+    if (!found.size) {
+      const record = records.get(playerId);
+      return record && { ...record, id: playerId };
+    }
     if (found.size !== 1) return null;
     const [id, target] = found.entries().next().value;
     const best = target.src ? target : records.get(id) || target;
@@ -1965,10 +1968,7 @@ button:focus-visible { outline: none; }
       for (const script of document.querySelectorAll('script[type="application/json"], script[data-sjs]')) yield script.textContent;
     })(), key, playerId);
     if (inline === null) return conflict();
-    if (inline?.src) return inline;
-    // Preserve the player's own id when the page has no card data. No nearby post links.
-    const reel = !playerId && storyReel(v);
-    if (reel) return { url: reel };
+    if (inline?.src && playerId && inline.id === playerId) return inline;
     let player;
     if (/^blob:/.test(v.currentSrc || "")) {
       player = await send({ type: "story-player", blob: v.currentSrc });
@@ -1977,18 +1977,36 @@ button:focus-visible { outline: none; }
       const at = { x: r.left + r.width / 2, y: r.top + r.height / 2, height: v.videoHeight, duration: v.duration };
       player = await send({ type: "story-player", blob: "", at });
     }
-    if (facebookStory(location) !== key || v.mediaKeys) return null;
+    const gone = () => facebookStory(location) !== key || v.mediaKeys;
+    if (gone()) return null;
+    // The page's data is found by the address, which can still name an earlier story. It counts
+    // only as the player's: by the player's own video id, or, when either has none, by the
+    // length of its file. A page with no file has only its id.
+    const ownId = playerId || player?.id || "";
+    const fits = async (found) => {
+      if (ownId && found.id) return found.id === ownId;
+      const file = found.src || found.stream;
+      if (!file || !Number.isFinite(v.duration) || v.duration <= 0) return false;
+      return (await send({ type: "story-fits", url: file, duration: v.duration }))?.fits === true;
+    };
+    const inlineFits = Boolean(inline) && (await fits(inline));
+    if (gone()) return null;
+    if (inlineFits && inline.src) return inline;
+    // Preserve the player's own id when the page has no card data. No nearby post links.
+    const reel = !playerId && storyReel(v);
+    if (reel) return { url: reel };
     const expected = playerId || inline?.id;
     if (expected && player?.id && player.id !== expected) return conflict();
     const ownFile = player?.urls?.map(storyFile).find(Boolean);
     if (ownFile) return { src: ownFile };
-    const stream = inline?.stream || player?.urls?.map(storyStream).find(Boolean);
+    const stream = (inlineFits && inline.stream) || player?.urls?.map(storyStream).find(Boolean);
     if (stream) return { stream };
-    const videoId = expected || player?.id;
-    const fallback = inline || (videoId ? { url: "https://www.facebook.com/watch/?v=" + videoId } : null);
-    const fresh = await readStoryPage(location.pathname, key, videoId);
+    const fresh = await readStoryPage(location.pathname, key, ownId);
     if (fresh === null) return conflict();
-    return fresh === undefined ? fallback : fresh;
+    if (fresh && (await fits(fresh))) return fresh;
+    if (ownId) return { url: "https://www.facebook.com/watch/?v=" + ownId };
+    // The address names a video that can't be shown to be the player's: said, never sent.
+    return inline || fresh ? conflict() : null;
   }
 
   async function readStoryPage(path, key, videoId) {
@@ -2216,7 +2234,7 @@ button:focus-visible { outline: none; }
   // it is the page's only one playing something. A page's own sound player: its <audio>'s.
   function playedFacts(p) {
     const v = mediaOf(p);
-    const others = [...videos, ...audios].filter((o) => o !== v && (o.currentSrc || o.src || o.srcObject));
+    const others = [...videos, ...audios].filter((o) => o !== v && (o.currentSrc || o.src));
     const at = began.get(v) || 0;
     const next = at ? others.map((o) => began.get(o) || 0).filter((x) => x > at) : [];
     const d = v.duration;
@@ -3373,6 +3391,8 @@ button:focus-visible { outline: none; }
           return setStatus({ state: "warn", text: t(l?.conflict ? "video_unnamed" : "video_no_choices"),
             acts: [["retry", t("video_retry")]], again: { toWindow } }, 9000);
         }
+        // A look-up kept too long was made again: the row's number is a place in the old list.
+        if (row && (l.state !== "ready" || row.token !== l.token)) return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
       }
       // What the tab played for it (#1092) goes to the window too: the page has nothing.
       if (toWindow) return await useWindow(playedJob(j, l));

@@ -3067,9 +3067,14 @@ function samplePage(html) {
   const neighbor = card(btoa("S:_ISC:1234567890123457"), { browser_native_hd_url: other });
   const legacy = card(id, { videoDeliveryLegacyFields: { browser_native_sd_url: sd, browser_native_hd_url: hd } });
   const player = videos[0];
+  player.duration = 33.467;
+  // Here the page's file has the player's length; `behind` below has the ones that don't.
   const resolve = async (text, fetch) => {
     const doc = { querySelectorAll: () => [{ textContent: "{" }, { textContent: text }] };
-    return read(new URL(page), doc, fetch)(player, id);
+    return read(new URL(page), doc, fetch, async (m) => {
+      assert.deepEqual([m.type, m.duration], ["story-fits", 33.467]);
+      return { fits: true };
+    })(player, id);
   };
   let requests = 0;
   const missing = async () => { requests++; return { ok: false }; };
@@ -3145,8 +3150,41 @@ function samplePage(html) {
     "http://video.fbcdn.net/x.mp4", hd + "&bytestart=0&byteend=100", "blob:https://www.facebook.com/a"]) {
     assert.equal(await resolve(data(card(id, { playable_url: url })), missing), null, url);
   }
-  assert.equal((await resolve(data(card(id, { __typename: "Video", id: "234567890" })), missing)).url,
-    "https://www.facebook.com/watch/?v=234567890", "only the attachment's video id can name a watch page");
+  // The address bar can still name an earlier story: what the page's data says of it, in the
+  // document or read again, goes only as the player's, by its video id or by its file's length.
+  const behind = async (media, { inPage, own = "", named, lengths = {} }) => {
+    const dom = samplePage('<meta name="mdm-page" content="' + page + '"><div' + (own ? ' data-video-id="' + own + '"' : "") + '><video></video></div>');
+    const v = dom.videos[0];
+    v.duration = 20;
+    if (named) v.currentSrc = blob;
+    const text = data(card(id, media));
+    const doc = { querySelectorAll: (s) => (s.startsWith("script") && inPage ? [{ textContent: text }] : []) };
+    const again = async () => (inPage ? { ok: false } : new Response('<script type="application/json" data-sjs>' + text + "</script>"));
+    const check = {};
+    const target = await read(new URL(page), doc, again, async (m) => {
+      if (m.type === "story-player") return { id: named, urls: [] };
+      assert.deepEqual([m.type, m.duration], ["story-fits", 20]);
+      return { fits: lengths[m.url] === 20 };
+    })(v, id, check);
+    return (target && (target.src || target.stream || target.url)) || (check.conflict ? "can't tell" : "nothing");
+  };
+  const watch = (n) => "https://www.facebook.com/watch/?v=" + n;
+  const only = { __typename: "Video", id: "234567890" };
+  const withFile = { ...only, browser_native_hd_url: hd };
+  for (const inPage of [true, false]) {
+    const where = inPage ? "in the document" : "read again";
+    assert.equal(await behind({ playable_url: hd }, { inPage, lengths: { [hd]: 33 } }), "can't tell", "another length, " + where);
+    assert.equal(await behind(withFile, { inPage, lengths: { [hd]: 33 } }), "can't tell", "another length, with an id, " + where);
+    assert.equal(await behind(withFile, { inPage, lengths: { [hd]: 20 } }), hd, "the player's length, " + where);
+    assert.equal(await behind(streams, { inPage, lengths: { [dash]: 33 } }), "can't tell", "another stream, " + where);
+    assert.equal(await behind(streams, { inPage, lengths: { [dash]: 20 } }), dash, "the player's stream, " + where);
+    assert.equal(await behind(only, { inPage }), "can't tell", "a page nothing ties to the player, " + where);
+    assert.equal(await behind(only, { inPage, own: only.id }), watch(only.id), "the player's own page, " + where);
+    assert.equal(await behind(withFile, { inPage, own: only.id }), hd, "the player's own file by its id, " + where);
+    assert.equal(await behind(withFile, { inPage, named: only.id }), hd, "the id the player's component gives, " + where);
+    assert.equal(await behind(withFile, { inPage, named: "345678901", lengths: { [hd]: 20 } }), "can't tell", "another id, the same length, " + where);
+  }
+  ok("Facebook Stories: an address bar still on an earlier story never sends that story");
   assert.equal(await resolve(data(card(id, { __typename: "Photo", id: "123456789" })), missing), null);
   const fetched = [];
   const result = await resolve(data(neighbor), async (url, opts) => {
@@ -4334,6 +4372,34 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
     await first;
     assert.equal(context.isBusy(), false, "busy released after pick completes");
     ok("video download: stale rows fail closed; exact choice sent once while busy");
+
+    // A story's look-up kept over a minute is made again by the click itself: the row picked in
+    // the open menu belongs to the old list, whose places can hold other qualities now.
+    const story = { src: "", url: "https://video.test/watch", at: null, drm: false, story: "card", playerKey: "player" };
+    context.held = { d: story };
+    context.video.isConnected = true;
+    context.storyPlayerKey = () => "player";
+    context.pick = async (...args) => { calls.push(["pick", ...args]); };
+    const renewed = ready({ storyUrl: "https://www.facebook.com/watch/?v=234567890" });
+    for (const [token, expected] of [["renewed-token", []], ["live-token", ["pick"]]]) {
+      activeLook = ready();
+      calls.length = 0;
+      statuses.length = 0;
+      context.startLook = () => ({ ...renewed, token });
+      await context.runDownload({ token: "live-token", choice: 1 });
+      assert.deepEqual(calls.map(([name]) => name), expected, token);
+      assert.equal(statuses.some((s) => s.text === "video_choice_expired"), !expected.length, token);
+    }
+    ok("Facebook Stories: a quality picked from an expired menu is never taken from a new look-up");
+  }
+  // A page's other player counts as playing by its address, on every site.
+  {
+    const v = { currentSrc: "blob:a", duration: 10, videoHeight: 720, localName: "video" };
+    const facts = (...others) => new Function("mediaOf", "videos", "audios", "began", fn("playedFacts") + "; return playedFacts;")(
+      (p) => p, [v, ...others], [], new Map())(v);
+    assert.equal(facts({ currentSrc: "", src: "", srcObject: {} }).alone, true, "a camera's or a call's picture isn't a file");
+    assert.equal(facts({ currentSrc: "https://video.test/b.mp4" }).alone, false);
+    ok("#1092: what counts as another player is the same on every site");
   }
   // 100 ms before the first question, then the old backoff's target (1 s x 1.25^n, 2 s at most)
   // less what the last answer took (50 ms at least): an older app (60 ms) is asked as seldom as
@@ -7587,6 +7653,82 @@ const MP4 = (() => {
   await settle();
   assert.equal(JSON.stringify(await dash()), JSON.stringify({ several: 2 }), "two videos fit: never pick one");
   ok("Facebook Stories: separate DASH tracks name the playing video by its picture track");
+}
+
+// Which video the tab's files name: an id's exact digits, and never one of several that fit.
+{
+  const page = "https://www.facebook.com/stories/123456789/987654325/";
+  const cdn = "https://video.test.fbcdn.net/";
+  const tab = { id: 4, url: page, incognito: false };
+  const { api, listeners } = fakeApi({ firefox: false, tabs: { 4: tab } });
+  load(api, false);
+  served = {};
+  // `efg`: the text the CDN's field holds ("" for none); `sig` tells two addresses of one video apart.
+  const play = (name, seconds, efg, { tracks, sig = "a" } = {}) => {
+    const url = cdn + name + ".mp4?" + (efg ? "efg=" + encodeURIComponent(Buffer.from(efg).toString("base64")) + "&" : "") + "oh=" + sig;
+    served[url] = { bytes: MP4({ seconds, height: 1280, data: 128 << 10, ...(tracks ? { tracks } : {}) }) };
+    listeners.responseStarted(res(url + "&bytestart=0&byteend=4095", "xmlhttprequest",
+      H("video/mp4", { "Content-Length": "4096" }), { tabId: 4, frameId: 0, initiator: "https://www.facebook.com", statusCode: 200 }));
+    return url;
+  };
+  const picture = { tracks: ["vide"] };
+  const say = async (m, from = page) => JSON.parse(JSON.stringify(await new Promise((resolve) =>
+    listeners.message(m, { id: "ours", url: from, frameId: 0, tab: { ...tab, url: from } }, resolve))));
+  const ask = (duration) => say({ type: "video-played", story: true, height: 1280, duration });
+
+  play("long", 21.1, '{"vencode_tag":"dash_v","video_id":12345678901234567}', picture);
+  play("text", 22.2, '{"video_id": "12345678901234569", "vencode_tag":"dash_v"}', picture);
+  play("one", 23.3, "");
+  play("two", 23.3, "");
+  play("named", 24.4, '{"video_id":1111111111}', picture);
+  play("unnamed", 24.4, '{"vencode_tag":"dash_v"}', picture);
+  play("whole", 25.5, '{"video_id":2222222222}');
+  play("beside", 25.5, '{"video_id":3333333333}', picture);
+  play("again", 26.6, '{"video_id":4444444444}');
+  play("again", 26.6, '{"video_id":4444444444}', { sig: "b" });
+  const file = play("alone", 27.7, "");
+  await settle();
+  await settle();
+  assert.deepEqual(await ask(21.1), { storyVideo: "12345678901234567" }, "a number past 2^53 keeps its digits");
+  assert.deepEqual(await ask(22.2), { storyVideo: "12345678901234569" });
+  assert.equal((await ask(23.3)).several, 2, "two files fit: said, so the address bar's story isn't tried");
+  assert.ok((await ask(24.4)).several > 1, "a track without an id fits too: the other one's id is a guess");
+  assert.ok((await ask(25.5)).several > 1, "a whole file and another video's track fit");
+  assert.ok((await ask(26.6)).played?.url.startsWith(cdn + "again.mp4?"), "one video under two signed addresses is one");
+  ok("Facebook Stories: a video id keeps all its digits, and files that tie are said, never picked");
+
+  // The length of a file the page's data names, read for the player's button.
+  const stream = cdn + "story.mpd";
+  served[stream] = { body: MPD(false) };
+  const fits = (url, duration, from) => say({ type: "story-fits", url, duration }, from);
+  assert.deepEqual(await fits(file, 27.7), { fits: true });
+  assert.deepEqual(await fits(file, 15), { fits: false }, "another story's file");
+  assert.deepEqual(await fits(stream, 90), { fits: true });
+  assert.deepEqual(await fits(stream, 15), { fits: false }, "another story's stream");
+  assert.deepEqual(await fits(cdn + "missing.mp4", 27.7), { fits: false }, "a file that can't be read");
+  assert.deepEqual(await fits(file, 0), { fits: false }, "a player with no length yet");
+  assert.deepEqual(await fits(file, 27.7, "https://www.facebook.com/"), { fits: false }, "only for a story's page");
+  const elsewhere = "https://files.test/alone.mp4";
+  served[elsewhere] = { bytes: served[file].bytes };
+  assert.deepEqual(await fits(elsewhere, 27.7), { fits: false });
+  assert.equal(served[elsewhere].calls, undefined, "only Facebook's file servers are asked");
+  ok("Facebook Stories: the page's file goes only with the length of the video in the player");
+}
+
+// Tabs reloaded on a story keep to the same number of records as every other tab.
+{
+  const tabs = {};
+  for (let id = 1; id <= 60; id += 1) tabs[id] = { id, url: "https://www.facebook.com/stories/123456789/" + (987654000 + id) + "/", incognito: false };
+  const { api, listeners } = fakeApi({ firefox: false, tabs });
+  const ctx = load(api, false);
+  for (const id of Object.keys(tabs)) {
+    listeners.responseStarted(res("https://video.test.fbcdn.net/" + id + ".mp4?oh=a&bytestart=0&byteend=4095", "xmlhttprequest",
+      H("video/mp4", { "Content-Length": "4096" }), { tabId: Number(id), frameId: 0, initiator: "https://www.facebook.com", statusCode: 200 }));
+  }
+  await settle();
+  assert.equal(vm.runInContext("media.size", ctx), 50, "MEDIA_TABS records at most");
+  assert.equal(vm.runInContext("media.has(60) && !media.has(1)", ctx), true, "the oldest go first");
+  ok("Facebook Stories: reloaded tabs' records are bounded");
 }
 
 // Chrome can report a worker's requests without a frame. Only a Facebook worker in

@@ -1842,6 +1842,10 @@ function noteStoryRequest(d, candidate) {
       const rec = now || { items: [] };
       rec.page = page;
       media.set(d.tabId, rec);
+      for (const id of media.keys()) {
+        if (media.size <= MEDIA_TABS) break;
+        media.delete(id);
+      }
       addStoryFile(rec, candidate);
     }).catch(() => {});
     return;
@@ -1856,9 +1860,16 @@ function storyVideoId(url) {
     const efg = new URL(url).searchParams.get("efg") || "";
     if (!efg || efg.length > 4096) return "";
     const b64 = efg.replace(/-/g, "+").replace(/_/g, "/");
-    const j = JSON.parse(atob(b64 + "===".slice((b64.length + 3) % 4)));
-    const id = j && (typeof j.video_id === "number" || typeof j.video_id === "string") ? String(j.video_id) : "";
-    return /^\d{6,24}$/.test(id) ? id : "";
+    const text = atob(b64 + "===".slice((b64.length + 3) % 4));
+    const j = JSON.parse(text);
+    let id = j && j.video_id;
+    if (typeof id === "number") {
+      // An id past 2^53 is rounded once read as a number, and names another video: its digits
+      // come from the text itself.
+      const written = new Set([...text.matchAll(/"video_id"\s*:\s*(\d+)\s*[,}]/g)].map((m) => m[1]));
+      id = written.size === 1 ? [...written][0] : "";
+    }
+    return typeof id === "string" && /^\d{6,24}$/.test(id) ? id : "";
   } catch {
     return "";
   }
@@ -2551,17 +2562,24 @@ async function videoPlayed(m, sender) {
       const manifest = tab.items.find((it) => it.url === c.url && mine(it) && isStream(it));
       return manifest?.info?.heights?.includes(v.height);
     });
+    // Stories often play DASH: each file is the picture alone or the sound alone, and the app
+    // takes one address. The picture track that matches the player names its video in the
+    // CDN's own `efg` field; its watch page is looked up instead (yt-dlp joins both tracks).
+    const tracks = files.filter((it) => it.head && !it.head.failed && it.head.video && !it.head.audio &&
+      it.head.height === v.height && v.duration && Math.abs((it.head.duration || 0) - v.duration) < 0.25)
+      .map((it) => storyVideoId(it.url));
+    const ids = new Set(tracks.filter(Boolean));
     if (!candidates.length) {
-      // Stories often play DASH: each file is the picture alone or the sound alone, and the app
-      // takes one address. The picture track that matches the player names its video in the
-      // CDN's own `efg` field; its watch page is looked up instead (yt-dlp joins both tracks).
-      const ids = new Set(files.filter((it) => it.head && !it.head.failed && it.head.video && !it.head.audio &&
-        it.head.height === v.height && v.duration && Math.abs((it.head.duration || 0) - v.duration) < 0.25)
-        .map((it) => storyVideoId(it.url)).filter(Boolean));
-      if (ids.size === 1) return { storyVideo: [...ids][0] };
-      if (ids.size > 1) return { several: ids.size };
+      // A matching track that names no video can be the one on screen: then none is picked.
+      if (ids.size === 1 && !tracks.includes("")) return { storyVideo: [...ids][0] };
+      return ids.size ? { several: tracks.length } : {};
     }
-    if (candidates.length !== 1) return {};
+    // More than one fits: said, so that nothing else is tried in its place. The same video
+    // loaded twice (its address signed again) is one.
+    const own = storyVideoId(candidates[0].url);
+    if (candidates.some((c) => c !== candidates[0] && (!own || storyVideoId(c.url) !== own))) return { several: candidates.length };
+    if ([...ids].some((id) => id !== own)) return { several: candidates.length + ids.size };
+    candidates = candidates.slice(0, 1);
   }
   const r = playedChoice(candidates, v);
   if (r.several) return { several: r.several };
@@ -4752,6 +4770,18 @@ async function storyPlayer(sender, page, blob, at) {
   }
 }
 
+// Whether a file or a manifest that the page's data gives for the story in the address bar has
+// the length of the video in the player: the address can still name an earlier story.
+async function storyFits(m, sender) {
+  const url = typeof m.url === "string" && m.url.length <= URL_MAX ? m.url : "";
+  const duration = Number(m.duration);
+  if (sender.frameId !== 0 || !isFacebookStory(senderPage(sender)) || !storyCDN(url) || !Number.isFinite(duration) || duration <= 0) return { fits: false };
+  const type = (/\.(mp4|mpd|m3u8)$/i.exec(pathOf(url)) || ["", ""])[1].toLowerCase();
+  if (!type) return { fits: false };
+  const info = type === "mp4" ? await mp4Head((start, len) => bytesAt(url, start, len)) : await probe({ url, kind: type === "mpd" ? "dash" : "hls" });
+  return { fits: Boolean(info && !info.failed && !info.live && !info.drm && info.duration > 0 && Math.abs(info.duration - duration) < 0.25) };
+}
+
 // A site's name for comparing two addresses: without its www., mobile or other front host
 // (old.reddit.com is reddit.com), its short-link hosts as the site (fb.watch is Facebook's,
 // twitter.com is x.com).
@@ -5080,6 +5110,7 @@ async function pageMessage(m, sender) {
   }
   if (m.type === "video-lookup" && page) return videoLookup(m, page, sender);
   if (m.type === "story-player" && page) return storyPlayer(sender, page, m.blob, m.at);
+  if (m.type === "story-fits" && page) return storyFits(m, sender);
   // #1092: what the tab played for the video under the button, its page found nothing.
   if (m.type === "video-played" && page) return videoPlayed(m, sender);
   // The button's "Show" (#703): MDM's window with that download selected.
