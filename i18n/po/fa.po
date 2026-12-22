@@ -856,7 +856,7 @@ msgstr "صف &جدید"
 #. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 msgid "&Normal"
-msgstr "&عادی"
+msgstr "&معمولی"
 
 #. text in a download's progress window
 #. a torrent's Trackers tab, right-click menu: take this tracker away from the torrent
@@ -880,7 +880,7 @@ msgstr "زمان‌بندی و صف‌ها(&S)"
 #. a torrent's files, right-click menu: don't download the highlighted files (untick them)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 msgid "&Skip"
-msgstr "&نادیده گرفتن"
+msgstr "&ردکردن"
 
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -2837,7 +2837,7 @@ msgstr "در حال بررسی به‌روزرسانی‌ها..."
 #. Download video: MDM is still looking for its helper programs (yt-dlp, ffmpeg) on this computer; shown for a moment where a missing helper would be offered
 #. the trailing ... means it is still going on: keep it
 msgid "Checking helpers..."
-msgstr "در حال بررسی برنامه‌های کمکی..."
+msgstr "بررسی کمک‌کنندگان..."
 
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
@@ -3401,7 +3401,7 @@ msgstr "اتصال به {host} برقرار نشد ({cause})"
 #. in the Refresh download address window, when MDM couldn't read the video's page to look for its new address; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
 msgid "Could not read its page: {error}"
-msgstr "خواندن صفحه امکان‌پذیر نبود: {error}"
+msgstr "نمی توان صفحه آن را خواند: {error}"
 
 #. text in helpers.rs
 #. Helpers: the last update check failed (no network...); MDM checks again later by itself
@@ -4025,7 +4025,7 @@ msgstr "گفتگوی پیشرفت بارگیری"
 #. text in settingsnames.rs
 #. Import settings: a download's progress window opens with its details (connections, segments) shown, as Show details / Hide details last left it
 msgid "Download progress: show details"
-msgstr "پیشرفت بارگیری: نمایش جزئیات"
+msgstr "پیشرفت دانلود: نمایش جزئیات"
 
 #. text in settingsnames.rs
 #. Import settings: download windows (progress, Download complete) open stacked in a corner of the screen
@@ -4568,7 +4568,7 @@ msgstr "خروج"
 #. text in the Options window; text in settingsnames.rs
 #. checkbox, Options → Downloads (#2487): MDM exits once every download is finished
 msgid "Exit MDM when all downloads finish"
-msgstr "خروج از MDM پس از پایان همه بارگیری‌ها"
+msgstr "وقتی همه دانلودها تمام شد از MDM خارج شوید"
 
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 msgid "Exit Mister Download Manager when done"
@@ -6210,7 +6210,7 @@ msgstr "محدودیت‌های اختصاصی:"
 #. text in the Refresh download address window
 #. in the Refresh download address window, after MDM looked on the video's page for its new address by itself and found none
 msgid "Its page has no new link for it. Open the page and pick it again, or copy the new link."
-msgstr "صفحه آن پیوند جدیدی ندارد. صفحه را باز کنید و دوباره آن را انتخاب کنید، یا پیوند جدید را کپی کنید."
+msgstr "صفحه پیوند جدیدی برای آن ندارد. صفحه را باز کنید و دوباره انتخاب کنید یا پیوند جدید را کپی کنید."
 
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
@@ -6982,7 +6982,7 @@ msgstr "MDM نتوانست آن را انجام دهد."
 #. text in videolookup.rs
 #. the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
 msgid "MDM couldn't check its helpers in time. Try again in a moment."
-msgstr "MDM نتوانست ابزارهای کمکی خود را به‌موقع بررسی کند. لطفا لحظاتی دیگر دوباره امتحان کنید."
+msgstr "MDM نتوانست کمک‌کنندگان خود را به موقع بررسی کند. یک لحظه دیگر دوباره امتحان کنید."
 
 #. text in torrent downloads
 #. question before starting/resuming a torrent that would modify files MDM did not create; Yes authorizes writes, No leaves files unchanged
@@ -7726,7 +7726,7 @@ msgstr "جدید"
 #. event log: MDM read the page a video was picked on and found its stream's new address there by itself; it goes on from it; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 msgid "New address found on its page ({host}): going on from it"
-msgstr "نشانی جدید در صفحه آن پیدا شد ({host}): ادامه از این نشانی"
+msgstr "آدرس جدیدی در صفحه پیدا شد ({host}): در حال انجام از آن"
 
 #. message or event log entry in the main window
 #. event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
@@ -8207,7 +8207,7 @@ msgstr "جزیره نورفولک"
 #. text in phonefiletree.rs
 #. a torrent file's download priority: the usual one
 msgid "Normal"
-msgstr "عادی"
+msgstr "معمولی"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -11064,7 +11064,7 @@ msgstr "اندازه:"
 #. text in phonefiletree.rs
 #. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
 msgid "Skip"
-msgstr "رد کردن"
+msgstr "ردکردن"
 
 #. text in torrentfiles.rs
 #. status of a torrent file the user chose not to download
@@ -11898,7 +11898,7 @@ msgstr "این برنامه، برنامه خط فرمان 7-Zip (7z.exe) نیس
 #. message or event log entry in the main window
 #. error in the Refresh download address window when a video download gets a link that is neither its stream's new address nor its page
 msgid "That link is not this video's stream or page."
-msgstr "این پیوند مربوط به پخش جریانی یا صفحه این ویدئو نیست."
+msgstr "پیوند استریم یا صفحه این ویدیو نیست."
 
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
@@ -14788,7 +14788,7 @@ msgstr "وقتی «پرسش پیش از هر بارگیری» غیرفعال ا�
 #. text in the Options window
 #. tooltip of "Exit MDM when all downloads finish"
 msgid "When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing"
-msgstr "وقتی بارگیری تمام شود و هیچ مورد دیگری در حال بارگیری، در صف در حال اجرا یا در انتظار زمان شروع نباشد، MDM بسته می‌شود. تورنت‌هایی که فقط در حال اشتراک‌گذاری هستند مانع بستن آن نمی‌شوند و بستن برنامه اشتراک‌گذاری‌شان را متوقف می‌کند"
+msgstr "هنگامی که دانلود تمام می شود و هیچ چیز دیگری دانلود نمی‌شود، منتظر در یک صف در حال اجرا یا انتظار برای زمان شروع صف، MDM خارج می شود. تورنت هایی که فقط به اشتراک می گذارند، آن را باز نگه نمی دارند و خروج از آن، اشتراک آنها را متوقف می کند"
 
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
@@ -16119,7 +16119,7 @@ msgstr "اضافه شده"
 #. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
 msgctxt "column"
 msgid "Average speed"
-msgstr "میانگین سرعت"
+msgstr "سرعت میانگین"
 
 #. column title in the download list in the download list
 #. noun: the download's description

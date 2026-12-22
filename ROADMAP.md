@@ -3766,6 +3766,12 @@ These ship in the next version.
 - ✅ The browser extension can download Facebook Stories from the player, the story on
   screen even when the address bar names another, including shared reels on Facebook or
   Instagram and stories played as separate picture and sound tracks
+- ✅ Translations by native speakers: Arabic's word for the browser is المتصفح everywhere (it was
+  المستعرض), the progress window's last tab in Turkish is **Bitiş seçenekleri**, and the Persian and
+  Swedish suggestions waiting on Weblate are in the app
+  ([#3319](https://github.com/anefzaoui/misterdownloadmanager/issues/3319),
+  [#2594](https://github.com/anefzaoui/misterdownloadmanager/issues/2594))
+- ✅ Linux: the menu entry's search words name only MDM and "download manager"
 - ✅ Release: each release tag signs the Android app on GitHub's runners and puts its APKs and
   their checksums on the GitHub release by itself (the website's APK button follows), the Google
   Play bundle kept for its upload; the maintainer's computer signs only as a fallback

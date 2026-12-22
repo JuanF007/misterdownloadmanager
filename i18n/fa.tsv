@@ -472,7 +472,6 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
 	&High	&بالا
 #. message or event log entry in the main window
 #. View menu: a check item; mini mode, a small window of the running downloads that can stay while the main window is hidden
@@ -486,8 +485,7 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	&Normal	&عادی
+	&Normal	&معمولی
 #. text in a download's progress window
 #. a torrent's Trackers tab, right-click menu: take this tracker away from the torrent
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -506,8 +504,7 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: don't download the highlighted files (untick them)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	&Skip	&نادیده گرفتن
+	&Skip	&ردکردن
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -2053,8 +2050,7 @@
 #. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window
 #. Download video: MDM is still looking for its helper programs (yt-dlp, ffmpeg) on this computer; shown for a moment where a missing helper would be offered
 #. the trailing ... means it is still going on: keep it
-#, machine
-	Checking helpers...	در حال بررسی برنامه‌های کمکی...
+	Checking helpers...	بررسی کمک‌کنندگان...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
 #. the trailing ... means it is still going on: keep it
@@ -2506,8 +2502,7 @@
 #. text in the Refresh download address window
 #. in the Refresh download address window, when MDM couldn't read the video's page to look for its new address; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
-#, machine
-	Could not read its page: {error}	خواندن صفحه امکان‌پذیر نبود: {error}
+	Could not read its page: {error}	نمی توان صفحه آن را خواند: {error}
 #. text in helpers.rs
 #. Helpers: the last update check failed (no network...); MDM checks again later by itself
 #, machine
@@ -3000,8 +2995,7 @@
 	Download progress dialog	گفتگوی پیشرفت بارگیری
 #. text in settingsnames.rs
 #. Import settings: a download's progress window opens with its details (connections, segments) shown, as Show details / Hide details last left it
-#, machine
-	Download progress: show details	پیشرفت بارگیری: نمایش جزئیات
+	Download progress: show details	پیشرفت دانلود: نمایش جزئیات
 #. text in settingsnames.rs
 #. Import settings: download windows (progress, Download complete) open stacked in a corner of the screen
 #, machine
@@ -3435,8 +3429,7 @@
 	Exit	خروج
 #. text in the Options window; text in settingsnames.rs
 #. checkbox, Options → Downloads (#2487): MDM exits once every download is finished
-#, machine
-	Exit MDM when all downloads finish	خروج از MDM پس از پایان همه بارگیری‌ها
+	Exit MDM when all downloads finish	وقتی همه دانلودها تمام شد از MDM خارج شوید
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 #, machine
 	Exit Mister Download Manager when done	پس از اتمام، Mister Download Manager را ببندید
@@ -4251,7 +4244,6 @@
 	Hide web pages	پنهان کردن صفحات وب
 #. text in phonefiletree.rs
 #. a torrent file's download priority: before the Normal ones
-#, machine
 	High	بالا
 #. text in phonebrowser.rs
 #. the phone's browser's menu: the pages seen
@@ -4747,8 +4739,7 @@
 	Its own limits:	محدودیت‌های اختصاصی:
 #. text in the Refresh download address window
 #. in the Refresh download address window, after MDM looked on the video's page for its new address by itself and found none
-#, machine
-	Its page has no new link for it. Open the page and pick it again, or copy the new link.	صفحه آن پیوند جدیدی ندارد. صفحه را باز کنید و دوباره آن را انتخاب کنید، یا پیوند جدید را کپی کنید.
+	Its page has no new link for it. Open the page and pick it again, or copy the new link.	صفحه پیوند جدیدی برای آن ندارد. صفحه را باز کنید و دوباره انتخاب کنید یا پیوند جدید را کپی کنید.
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -5188,7 +5179,6 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
 	Ma&ximum	&حداکثر
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5299,7 +5289,6 @@
 	Maximize	بزرگ‌نمایی
 #. text in phonefiletree.rs
 #. a torrent file's download priority: its pieces are downloaded before all others
-#, machine
 	Maximum	حداکثر
 #. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
@@ -5364,8 +5353,7 @@
 	MDM could not do it.	MDM نتوانست آن را انجام دهد.
 #. text in videolookup.rs
 #. the browser's video menu, when MDM had just started and couldn't find out in time whether yt-dlp is installed
-#, machine
-	MDM couldn't check its helpers in time. Try again in a moment.	MDM نتوانست ابزارهای کمکی خود را به‌موقع بررسی کند. لطفا لحظاتی دیگر دوباره امتحان کنید.
+	MDM couldn't check its helpers in time. Try again in a moment.	MDM نتوانست کمک‌کنندگان خود را به موقع بررسی کند. یک لحظه دیگر دوباره امتحان کنید.
 #. text in torrent downloads
 #. question before starting/resuming a torrent that would modify files MDM did not create; Yes authorizes writes, No leaves files unchanged
 #, machine
@@ -5676,7 +5664,6 @@
 	Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.	پنجره X11 برنامه Mister Download Manager به {libraries} نیاز دارد که این سیستم آن‌ها را ندارد: در عوض، پنجره در Wayland باز می‌شود و ممکن است منوهای آن دور از عنوان‌هایشان باز شوند.
 #. text in phonefiletree.rs
 #. a torrent folder's download priority when its files have different ones
-#, machine
 	Mixed	ترکیبی
 #. text in the Download video window
 #. tooltip of the file type drop-down in Download video (MP4 or MKV); keep MKV and MP4 as they are
@@ -5960,8 +5947,7 @@
 #. message or event log entry in the main window
 #. event log: MDM read the page a video was picked on and found its stream's new address there by itself; it goes on from it; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
-#, machine
-	New address found on its page ({host}): going on from it	نشانی جدید در صفحه آن پیدا شد ({host}): ادامه از این نشانی
+	New address found on its page ({host}): going on from it	آدرس جدیدی در صفحه پیدا شد ({host}): در حال انجام از آن
 #. message or event log entry in the main window
 #. event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
@@ -6344,8 +6330,7 @@
 	Norfolk Island	جزیره نورفولک
 #. text in phonefiletree.rs
 #. a torrent file's download priority: the usual one
-#, machine
-	Normal	عادی
+	Normal	معمولی
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7288,11 +7273,9 @@
 	Previous	قبلی
 #. text in filetreeview.rs
 #. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
-#, machine
 	Priority	اولویت
 #. text in phonefiletree.rs
 #. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {file} is the file's or folder's name, {priority} its priority now
-#, machine
 	Priority of {file}: {priority}	اولویت {file}: {priority}
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
@@ -8632,8 +8615,7 @@
 	Size:	اندازه:
 #. text in phonefiletree.rs
 #. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
-#, machine
-	Skip	رد کردن
+	Skip	ردکردن
 #. text in torrentfiles.rs
 #. status of a torrent file the user chose not to download
 #, machine
@@ -9294,8 +9276,7 @@
 	That isn't 7-Zip's command line program (7z.exe).	این برنامه، برنامه خط فرمان 7-Zip (7z.exe) نیست.
 #. message or event log entry in the main window
 #. error in the Refresh download address window when a video download gets a link that is neither its stream's new address nor its page
-#, machine
-	That link is not this video's stream or page.	این پیوند مربوط به پخش جریانی یا صفحه این ویدئو نیست.
+	That link is not this video's stream or page.	پیوند استریم یا صفحه این ویدیو نیست.
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
 #, machine
@@ -11584,8 +11565,7 @@
 	When "Ask before each download" is off	وقتی «پرسش پیش از هر بارگیری» غیرفعال است
 #. text in the Options window
 #. tooltip of "Exit MDM when all downloads finish"
-#, machine
-	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	وقتی بارگیری تمام شود و هیچ مورد دیگری در حال بارگیری، در صف در حال اجرا یا در انتظار زمان شروع نباشد، MDM بسته می‌شود. تورنت‌هایی که فقط در حال اشتراک‌گذاری هستند مانع بستن آن نمی‌شوند و بستن برنامه اشتراک‌گذاری‌شان را متوقف می‌کند
+	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	هنگامی که دانلود تمام می شود و هیچ چیز دیگری دانلود نمی‌شود، منتظر در یک صف در حال اجرا یا انتظار برای زمان شروع صف، MDM خارج می شود. تورنت هایی که فقط به اشتراک می گذارند، آن را باز نگه نمی دارند و خروج از آن، اشتراک آنها را متوقف می کند
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
 #, machine
@@ -12662,8 +12642,7 @@
 column	Added	اضافه شده
 #. column title in the download list in the download list
 #. column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
-#, machine
-column	Average speed	میانگین سرعت
+column	Average speed	سرعت میانگین
 #. column title in the download list in the download list
 #. noun: the download's description
 #, machine

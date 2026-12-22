@@ -6965,8 +6965,7 @@
 	Options	Seçenekler
 #. text in a download's progress window
 #. tab title: what happens when the download finishes
-#, machine
-	Options on completion	Tamamlandığında seçenekler
+	Options on completion	Bitiş seçenekleri
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for an API key the user made at the service (Mega-Debrid: My Account → API Key; the other way to sign in)
 #, machine

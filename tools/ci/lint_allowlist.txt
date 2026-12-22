@@ -38,3 +38,5 @@ private-path | CLAUDE.md | @notes/ | the agent guide's include of an optional, g
 
 # english-row: words a language uses as they are in English (a native speaker kept them on Weblate).
 english-row | i18n/it.tsv | Offline | Italian uses "offline" as it is (kept by an Italian translator on Weblate)
+english-row | i18n/sv.tsv | Maximum | the Swedish word is the same (suggested by a Swedish translator)
+english-row | i18n/sv.tsv | Ma&ximum | the Swedish word is the same (suggested by a Swedish translator)

@@ -1118,7 +1118,7 @@ msgstr[5] "{title}: {listed} من {total} فيديو مدرج"
 #. text in the Options window
 #. tooltip of "Don't show pop-ups while a full-screen app or presentation is running"
 msgid "\"Download complete\" and the other windows MDM opens by itself wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when you're back. The windows you open yourself, and links from your browser, always show"
-msgstr "تنتظر نافذة «اكتمل التنزيل» والنوافذ الأخرى التي يفتحها MDM تلقائيا أثناء تشغيل لعبة أو تطبيق أو فيديو بملء الشاشة، أو عرض تقديمي، أو شاشة القفل، وتظهر عند عودتك. تظهر النوافذ التي تفتحها بنفسك، والروابط من مستعرضك، دائما"
+msgstr "تنتظر نافذة «اكتمل التنزيل» والنوافذ الأخرى التي يفتحها MDM تلقائيا أثناء تشغيل لعبة أو تطبيق أو فيديو بملء الشاشة، أو عرض تقديمي، أو شاشة القفل، وتظهر عند عودتك. تظهر النوافذ التي تفتحها بنفسك، والروابط من متصفحك، دائما"
 
 #. text in the settings
 #. Options → DNS: a server address typed isn't an IP address; {what} is what was typed
@@ -1339,12 +1339,12 @@ msgstr "<< إخفاء التفاصيل"
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites → From a file: the tooltip of the choice and of its box
 msgid "A cookie file you exported from your browser (cookies.txt, or a JSON export). MDM only reads it, again each time, and gives each video's site only that site's cookies. Used when the browser's extension didn't pass the page's own."
-msgstr "ملف تعريف ارتباط تم تصديره من مستعرضك (cookies.txt، أو تصدير بتنسيق JSON). يقرؤه MDM فقط، مجددا في كل مرة، ولا يمنح موقع كل فيديو إلا ملفات تعريف الارتباط الخاصة بذلك الموقع. يستخدم عندما لا يمرر ملحق المستعرض ملفات تعريف الارتباط الخاصة بالصفحة."
+msgstr "ملف تعريف ارتباط تم تصديره من متصفحك (cookies.txt، أو تصدير بتنسيق JSON). يقرؤه MDM فقط، مجددا في كل مرة، ولا يمنح موقع كل فيديو إلا ملفات تعريف الارتباط الخاصة بذلك الموقع. يستخدم عندما لا يمرر ملحق المتصفح ملفات تعريف الارتباط الخاصة بالصفحة."
 
 #. text in the Options window
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 msgid "A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are."
-msgstr "تجلب خدمة Debrid رابط موقع الاستضافة بحسابك المدفوع، ثم تمنح MDM رابطا مباشرا. استخدم حسابك فقط: مشاركة حساب أو روابطه تخالف شروط الخدمات وقد تؤدي إلى تعليقه. تظل التنزيلات التي بدأها المستعرض كما هي."
+msgstr "تجلب خدمة Debrid رابط موقع الاستضافة بحسابك المدفوع، ثم تمنح MDM رابطا مباشرا. استخدم حسابك فقط: مشاركة حساب أو روابطه تخالف شروط الخدمات وقد تؤدي إلى تعليقه. تظل التنزيلات التي بدأها المتصفح كما هي."
 
 #. text in the Options window
 #. tooltip of Options → Connection's "Retries when a download fails:" (#2694)
@@ -1434,7 +1434,7 @@ msgstr "مشكلة في القرص"
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 msgid "A profile's name or its folder. Empty: the profile used last. For a browser built on Chromium that isn't listed (Helium, Thorium...), choose Chromium and its profile's folder."
-msgstr "اسم ملف تعريف أو مجلده. اتركه فارغا لاستخدام آخر ملف تعريف. إذا كان المستعرض مبنيا على Chromium وغير مدرج (Helium، Thorium...)، فاختر Chromium ثم مجلد ملف التعريف الخاص به."
+msgstr "اسم ملف تعريف أو مجلده. اتركه فارغا لاستخدام آخر ملف تعريف. إذا كان المتصفح مبنيا على Chromium وغير مدرج (Helium، Thorium...)، فاختر Chromium ثم مجلد ملف التعريف الخاص به."
 
 #. text in whereis.rs
 #. the tooltip of where a download's server is, when a proxy carries the download
@@ -1464,7 +1464,7 @@ msgstr "تم حفظ تقرير. يساعد إرساله إلى المطورين 
 #. text in crashui.rs
 #. crash report window: what the report is and what Send does
 msgid "A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit."
-msgstr "تم حفظ تقرير. يساعد إرساله إلى المطورين على GitHub في إصلاح هذا؛ يمكنك قراءة كل ما يحتويه أدناه أولا. لا يتم إرسال أي شيء تلقائيا: يفتح إرسال نموذج التقرير في مستعرضك، مملوءا، لتتحقق منه وتقدمه."
+msgstr "تم حفظ تقرير. يساعد إرساله إلى المطورين على GitHub في إصلاح هذا؛ يمكنك قراءة كل ما يحتويه أدناه أولا. لا يتم إرسال أي شيء تلقائيا: يفتح إرسال نموذج التقرير في متصفحك، مملوءا، لتتحقق منه وتقدمه."
 
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: shown when there are no rules yet
@@ -1706,7 +1706,7 @@ msgstr "إضافة تنزيل جماعي من الحافظة"
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 msgid "Add browser..."
-msgstr "إضافة مستعرض..."
+msgstr "إضافة متصفح..."
 
 #. text in categories.rs; text in a dialog box; text in phonesettings.rs
 msgid "Add category"
@@ -1745,7 +1745,7 @@ msgstr "إضافة العديد من التنزيلات"
 #. window title in extension.rs
 #. title of the window that offers the browser extension
 msgid "Add Mister Download Manager to your browser"
-msgstr "أضف Mister Download Manager إلى مستعرضك"
+msgstr "أضف Mister Download Manager إلى متصفحك"
 
 #. message or event log entry in the main window; text in the tray icon's menu
 #. link in the empty download list: opens Add URL
@@ -1798,7 +1798,7 @@ msgstr "أضف الملحق إلى {name}"
 
 #. text in extension.rs
 msgid "Add the free extension: files you download in your browser come here, and videos get a Download button."
-msgstr "أضف الملحق المجاني: الملفات التي تجلبها في مستعرضك تأتي إلى هنا، وتحصل مقاطع الفيديو على زر تنزيل."
+msgstr "أضف الملحق المجاني: الملفات التي تجلبها في متصفحك تأتي إلى هنا، وتحصل مقاطع الفيديو على زر تنزيل."
 
 #. text in pagefiles.rs
 #. Add URL window: the check box under the address; when ticked, OK reads the web page at the address and lists the files linked from it to pick from, instead of downloading the page itself
@@ -1953,7 +1953,7 @@ msgstr "العنوان: {address}"
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 msgid "Addresses left to the browser"
-msgstr "العناوين المتروكة للمستعرض"
+msgstr "العناوين المتروكة للمتصفح"
 
 #. text in settingsnames.rs
 #. Import settings: Options → File types: the addresses never taken over from the browser
@@ -1978,7 +1978,7 @@ msgstr "الإعلانات والمتتبعات المحظورة: {ads}"
 #. text in extension.rs
 #. a check of Test browser integration (Options → General)
 msgid "Advanced browser integration is on"
-msgstr "الربط المتقدم بالمستعرض يعمل"
+msgstr "الربط المتقدم بالمتصفح يعمل"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2193,7 +2193,7 @@ msgstr "أيضا عبر اتصال محدود"
 
 #. checkbox in the Options window; text in settingsnames.rs
 msgid "Also take files the browser would open (PDF, music, video)"
-msgstr "أخذ الملفات التي يفتحها المستعرض أيضا (PDF، موسيقى، فيديو)"
+msgstr "أخذ الملفات التي يفتحها المتصفح أيضا (PDF، موسيقى، فيديو)"
 
 #. text in the Link grabber window
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through. The sentence, with the same advice, is the cell's hover tip
@@ -2203,7 +2203,7 @@ msgstr "انقر على الرابط مع الضغط على Alt"
 #. text in requestedit.rs
 #. Site rule: check box; on, MDM connects the way a browser does from the first request to these sites, instead of only after a site turned it away ("this site lets only browsers through")
 msgid "Always connect the way a browser does"
-msgstr "الاتصال دائما كما يفعل المستعرض"
+msgstr "الاتصال دائما كما يفعل المتصفح"
 
 #. message or event log entry in the main window; text in settingsnames.rs
 #. View menu: a check item; dark mode on, whatever the system's setting
@@ -2765,7 +2765,7 @@ msgstr "استعراض"
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
 msgid "Browse with the built-in browser"
-msgstr "تصفح باستخدام المستعرض المدمج"
+msgstr "تصفح باستخدام المتصفح المدمج"
 
 #. button in categories.rs; button in the Options window; button in partpack.rs
 #. the trailing ... means it opens a window: keep it
@@ -2776,35 +2776,35 @@ msgstr "استعراض..."
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
 #. the phone's bottom bar: the page of the app's own web browser
 msgid "Browser"
-msgstr "المستعرض"
+msgstr "المتصفح"
 
 #. text in setup.rs
 #. a step of the first start's setup window: the extension that hands the browser's downloads to MDM
 msgid "Browser extension"
-msgstr "ملحق المستعرض"
+msgstr "ملحق المتصفح"
 
 #. text in extension.rs
 msgid "Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet."
-msgstr "لم يتم إعداد الربط بالمستعرض على هذا الكمبيوتر، لذلك لا يمكن لأي مستعرض الوصول إلى Mister Download Manager بعد."
+msgstr "لم يتم إعداد الربط بالمتصفح على هذا الكمبيوتر، لذلك لا يمكن لأي متصفح الوصول إلى Mister Download Manager بعد."
 
 #. text in settingsnames.rs
 #. Import settings: Options → Downloads → Cookies for video sites: the browser's profile
 msgid "Browser profile for cookies"
-msgstr "ملف تعريف المستعرض لملفات تعريف الارتباط"
+msgstr "ملف تعريف المتصفح لملفات تعريف الارتباط"
 
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 msgid "Browser settings"
-msgstr "إعدادات المستعرض"
+msgstr "إعدادات المتصفح"
 
 #. text in settingsnames.rs
 #. Import settings: a site rule asks the way a browser connects from the first request
 msgid "Browser-like connection"
-msgstr "اتصال شبيه بالمستعرض"
+msgstr "اتصال شبيه بالمتصفح"
 
 #. page title in the Options window
 msgid "Browser/System Integration"
-msgstr "الربط بالمستعرض/النظام"
+msgstr "الربط بالمتصفح/النظام"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2940,12 +2940,12 @@ msgstr "تعذر المتابعة: {detail}"
 
 #. group box title in the Options window; text in the Options window; text in settingsnames.rs
 msgid "Capture downloads from the following browsers:"
-msgstr "التقاط التنزيلات من المستعرضات التالية:"
+msgstr "التقاط التنزيلات من المتصفحات التالية:"
 
 #. text in extension.rs
 #. the headline of the window that offers the browser extension
 msgid "Catch downloads from your browser"
-msgstr "التقاط التنزيلات من مستعرضك"
+msgstr "التقاط التنزيلات من متصفحك"
 
 #. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs; text in settingsnames.rs
 #. title of the side pane that lists the categories
@@ -3124,7 +3124,7 @@ msgstr "عند تحديد هذا الخيار، تعرض النقرة على أ�
 #. text in the Options window
 #. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
 msgid "Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser"
-msgstr "عند تحديد هذا الخيار، يرسل تقرير عن التعطل أو التوقف أو الخطأ الداخلي إلى مطوري MDM تلقائيا: موضع حدوثه في كود MDM، وإصدار MDM والنظام اللذان كان يعمل عليهما. لا شيء شخصي. عند إلغاء تحديده، تعرض نافذة تقرير التعطل خيار إرسال كل تقرير عبر مستعرضك"
+msgstr "عند تحديد هذا الخيار، يرسل تقرير عن التعطل أو التوقف أو الخطأ الداخلي إلى مطوري MDM تلقائيا: موضع حدوثه في كود MDM، وإصدار MDM والنظام اللذان كان يعمل عليهما. لا شيء شخصي. عند إلغاء تحديده، تعرض نافذة تقرير التعطل خيار إرسال كل تقرير عبر متصفحك"
 
 #. text in the Options window
 #. tooltip of "Delete files for good, without the Recycle Bin" (Windows)
@@ -3144,7 +3144,7 @@ msgstr "عند تحديد هذا الخيار، يبقى MDM قيد التشغي
 #. text in the Options window
 #. tooltip of "Keep private-window downloads in the list": checked, downloads from a browser's private (incognito) window are saved in the list and survive MDM closing or restarting; unchecked, they are kept in memory only and are gone when MDM closes. Their cookies are never saved.
 msgid "Checked, downloads from a browser's private window are saved in the list and are still there when MDM restarts; unchecked, they are kept in memory only and are gone when MDM closes. Their cookies are never saved"
-msgstr "عند تحديد هذا الخيار، تُحفظ التنزيلات القادمة من نافذة خاصة في المستعرض في القائمة وتبقى موجودة عند إعادة تشغيل MDM؛ وعند إلغاء تحديده، تبقى في الذاكرة فقط وتختفي عند إغلاق MDM. لا تُحفظ ملفات تعريف الارتباط الخاصة بها أبدًا"
+msgstr "عند تحديد هذا الخيار، تُحفظ التنزيلات القادمة من نافذة خاصة في المتصفح في القائمة وتبقى موجودة عند إعادة تشغيل MDM؛ وعند إلغاء تحديده، تبقى في الذاكرة فقط وتختفي عند إغلاق MDM. لا تُحفظ ملفات تعريف الارتباط الخاصة بها أبدًا"
 
 #. text in the Options window
 #. tooltip of "Keep download statistics": what the statistics record keeps and what happens when it is unticked
@@ -3499,7 +3499,7 @@ msgstr "الكونغو"
 #. text in phoneoptions.rs
 #. the phone's Site rule: a switch: these sites are asked the way a browser connects, from the first request
 msgid "Connect as a browser does"
-msgstr "الاتصال كما يفعل المستعرض"
+msgstr "الاتصال كما يفعل المتصفح"
 
 #. text in phonesettings.rs; text in settingsnames.rs
 msgid "Connect over uTP too"
@@ -3518,7 +3518,7 @@ msgstr "متصل"
 
 #. text in extension.rs
 msgid "Connected: downloads from your browser now come here."
-msgstr "متصل: صارت تنزيلات مستعرضك تأتي إلى هنا."
+msgstr "متصل: صارت تنزيلات متصفحك تأتي إلى هنا."
 
 #. text in a download's progress window
 #. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
@@ -3814,11 +3814,11 @@ msgstr "تخصيص المفاتيح لمنع أو فرض التنزيل باست
 
 #. text in the Options window
 msgid "Customize MDM Download panels in browsers"
-msgstr "تخصيص لوحات تنزيل MDM في المستعرضات"
+msgstr "تخصيص لوحات تنزيل MDM في المتصفحات"
 
 #. text in the Options window
 msgid "Customize MDM menu items in context menu of browsers"
-msgstr "تخصيص عناصر قائمة MDM في قائمة النقر بزر الماوس الأيمن في المستعرضات"
+msgstr "تخصيص عناصر قائمة MDM في قائمة النقر بزر الماوس الأيمن في المتصفحات"
 
 #. text in videophone.rs
 #. the phone's Download video page, Only a part: how the part is cut (quick or exact)
@@ -4573,7 +4573,7 @@ msgstr "ينزل الملفات ومقاطع الفيديو والتورنت"
 #. message or event log entry in the main window
 #. the notice shown once, the first time a download comes from a browser's private (incognito) window: it stays in MDM's list like any other, after a restart too; where to turn that off. {options} = the Options window, {general} = its General tab, {checkbox} = the checkbox "Keep private-window downloads in the list"
 msgid "Downloads from a browser's private window stay in MDM's list like any other, also after MDM restarts; their cookies are never saved. To keep them in memory only, untick {options} → {general} → {checkbox}."
-msgstr "تبقى التنزيلات من نافذة خاصة في المستعرض في قائمة MDM كأي تنزيل آخر، حتى بعد إعادة تشغيل MDM؛ ولا تحفظ ملفات تعريف الارتباط الخاصة بها أبدا. للاحتفاظ بها في الذاكرة فقط، ألغ تحديد {options} ← {general} ← {checkbox}."
+msgstr "تبقى التنزيلات من نافذة خاصة في المتصفح في قائمة MDM كأي تنزيل آخر، حتى بعد إعادة تشغيل MDM؛ ولا تحفظ ملفات تعريف الارتباط الخاصة بها أبدا. للاحتفاظ بها في الذاكرة فقط، ألغ تحديد {options} ← {general} ← {checkbox}."
 
 #. text in the Options window
 #. Site rules window: how the rules apply; *.example.com stays as it is
@@ -4724,7 +4724,7 @@ msgstr "فارغ: جميعها. في معظم المواقع، الأحدث يأ
 #. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: the hint under the User-Agent box
 msgid "Empty: the browser's, or the one set in Options"
-msgstr "فارغ: مستعرضك، أو الذي تم تعيينه في الخيارات"
+msgstr "فارغ: متصفحك، أو الذي تم تعيينه في الخيارات"
 
 #. text in a download's Properties window
 #. a download's Connection settings on a phone, the connections dialog's label: left empty, Options' number applies
@@ -5587,7 +5587,7 @@ msgstr "من أي تطبيق، شارك رابطا واختر Mister Download Ma
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 msgid "From browser:"
-msgstr "من المستعرض:"
+msgstr "من المتصفح:"
 
 #. text in the Batch download window
 #. why Batch download's OK is greyed
@@ -5596,7 +5596,7 @@ msgstr "يجب أن يأتي «من» قبل «إلى»"
 
 #. message or event log entry in the main window
 msgid "from the browser"
-msgstr "من المستعرض"
+msgstr "من المتصفح"
 
 #. message or event log entry in the main window
 msgid "from the command line"
@@ -5773,7 +5773,7 @@ msgstr "تستمر بعد اكتمال التنزيل، حتى نسبة مشار
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 msgid "Google Drive won't give this file now: {message} (signing in to Google in your browser often helps; otherwise, try again later)"
-msgstr "لن يمنحك Google Drive هذا الملف الآن: {message} (غالبا ما يساعد تسجيل الدخول إلى Google في مستعرضك؛ وإلا، حاول مرة أخرى لاحقا)"
+msgstr "لن يمنحك Google Drive هذا الملف الآن: {message} (غالبا ما يساعد تسجيل الدخول إلى Google في متصفحك؛ وإلا، حاول مرة أخرى لاحقا)"
 
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -5939,7 +5939,7 @@ msgstr "المحفوظات"
 
 #. text in the Options window
 msgid "Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager."
-msgstr "اضغط على Alt أثناء النقر فوق ارتباط للسماح للمستعرض بتنزيله بدلا من Mister Download Manager."
+msgstr "اضغط على Alt أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله بدلا من Mister Download Manager."
 
 #. text in phone.rs; text in phonebrowser.rs
 #. the phone's bottom bar: the dashboard page (the speed, the counts, the storage)
@@ -6197,7 +6197,7 @@ msgstr "تجزئة المعلومات"
 #. text in the Download video window
 #. the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
 msgid "Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later."
-msgstr "لم يقدم Instagram هذا الفيديو: قد يطلب منك تسجيل الدخول، أو أنه يحد من الطلبات لبعض الوقت. سجل الدخول باستخدام مستعرض MDM، أو ابحث عنه مرة أخرى لاحقا."
+msgstr "لم يقدم Instagram هذا الفيديو: قد يطلب منك تسجيل الدخول، أو أنه يحد من الطلبات لبعض الوقت. سجل الدخول باستخدام متصفح MDM، أو ابحث عنه مرة أخرى لاحقا."
 
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
@@ -6829,12 +6829,12 @@ msgstr "السماح للهواتف وأجهزة الكمبيوتر على ال�
 #. text in settingsnames.rs
 #. Import settings: Options → Remote → aria2 RPC: web pages of other sites may call it (AriaNg in a browser tab)
 msgid "Let web pages use aria2 RPC (AriaNg in a browser tab)"
-msgstr "السماح لصفحات الويب باستخدام aria2 RPC (AriaNg في علامة تبويب المستعرض)"
+msgstr "السماح لصفحات الويب باستخدام aria2 RPC (AriaNg في علامة تبويب المتصفح)"
 
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 msgid "Let web pages use it (AriaNg in a browser tab)"
-msgstr "السماح لصفحات الويب باستخدامه (AriaNg في علامة تبويب المستعرض)"
+msgstr "السماح لصفحات الويب باستخدامه (AriaNg في علامة تبويب المتصفح)"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
@@ -6941,7 +6941,7 @@ msgstr "الروابط"
 #. in Import, where the addresses came from: a page in the browser
 #. in Link grabber, where the addresses came from: a page in the browser
 msgid "Links from the browser"
-msgstr "روابط من المستعرض"
+msgstr "روابط من المتصفح"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a button in the tab switcher, show the tabs as a list
@@ -7066,7 +7066,7 @@ msgstr "قيد البحث عن هذه المشكلة على GitHub…"
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 msgid "Looking for your default browser..."
-msgstr "قيد البحث عن مستعرضك الافتراضي..."
+msgstr "قيد البحث عن متصفحك الافتراضي..."
 
 #. text in a dialog box
 #. tooltip of Download File Info's greyed Preview button while MDM asks the server whether it can look inside the ZIP (#1775)
@@ -7115,7 +7115,7 @@ msgstr "يتحقق macOS من الملفات التي تم وضع علامة ع�
 #. text in extension.rs
 #. a check of Test browser integration, and the browser extension's window (macOS): macOS refused to let MDM read or write a browser's folder (where the browser finds MDM's helper)
 msgid "macOS keeps Mister Download Manager out of a browser's folder."
-msgstr "يمنع macOS برنامج Mister Download Manager من الوصول إلى مجلد أحد المستعرضات."
+msgstr "يمنع macOS برنامج Mister Download Manager من الوصول إلى مجلد أحد المتصفحات."
 
 #. text in extension.rs
 #. a check of Test browser integration, and the browser extension's window (macOS): macOS refused to let MDM read or write {browser}'s folder (where the browser finds MDM's helper); {browser} is a browser's name
@@ -7135,7 +7135,7 @@ msgstr "رابط مغناطيسي"
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Leave magnet links to another program"
 msgid "Magnet links from the browser and from other apps go to your other torrent program. .torrent files are not affected."
-msgstr "تنتقل الروابط المغناطيسية من المستعرض ومن التطبيقات الأخرى إلى برنامج التورنت الآخر لديك. ولا تتأثر ملفات .torrent بذلك."
+msgstr "تنتقل الروابط المغناطيسية من المتصفح ومن التطبيقات الأخرى إلى برنامج التورنت الآخر لديك. ولا تتأثر ملفات .torrent بذلك."
 
 #. message or event log entry in the main window
 msgid "Main download queue"
@@ -7383,7 +7383,7 @@ msgstr "لا يعرض MDM أي رمز الآن. انقر فوق إقران جه�
 #. the phone's Download video page: "Signed in, try again" found no sign-in for the site in MDM's browser; {site} the site
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 msgid "MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again."
-msgstr "لم يسجل الدخول إلى {site} عبر مستعرض MDM بعد. سجل الدخول هناك، ثم اضغط على «تم تسجيل الدخول، حاول مرة أخرى»."
+msgstr "لم يسجل الدخول إلى {site} عبر متصفح MDM بعد. سجل الدخول هناك، ثم اضغط على «تم تسجيل الدخول، حاول مرة أخرى»."
 
 #. text in netcheck.rs
 #. the network notice's headline (#2545): {proxy} = the proxy set in MDM's Options (host:port)
@@ -8072,7 +8072,7 @@ msgstr "تم العثور على عنوان جديد في صفحته ({host}): �
 #. event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 msgid "New address from the browser ({host}): going on from it"
-msgstr "عنوان جديد من المستعرض ({host}): متابعة التنزيل منه"
+msgstr "عنوان جديد من المتصفح ({host}): متابعة التنزيل منه"
 
 #. message or event log entry in the main window
 #. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
@@ -8225,12 +8225,12 @@ msgstr "لا توجد مقالات"
 #. text in extension.rs
 #. a check of Test browser integration (Linux, macOS): MDM found no browser it can connect to (one installed as a Flatpak isn't found)
 msgid "No browser MDM can connect to was found"
-msgstr "لم يتم العثور على أي مستعرض يمكن لـ MDM الاتصال به"
+msgstr "لم يتم العثور على أي متصفح يمكن لـ MDM الاتصال به"
 
 #. text in extension.rs
 #. a check of Test browser integration: no browser's extension has reached MDM
 msgid "No browser's extension has connected yet"
-msgstr "لم يتصل أي ملحق مستعرض بعد"
+msgstr "لم يتصل أي ملحق متصفح بعد"
 
 #. text in phoneoptions.rs
 #. the phone's Settings → Allowed certificates: the list is empty
@@ -8485,7 +8485,7 @@ msgstr "لا توجد متتبعات"
 #. text in the Download video window
 #. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
 msgid "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
-msgstr "لم يتم العثور على فيديو في هذه الصفحة. افتحها في مستعرض MDM، وشغل الفيديو، ثم اضغط على «تم العثور على فيديو»."
+msgstr "لم يتم العثور على فيديو في هذه الصفحة. افتحها في متصفح MDM، وشغل الفيديو، ثم اضغط على «تم العثور على فيديو»."
 
 #. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
@@ -9147,7 +9147,7 @@ msgstr "فتح في تطبيق آخر"
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a server that sent a web page instead of the file. The sentence is the cell's hover tip
 #. button in a download's progress window when the site sent a web page (a waiting page, a captcha) instead of the file: opens the download's link in the web browser
 msgid "Open in browser"
-msgstr "فتح في المستعرض"
+msgstr "فتح في المتصفح"
 
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: open it in a new tab
@@ -9162,7 +9162,7 @@ msgstr "فتح في علامة تبويب خاصة"
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download a video?"
 msgid "Open its page in the Browser tab. When a video is found, tap Video found and choose its quality."
-msgstr "افتح صفحته في علامة تبويب «المستعرض». عند العثور على فيديو، اضغط على «تم العثور على فيديو» واختر جودته."
+msgstr "افتح صفحته في علامة تبويب «المتصفح». عند العثور على فيديو، اضغط على «تم العثور على فيديو» واختر جودته."
 
 #. text in netcheck.rs
 #. the network notice's steps (#2545) for Kaspersky; Settings, Security settings, Firewall, Application rules, Details and rules, Allow are Kaspersky's own names
@@ -9216,12 +9216,12 @@ msgstr "افتح الإعدادات"
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
 msgid "Open the browser"
-msgstr "فتح المستعرض"
+msgstr "فتح المتصفح"
 
 #. text in videophone.rs
 #. the phone's Download video page: opens the site in MDM's browser again, to sign in
 msgid "Open the browser again"
-msgstr "فتح المستعرض مرة أخرى"
+msgstr "فتح المتصفح مرة أخرى"
 
 #. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
@@ -9488,7 +9488,7 @@ msgstr "لصق الروابط"
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 msgid "Paste links here (Ctrl+V), or send a page's links from the browser."
-msgstr "الصق الروابط هنا (Ctrl+V)، أو أرسل روابط صفحة من المستعرض."
+msgstr "الصق الروابط هنا (Ctrl+V)، أو أرسل روابط صفحة من المتصفح."
 
 #. text in a dialog box
 #. the phone's Add a link sheet, under the address until a link is in it
@@ -9778,7 +9778,7 @@ msgstr "البرامج"
 #. text in the Options window
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 msgid "Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below."
-msgstr "يمكن للبرامج المصممة لـ aria2 (AriaNg، إضافات المستعرض التي ترسل التنزيلات إلى aria2، البرامج النصية) إرسال تنزيلاتها إلى MDM. امنحها العنوان والمفتاح السري أدناه."
+msgstr "يمكن للبرامج المصممة لـ aria2 (AriaNg، إضافات المتصفح التي ترسل التنزيلات إلى aria2، البرامج النصية) إرسال تنزيلاتها إلى MDM. امنحها العنوان والمفتاح السري أدناه."
 
 #. text in phoneoptions.rs; text in a download's Properties window; text in settingsnames.rs
 #. the phone's download Properties page's title
@@ -9836,7 +9836,7 @@ msgstr "وكيل لـ HTTPS"
 #. text in settingsnames.rs
 #. Import settings: Options → Proxy / Socks: the proxy taken from the browser's settings
 msgid "Proxy from the browser"
-msgstr "الوكيل من المستعرض"
+msgstr "الوكيل من المتصفح"
 
 #. text in settingsnames.rs
 #. Import settings: Options → Proxy / Socks: the proxy server's port
@@ -11088,7 +11088,7 @@ msgstr "إظهار مربع حوار يسأل عما يجب فعله."
 
 #. checkbox in the Options window; text in settingsnames.rs
 msgid "Show a download button over videos in browsers"
-msgstr "إظهار زر تنزيل فوق مقاطع الفيديو في المستعرضات"
+msgstr "إظهار زر تنزيل فوق مقاطع الفيديو في المتصفحات"
 
 #. button in the download list
 msgid "Show all"
@@ -11198,18 +11198,18 @@ msgstr "تسجيل الدخول"
 #. button in the Options window; text in phoneoptions.rs
 #. button: sign in to the debrid service in the browser, by typing a code there
 msgid "Sign in in the browser"
-msgstr "تسجيل الدخول في المستعرض"
+msgstr "تسجيل الدخول في المتصفح"
 
 #. text in videophone.rs
 #. the phone's Download video page while the user signs in to a site in MDM's browser; {site} the site (instagram.com). MDM never sees the password
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 msgid "Sign in to {site} in MDM's browser, then come back and tap Signed in, try again. MDM takes only that site's cookies, never your password."
-msgstr "سجل الدخول إلى {site} في مستعرض MDM، ثم عد وانقر على تم تسجيل الدخول، حاول مرة أخرى. يأخذ MDM ملفات تعريف الارتباط الخاصة بهذا الموقع فقط، وليس كلمة مرورك أبدا."
+msgstr "سجل الدخول إلى {site} في متصفح MDM، ثم عد وانقر على تم تسجيل الدخول، حاول مرة أخرى. يأخذ MDM ملفات تعريف الارتباط الخاصة بهذا الموقع فقط، وليس كلمة مرورك أبدا."
 
 #. text in videophone.rs
 #. the phone's Download video page, under "this site lets only signed-in viewers have this video": opens the site in MDM's own browser to sign in there
 msgid "Sign in with MDM's browser"
-msgstr "تسجيل الدخول باستخدام مستعرض MDM"
+msgstr "تسجيل الدخول باستخدام متصفح MDM"
 
 #. text in the Options window
 #. Options → Accounts (Android): where the debrid accounts' sign-ins and the other passwords are kept (encrypted with a key held by Android's keystore)
@@ -12182,12 +12182,12 @@ msgstr "اختبار الأرشيفات عند اكتمال تنزيلها، ح�
 #. window title in the Options window
 #. window title: Options → General → Test browser integration
 msgid "Test browser integration"
-msgstr "اختبار الربط بالمستعرض"
+msgstr "اختبار الربط بالمتصفح"
 
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 msgid "Test browser integration..."
-msgstr "اختبار الربط بالمستعرض..."
+msgstr "اختبار الربط بالمتصفح..."
 
 #. text in archtest.rs
 #. in a download's log: the archive's damaged parts were downloaded again, and its test now finds no error
@@ -12326,32 +12326,32 @@ msgstr "تعذر تنزيل قوائم الحظر. ستتم المحاولة م�
 #. text in phone.rs; text in phonesettings.rs
 #. the phone's Browser page, until the app's own browser comes
 msgid "The browser is coming soon"
-msgstr "المستعرض قادم قريبا"
+msgstr "المتصفح قادم قريبا"
 
 #. text in settingsnames.rs
 #. Import settings: no profile chosen: the browser's last used one
 msgid "The browser's last used"
-msgstr "آخر ما استخدمه المستعرض"
+msgstr "آخر ما استخدمه المتصفح"
 
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 msgid "the browser's proxy (a VPN or proxy extension) asks for a login only that extension has: use the VPN's own app, or choose its network adapter in Options → Proxy / Socks"
-msgstr "وكيل المستعرض (VPN أو ملحق وكيل) يطلب تسجيل دخول لا يملكه سوى هذا الملحق: استخدم تطبيق VPN الخاص به، أو اختر محول الشبكة الخاص به في الخيارات ← الوكيل/Socks"
+msgstr "وكيل المتصفح (VPN أو ملحق وكيل) يطلب تسجيل دخول لا يملكه سوى هذا الملحق: استخدم تطبيق VPN الخاص به، أو اختر محول الشبكة الخاص به في الخيارات ← الوكيل/Socks"
 
 #. text in extension.rs
 #. a check of Test browser integration: the browsers are pointed at a copy of MDM that was deleted (often one started from inside a zip); that copy's folder shows on the line under it
 msgid "The browsers are set up for a copy that is gone:"
-msgstr "المستعرضات معدة لنسخة غير موجودة:"
+msgstr "المتصفحات معدة لنسخة غير موجودة:"
 
 #. text in extension.rs
 #. a check of Test browser integration: the browsers find MDM's helper program
 msgid "The browsers can find Mister Download Manager"
-msgstr "يمكن للمستعرضات العثور على Mister Download Manager"
+msgstr "يمكن للمتصفحات العثور على Mister Download Manager"
 
 #. text in extension.rs
 #. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
 msgid "The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first."
-msgstr "تقرأه المستعرضات قبل الإدخال الصحيح، ويؤدي إلى نسخة أخرى من Mister Download Manager أو إلى نسخة حذفت. يضيف «إعداد» إدخالا خاصا بحسابك، تقرأه المستعرضات أولا."
+msgstr "تقرأه المتصفحات قبل الإدخال الصحيح، ويؤدي إلى نسخة أخرى من Mister Download Manager أو إلى نسخة حذفت. يضيف «إعداد» إدخالا خاصا بحسابك، تقرأه المتصفحات أولا."
 
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: why a site's certificate isn't valid
@@ -12788,7 +12788,7 @@ msgstr "المجلد {path} غير متوفر (هل أزيل القرص أو ا�
 #. text in crashui.rs
 #. crash report window: after Send opened the browser
 msgid "The form opened in your browser. Drag the report's file (and the .dmp, if you chose to) into it, then submit."
-msgstr "تم فتح النموذج في مستعرضك. اسحب ملف التقرير (وملف .dmp، إذا اخترت ذلك) إليه، ثم أرسله."
+msgstr "تم فتح النموذج في متصفحك. اسحب ملف التقرير (وملف .dmp، إذا اخترت ذلك) إليه، ثم أرسله."
 
 #. text in errors.rs
 #. {code} is the FTP server's reply number (such as 550), {reply} the words it sent with it (left as sent)
@@ -12798,7 +12798,7 @@ msgstr "استجاب خادم FTP بالرمز {code} {reply}"
 #. text in extension.rs
 #. a check of Test browser integration: the browsers are set up, but the small helper program they start (misterdownloadmanager-nmhost) is gone
 msgid "The helper program the browsers start is missing"
-msgstr "برنامج المساعد الذي تبدأه المستعرضات مفقود"
+msgstr "برنامج المساعد الذي تبدأه المتصفحات مفقود"
 
 #. message or event log entry in the main window; text in the Options window
 #. {error} = an error message (keep the braces as they are)
@@ -13034,7 +13034,7 @@ msgstr "أرسل الخادم جزءا غير متوقع من الملف ({detai
 #. why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 msgid "the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it"
-msgstr "أرسل الخادم {sent} فقط بينما ملف المستعرض هو {size} (رابط يعمل مرة واحدة، أو في المستعرض فقط): Alt+انقر فوق الرابط للسماح للمستعرض بتنزيله"
+msgstr "أرسل الخادم {sent} فقط بينما ملف المتصفح هو {size} (رابط يعمل مرة واحدة، أو في المتصفح فقط): Alt+انقر فوق الرابط للسماح للمتصفح بتنزيله"
 
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
@@ -13075,7 +13075,7 @@ msgstr "حجزه الموقع"
 #. text in errors.rs
 #. why a download failed (#701): a file host answered with its own web page (a countdown before the link, a captcha, a sign-in) where the file was expected. The browser gets past it; MDM's browser extension then hands the real file back to MDM
 msgid "the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM"
-msgstr "أرسل الموقع صفحة ويب بدلا من الملف (صفحة انتظار، أو CAPTCHA، أو تسجيل دخول): افتح الرابط في مستعرضك، وأكمل هناك، وسيعود التنزيل إلى MDM"
+msgstr "أرسل الموقع صفحة ويب بدلا من الملف (صفحة انتظار، أو CAPTCHA، أو تسجيل دخول): افتح الرابط في متصفحك، وأكمل هناك، وسيعود التنزيل إلى MDM"
 
 #. text in the Download video window
 #. the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
@@ -13085,12 +13085,12 @@ msgstr "توقف الموقع عن إرسال جزء الصفحة في المن�
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in; Options → Sites Logins → Cookies for video sites is From a file, and that file gave no working sign-in for the site
 msgid "The site wants you signed in, and your cookie file has no working sign-in for it. Sign in to the site in your browser, export its cookies to that file again, then try again."
-msgstr "يطلب الموقع تسجيل الدخول، ولا يحتوي ملف تعريف الارتباط على تسجيل دخول صالح له. سجل الدخول إلى الموقع في مستعرضك، وصدر ملفات تعريف الارتباط الخاصة به إلى ذلك الملف مرة أخرى، ثم حاول مجددا."
+msgstr "يطلب الموقع تسجيل الدخول، ولا يحتوي ملف تعريف الارتباط على تسجيل دخول صالح له. سجل الدخول إلى الموقع في متصفحك، وصدر ملفات تعريف الارتباط الخاصة به إلى ذلك الملف مرة أخرى، ثم حاول مجددا."
 
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
 msgid "The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again."
-msgstr "يطلب الموقع تسجيل الدخول، حتى مع ملفات تعريف الارتباط الخاصة بمستعرضك لهذه الصفحة. سجل الدخول إليه في مستعرضك، ثم حاول مرة أخرى."
+msgstr "يطلب الموقع تسجيل الدخول، حتى مع ملفات تعريف الارتباط الخاصة بمتصفحك لهذه الصفحة. سجل الدخول إليه في متصفحك، ثم حاول مرة أخرى."
 
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
@@ -13105,7 +13105,7 @@ msgstr "لم يتم العثور على الموقع. تحقق من العنوا
 #. text in the Download video window
 #. the Download video window: the site's bot check (Cloudflare) turned yt-dlp away though the browser's extension passed the page's cookies
 msgid "The site's bot check (Cloudflare) refused yt-dlp, even with your browser's cookies for this page. Try again later, or from another browser."
-msgstr "رفض فحص الروبوت الخاص بالموقع (Cloudflare) برنامج yt-dlp، حتى مع ملفات تعريف الارتباط الخاصة بمستعرضك لهذه الصفحة. حاول مرة أخرى لاحقا، أو من مستعرض آخر."
+msgstr "رفض فحص الروبوت الخاص بالموقع (Cloudflare) برنامج yt-dlp، حتى مع ملفات تعريف الارتباط الخاصة بمتصفحك لهذه الصفحة. حاول مرة أخرى لاحقا، أو من متصفح آخر."
 
 #. text in the Download video window
 #. the Download video window: the site's bot check (Cloudflare) turned yt-dlp away though it had the cookies of the browser chosen in Options; {browser} = its name
@@ -13115,7 +13115,7 @@ msgstr "رفض فحص الروبوت الخاص بالموقع (Cloudflare) بر
 #. text in the Download video window
 #. the Download video window: the site's bot check (Cloudflare) turned yt-dlp away and no browser cookies were used
 msgid "The site's bot check (Cloudflare) refused yt-dlp. If the page opens in your browser, choose that browser in Options → Sites Logins → Cookies for video sites and look the page up again, or use the Download video button over the video."
-msgstr "رفض فحص الروبوت الخاص بالموقع (Cloudflare) برنامج yt-dlp. إذا فتحت الصفحة في مستعرضك، فاختر هذا المستعرض في الخيارات ← تسجيلات دخول المواقع ← ملفات تعريف الارتباط لمواقع الفيديو وابحث عن الصفحة مرة أخرى، أو استخدم زر تنزيل الفيديو الموجود فوق الفيديو."
+msgstr "رفض فحص الروبوت الخاص بالموقع (Cloudflare) برنامج yt-dlp. إذا فتحت الصفحة في متصفحك، فاختر هذا المتصفح في الخيارات ← تسجيلات دخول المواقع ← ملفات تعريف الارتباط لمواقع الفيديو وابحث عن الصفحة مرة أخرى، أو استخدم زر تنزيل الفيديو الموجود فوق الفيديو."
 
 #. text in the Download video window
 #. the Download video window: the site's certificate is trusted neither by yt-dlp nor by the computer (asked again with the computer's certificates, #955); usually an antivirus or a proxy that reads secure (HTTPS) connections signs sites with a certificate of its own
@@ -13124,22 +13124,22 @@ msgstr "شهادة الموقع غير موثوق بها، لا بواسطة yt-
 
 #. text in errors.rs
 msgid "the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)"
-msgstr "انتهت صلاحية الشهادة الأمنية للموقع في {date}، لذلك لا يستطيع MDM التأكد من أنه الموقع الحقيقي (يحذرك مستعرضك من ذلك أيضا)"
+msgstr "انتهت صلاحية الشهادة الأمنية للموقع في {date}، لذلك لا يستطيع MDM التأكد من أنه الموقع الحقيقي (يحذرك متصفحك من ذلك أيضا)"
 
 #. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 msgid "the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)"
-msgstr "انتهت صلاحية شهادة أمان الموقع، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك مستعرضك منه أيضا)"
+msgstr "انتهت صلاحية شهادة أمان الموقع، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك متصفحك منه أيضا)"
 
 #. text in errors.rs
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 msgid "the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)"
-msgstr "شهادة أمان الموقع مخصصة لاسم موقع آخر، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك مستعرضك منه أيضا)"
+msgstr "شهادة أمان الموقع مخصصة لاسم موقع آخر، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك متصفحك منه أيضا)"
 
 #. text in errors.rs
 #. why a download failed: the site's security certificate is self-signed
 msgid "the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)"
-msgstr "الشهادة الأمنية للموقع ذاتية التوقيع، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (مستعرضك يحذر من ذلك أيضا)"
+msgstr "الشهادة الأمنية للموقع ذاتية التوقيع، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (متصفحك يحذر من ذلك أيضا)"
 
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
@@ -13149,7 +13149,7 @@ msgstr "شهادة أمان الموقع غير مخصصة لمواقع الوي
 #. text in errors.rs
 #. why a download failed: the site's security certificate was signed by the site itself or by an issuer this computer doesn't trust. Browsers warn about the same site
 msgid "the site's security certificate isn't trusted (it's self-signed or from an unknown issuer), so MDM can't be sure it's the real site (your browser warns about it too)"
-msgstr "شهادة أمان الموقع غير موثوق بها (موقعة ذاتيا أو صادرة عن جهة إصدار غير معروفة)، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك مستعرضك منها أيضا)"
+msgstr "شهادة أمان الموقع غير موثوق بها (موقعة ذاتيا أو صادرة عن جهة إصدار غير معروفة)، لذلك لا يمكن لـ MDM التأكد من أنه الموقع الحقيقي (يحذرك متصفحك منها أيضا)"
 
 #. text in errors.rs
 #. why a download failed: the site's security certificate's validity hasn't begun; usually this computer's date or time is wrong
@@ -13583,12 +13583,12 @@ msgstr "هذا المجلد مشترك مع تنزيل آخر أو مجلد حف
 #. text in errors.rs
 #. a download's error: a Google Drive file that isn't shared with everyone
 msgid "this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there"
-msgstr "يتطلب ملف Google Drive هذا تسجيل الدخول: سجل الدخول إلى Google في مستعرضك، ثم نزله من هناك"
+msgstr "يتطلب ملف Google Drive هذا تسجيل الدخول: سجل الدخول إلى Google في متصفحك، ثم نزله من هناك"
 
 #. text in the Link grabber window
 #. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
 msgid "This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager."
-msgstr "يتطلب مجلد Google Drive هذا تسجيل دخولك: سجل الدخول إلى Google في مستعرضك، ثم انقر بزر الماوس الأيمن فوق رابط المجلد هناك واختر «تنزيل باستخدام Mister Download Manager»."
+msgstr "يتطلب مجلد Google Drive هذا تسجيل دخولك: سجل الدخول إلى Google في متصفحك، ثم انقر بزر الماوس الأيمن فوق رابط المجلد هناك واختر «تنزيل باستخدام Mister Download Manager»."
 
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
@@ -13698,7 +13698,7 @@ msgstr "هذا الوكيل:"
 #. text in crashui.rs
 #. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
 msgid "This report couldn't be sent automatically: Send on GitHub sends it from your browser."
-msgstr "تعذر إرسال هذا التقرير تلقائيا: يرسله «إرسال على GitHub» من مستعرضك."
+msgstr "تعذر إرسال هذا التقرير تلقائيا: يرسله «إرسال على GitHub» من متصفحك."
 
 #. text in crashui.rs
 msgid "This report is sent automatically when you close this window."
@@ -13717,12 +13717,12 @@ msgstr "هذا الاختصار قيد الاستخدام بالفعل"
 #. text in errors.rs
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 msgid "this site lets only browsers through; Alt+click the link"
-msgstr "يسمح هذا الموقع للمستعرضات فقط بالمرور؛ انقر فوق الرابط مع الضغط على Alt"
+msgstr "يسمح هذا الموقع للمتصفحات فقط بالمرور؛ انقر فوق الرابط مع الضغط على Alt"
 
 #. text in the Download video window
 #. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
 msgid "This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again."
-msgstr "يسمح هذا الموقع للمشاهدين المسجلين فقط بمشاهدة هذا الفيديو. سجل الدخول إليه باستخدام مستعرض MDM، ثم حاول مرة أخرى."
+msgstr "يسمح هذا الموقع للمشاهدين المسجلين فقط بمشاهدة هذا الفيديو. سجل الدخول إليه باستخدام متصفح MDM، ثم حاول مرة أخرى."
 
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: a certificate error
@@ -13795,7 +13795,7 @@ msgstr "هذا الفيديو محمي (DRM): لا يمكن لأي أداة حف
 #. text in the Download video window
 #. the Download video window: the video needs the user to be signed in
 msgid "This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites."
-msgstr "يتطلب هذا الفيديو تسجيل دخولك. استخدم زر تنزيل الفيديو الموجود فوقه في مستعرضك، والذي ينقل تسجيل دخولك، أو اختر مستعرضك في الخيارات ← تسجيلات دخول المواقع ← ملفات تعريف الارتباط لمواقع الفيديو."
+msgstr "يتطلب هذا الفيديو تسجيل دخولك. استخدم زر تنزيل الفيديو الموجود فوقه في متصفحك، والذي ينقل تسجيل دخولك، أو اختر متصفحك في الخيارات ← تسجيلات دخول المواقع ← ملفات تعريف الارتباط لمواقع الفيديو."
 
 #. text in stats.rs
 #. Statistics window: period picker: since January 1
@@ -13827,7 +13827,7 @@ msgstr "انتهت صلاحية رابط {site} هذا أو تم حذفه: اط�
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 msgid "this {site} link is a web page, not the file: open it in your browser and download from there"
-msgstr "رابط {site} هذا هو صفحة ويب، وليس الملف: افتحه في مستعرضك ونزل منه"
+msgstr "رابط {site} هذا هو صفحة ويب، وليس الملف: افتحه في متصفحك ونزل منه"
 
 #. text in helpers.rs
 msgid "Three free helpers make it work. Get them now, and saving a video is one click away when you find one."
@@ -14430,7 +14430,7 @@ msgstr "حتى إعادة تشغيل MDM"
 #. text in phone.rs
 #. the phone's Browser page, under "The browser is coming soon"
 msgid "Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link."
-msgstr "حتى ذلك الحين، شارك رابطا من أي مستعرض مع Mister Download Manager، أو انسخه واضغط إضافة رابط."
+msgstr "حتى ذلك الحين، شارك رابطا من أي متصفح مع Mister Download Manager، أو انسخه واضغط إضافة رابط."
 
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
@@ -14547,7 +14547,7 @@ msgstr "أوروغواي"
 
 #. text in the Options window; text in settingsnames.rs
 msgid "Use advanced browser integration"
-msgstr "استخدام الربط المتقدم بالمستعرض"
+msgstr "استخدام الربط المتقدم بالمتصفح"
 
 #. text in helpers.rs
 #. Helpers: the "Use another program..." button's name for a screen reader, on the JavaScript runtime's row (Node.js, Deno, QuickJS or Bun)
@@ -14621,7 +14621,7 @@ msgstr "استخدم نجمة واحدة فقط"
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 msgid "Use proxy/socks from a browser's request if there are download errors /\nfor the downloads intercepted from the browser"
-msgstr "استخدام وكيل/SOCKS من طلب المستعرض إذا كانت هناك أخطاء في التنزيل /\nللتنزيلات المعترضة من المستعرض"
+msgstr "استخدام وكيل/SOCKS من طلب المتصفح إذا كانت هناك أخطاء في التنزيل /\nللتنزيلات المعترضة من المتصفح"
 
 #. checkbox in a download's progress window
 msgid "Use Speed Limiter"
@@ -14634,7 +14634,7 @@ msgstr "استخدام إعدادات النظام"
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 msgid "Use the browser's proxy for the downloads it catches"
-msgstr "استخدام وكيل المستعرض للتنزيلات التي يلتقطها"
+msgstr "استخدام وكيل المتصفح للتنزيلات التي يلتقطها"
 
 #. text in sharelimits.rs
 #. Share limits: a choice: the limits of Torrent settings, for all torrents
@@ -14945,13 +14945,13 @@ msgstr "في الانتظار"
 #. message or event log entry in the main window
 #. event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
 msgid "Waiting for a new address from the browser"
-msgstr "في انتظار عنوان جديد من المستعرض"
+msgstr "في انتظار عنوان جديد من المتصفح"
 
 #. text in the Refresh download address window
 #. status in the Refresh download address window while listening for a link
 #. the trailing ... means it is still going on: keep it
 msgid "Waiting for a new address from the browser or clipboard..."
-msgstr "في انتظار عنوان جديد من المستعرض أو الحافظة..."
+msgstr "في انتظار عنوان جديد من المتصفح أو الحافظة..."
 
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
@@ -15184,7 +15184,7 @@ msgstr "ما إذا كان MDM يسأل قبل بدء التنزيل"
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
 msgid "Which browser's sign-ins yt-dlp uses"
-msgstr "المستعرض الذي يستخدم yt-dlp تسجيلات دخوله"
+msgstr "المتصفح الذي يستخدم yt-dlp تسجيلات دخوله"
 
 #. text in settingsio.rs
 #. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
@@ -15413,16 +15413,16 @@ msgstr "أنت غير متصل. تنتظر التنزيلات، وتستأنف �
 #. text in extension.rs
 #. a row of the browser extension's window when no browser was found by name
 msgid "Your browser"
-msgstr "المستعرض الخاص بك"
+msgstr "المتصفح الخاص بك"
 
 #. text in the Options window
 msgid "Your default browser isn't one MDM knows: a current Chrome's User-Agent"
-msgstr "مستعرضك الافتراضي ليس واحدا من المستعرضات التي يعرفها MDM: User-Agent لـ Chrome الحالي"
+msgstr "متصفحك الافتراضي ليس واحدا من المتصفحات التي يعرفها MDM: User-Agent لـ Chrome الحالي"
 
 #. text in the Options window
 #. tooltip; {browser} is a browser and its version, e.g. "Brave 157"
 msgid "Your default browser's User-Agent: {browser}"
-msgstr "User-Agent لمستعرضك الافتراضي: {browser}"
+msgstr "User-Agent لمتصفحك الافتراضي: {browser}"
 
 #. text in the settings
 #. Options → DNS: the name of a DNS the user typed in, in messages: "your DNS (DNS over TLS)"
@@ -15539,7 +15539,7 @@ msgstr "ينزله yt-dlp بنفسه: {protocol}"
 #. text in the Download video window
 #. the Download video window: the browser chosen in Options has no cookies on this computer (not installed, or another profile); {browser} = its name
 msgid "yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins."
-msgstr "لم يعثر yt-dlp على ملفات تعريف ارتباط لـ {browser} على هذا الكمبيوتر. تحقق من المستعرض وملف التعريف الخاص به في الخيارات ← تسجيلات دخول المواقع."
+msgstr "لم يعثر yt-dlp على ملفات تعريف ارتباط لـ {browser} على هذا الكمبيوتر. تحقق من المتصفح وملف التعريف الخاص به في الخيارات ← تسجيلات دخول المواقع."
 
 #. message or event log entry in the main window
 msgid "yt-dlp is not installed (Tasks → Download video from a page installs it)"
@@ -15559,7 +15559,7 @@ msgstr "يتطلب yt-dlp التحديث {kb} من Microsoft لنظام Windows 
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 msgid "yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist."
-msgstr "يسجل yt-dlp الدخول إلى مواقع الفيديو باستخدام ملفات تعريف الارتباط الخاصة بهذا المستعرض، والتي تتم قراءتها من ملفاته على هذا الكمبيوتر فقط. يستخدمها yt-dlp عندما لا يمرر ملحق المستعرض ملفات تعريف الارتباط الخاصة بالصفحة: عنوان تم لصقه، أو قائمة تشغيل."
+msgstr "يسجل yt-dlp الدخول إلى مواقع الفيديو باستخدام ملفات تعريف الارتباط الخاصة بهذا المتصفح، والتي تتم قراءتها من ملفاته على هذا الكمبيوتر فقط. يستخدمها yt-dlp عندما لا يمرر ملحق المتصفح ملفات تعريف الارتباط الخاصة بالصفحة: عنوان تم لصقه، أو قائمة تشغيل."
 
 #. text in videophone.rs
 #. the phone's Download video page (Google Play edition): which yt-dlp it uses; {version} its version
@@ -16631,7 +16631,7 @@ msgstr "الأفضل"
 #. the name this browser gets in the other MDM's list of paired devices
 msgctxt "extension"
 msgid "Browser extension"
-msgstr "ملحق المستعرض"
+msgstr "ملحق المتصفح"
 
 #. text in the browser extension
 #. menu command of the download button over a video: opens its settings in Mister Download Manager
@@ -16674,7 +16674,7 @@ msgstr "إلغاء"
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the other Mister Download Manager (a server) doesn't answer; Settings, Send downloads to and Open it are the names of a tab, a section and a button of the popup
 msgctxt "extension"
 msgid "Check that it's running, and that this browser accepts its certificate (Settings → Send downloads to → Open it)."
-msgstr "تحقق من أنه قيد التشغيل، ومن أن هذا المستعرض يقبل شهادته («الإعدادات» ← «إرسال التنزيلات إلى» ← «افتحه»)."
+msgstr "تحقق من أنه قيد التشغيل، ومن أن هذا المتصفح يقبل شهادته («الإعدادات» ← «إرسال التنزيلات إلى» ← «افتحه»)."
 
 #. text in the browser extension
 #. button of the question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): takes the finished downloads off the list; verb
@@ -16867,7 +16867,7 @@ msgstr "التنزيلات"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 msgctxt "extension"
 msgid "Downloads from {site} stay with the browser"
-msgstr "تبقى التنزيلات من {site} مع المستعرض"
+msgstr "تبقى التنزيلات من {site} مع المتصفح"
 
 #. text in the browser extension
 #. the toolbar button's status while downloads go to another MDM
@@ -16946,7 +16946,7 @@ msgstr "احصل على MDM"
 #. the extension's description in the browser's list of extensions; keep the name Mister Download Manager as it is
 msgctxt "extension"
 msgid "Hands downloads from the browser to Mister Download Manager."
-msgstr "يسلم التنزيلات من المستعرض إلى Mister Download Manager."
+msgstr "يسلم التنزيلات من المتصفح إلى Mister Download Manager."
 
 #. text in the browser extension
 #. link in the toolbar button's popup to the help page
@@ -16970,7 +16970,7 @@ msgstr "إخفاء زر التنزيل في وضع ملء الشاشة"
 #. hint in the toolbar button's popup; Alt is the keyboard key
 msgctxt "extension"
 msgid "Hold Alt while clicking a link to let the browser download it."
-msgstr "اضغط على Alt أثناء النقر فوق ارتباط للسماح للمستعرض بتنزيله."
+msgstr "اضغط على Alt أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله."
 
 #. text in the browser extension
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
@@ -17024,7 +17024,7 @@ msgstr "عنوانه موجود في خيارات ← أنواع الملفات�
 #. under the switch Pause on (site) at the top of the toolbar button's popup: what the switch does and how long it lasts
 msgctxt "extension"
 msgid "Its downloads go to the browser until you turn this off or close the browser"
-msgstr "تذهب تنزيلاته إلى المستعرض حتى توقف هذا الخيار أو تغلق المستعرض"
+msgstr "تذهب تنزيلاته إلى المتصفح حتى توقف هذا الخيار أو تغلق المتصفح"
 
 #. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when a download's file can't be opened, copied or shared
@@ -17054,7 +17054,7 @@ msgstr "الآن"
 #. in the This page tab in the toolbar button's popup, under the switch Never take downloads from this site, when a pattern in Mister Download Manager's Options excludes the site (the switch can't be turned off here)
 msgctxt "extension"
 msgid "Left to the browser by a rule in Options"
-msgstr "ترك للمستعرض بموجب قاعدة في «الخيارات»"
+msgstr "ترك للمتصفح بموجب قاعدة في «الخيارات»"
 
 #. text in the browser extension
 #. in the toolbar button's popup: the last download the extension let the browser keep instead of handing it to the app; followed by why (one of the declined_* texts)
@@ -17185,7 +17185,7 @@ msgstr "لم يتم تثبيت Mister Download Manager أو لم يبدأ"
 #. status when the browser can't find the app's connection; keep the name Mister Download Manager as it is
 msgctxt "extension"
 msgid "Mister Download Manager isn't installed, or its browser integration isn't set up"
-msgstr "لم يتم تثبيت Mister Download Manager، أو لم يتم إعداد الربط بالمستعرض الخاص به"
+msgstr "لم يتم تثبيت Mister Download Manager، أو لم يتم إعداد الربط بالمتصفح الخاص به"
 
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app isn't running; keep the name Mister Download Manager as it is
@@ -17209,13 +17209,13 @@ msgstr "يحتاج Mister Download Manager إلى yt-dlp لهذا الفيديو
 #. tooltip of the switch Send downloads through this browser's proxy or VPN extension; keep the name Mister Download Manager as it is
 msgctxt "extension"
 msgid "Mister Download Manager then downloads through the same proxy as this browser. The browser asks you once to allow it; turning this off takes that back."
-msgstr "يجري Mister Download Manager التنزيل بعد ذلك عبر الوكيل نفسه الذي يستخدمه هذا المستعرض. يطلب منك المستعرض مرة واحدة السماح بذلك؛ وإيقاف هذا يلغي ذلك."
+msgstr "يجري Mister Download Manager التنزيل بعد ذلك عبر الوكيل نفسه الذي يستخدمه هذا المتصفح. يطلب منك المتصفح مرة واحدة السماح بذلك؛ وإيقاف هذا يلغي ذلك."
 
 #. text in the browser extension
 #. tooltip of the switch Send downloads through this browser's proxy or VPN extension in Chrome, Edge and the other Chromium browsers (they ask for no permission at the switch); keep the name Mister Download Manager as it is
 msgctxt "extension"
 msgid "Mister Download Manager then downloads through the same proxy as this browser. While this is off, the extension doesn't read the browser's proxy."
-msgstr "يجري Mister Download Manager التنزيل بعد ذلك عبر الوكيل نفسه الذي يستخدمه هذا المستعرض. عندما يكون هذا الخيار متوقفا، لا يقرأ الملحق وكيل المستعرض."
+msgstr "يجري Mister Download Manager التنزيل بعد ذلك عبر الوكيل نفسه الذي يستخدمه هذا المتصفح. عندما يكون هذا الخيار متوقفا، لا يقرأ الملحق وكيل المتصفح."
 
 #. text in the browser extension
 #. tooltip of the ⋯ button of a download in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): opens its menu
@@ -17307,7 +17307,7 @@ msgstr "غير متصل"
 #. pairing failed: the other MDM didn't answer
 msgctxt "extension"
 msgid "Not reached. Open its address once in this browser and accept its certificate, then try again."
-msgstr "لم يتم الوصول إليه. افتح عنوانه مرة واحدة في هذا المستعرض واقبل شهادته، ثم حاول مرة أخرى."
+msgstr "لم يتم الوصول إليه. افتح عنوانه مرة واحدة في هذا المتصفح واقبل شهادته، ثم حاول مرة أخرى."
 
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when no download matches the search or the filter
@@ -17442,13 +17442,13 @@ msgstr "متوقف مؤقتا"
 #. tooltip of the extension's toolbar button on a tab whose site the user paused with the popup's Pause on (site) switch
 msgctxt "extension"
 msgid "Paused on this site: its downloads stay with the browser"
-msgstr "متوقف مؤقتا على هذا الموقع: تبقى تنزيلاته مع المستعرض"
+msgstr "متوقف مؤقتا على هذا الموقع: تبقى تنزيلاته مع المتصفح"
 
 #. text in the browser extension
 #. status when the user switched off taking downloads in the toolbar button's popup
 msgctxt "extension"
 msgid "Paused: downloads stay with the browser"
-msgstr "متوقف مؤقتا: تبقى التنزيلات مع المستعرض"
+msgstr "متوقف مؤقتا: تبقى التنزيلات مع المتصفح"
 
 #. text in the browser extension
 #. name of the row of tabs in the toolbar button's popup, read by screen readers
@@ -17526,7 +17526,7 @@ msgstr "البحث في التنزيلات"
 #. switch in the toolbar button's popup: on, the app downloads through the same proxy the browser uses (one a VPN or proxy extension sets); the browser then asks once to allow reading it
 msgctxt "extension"
 msgid "Send downloads through this browser's proxy or VPN extension"
-msgstr "إرسال التنزيلات عبر وكيل هذا المستعرض أو ملحق VPN"
+msgstr "إرسال التنزيلات عبر وكيل هذا المتصفح أو ملحق VPN"
 
 #. text in the browser extension
 #. heading in the toolbar button's popup, above the choice of where downloads go
@@ -17682,7 +17682,7 @@ msgstr "ادعم MDM"
 #. check box in the toolbar button's popup: on, downloads go to the app; off, the browser keeps them
 msgctxt "extension"
 msgid "Take downloads from this browser"
-msgstr "تلقي التنزيلات من هذا المستعرض"
+msgstr "تلقي التنزيلات من هذا المتصفح"
 
 #. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when a button can't act on the download
@@ -17706,7 +17706,7 @@ msgstr "لم يعد هذا التنزيل في القائمة."
 #. shown in the This page tab of the toolbar button's popup when Find images can't look into the current page (a page of the browser's own, an add-on store)
 msgctxt "extension"
 msgid "The browser doesn't let add-ons read this page."
-msgstr "لا يسمح المستعرض للإضافات بقراءة هذه الصفحة."
+msgstr "لا يسمح المتصفح للإضافات بقراءة هذه الصفحة."
 
 #. text in the browser extension
 #. in the toolbar button's popup, on a site where the Chrome Web Store's copy of the extension shows no download button; Help is the link at the bottom of the popup
@@ -17755,13 +17755,13 @@ msgstr "هذه هي تنزيلات Mister Download Manager على {server}. اف
 #. one line at the top of the toolbar button's popup when the extension isn't allowed to read all web sites (older Firefox asks for it after the install; or the user limited the extension's site access); followed by the button popup_access_allow; keep the name Mister Download Manager as it is
 msgctxt "extension"
 msgid "This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser."
-msgstr "لا يسمح هذا المستعرض لـ Mister Download Manager بقراءة مواقع الويب بعد، لذا تبقى تنزيلاتها مع المستعرض."
+msgstr "لا يسمح هذا المتصفح لـ Mister Download Manager بقراءة مواقع الويب بعد، لذا تبقى تنزيلاتها مع المتصفح."
 
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 msgctxt "extension"
 msgid "This browser isn't ticked in Options → General."
-msgstr "لم يتم تحديد هذا المستعرض في خيارات ← عام."
+msgstr "لم يتم تحديد هذا المتصفح في خيارات ← عام."
 
 #. text in the browser extension
 #. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
@@ -17785,7 +17785,7 @@ msgstr "حملت هذه النسخة يدويا، ولن تحدث نفسها."
 #. one line at the top of the toolbar button's popup when the add-on was loaded by hand in Firefox (Load Temporary Add-on, in about:debugging); followed by the link popup_store_firefox; the browser here is Firefox (or Zen, LibreWolf)
 msgctxt "extension"
 msgid "This copy was loaded by hand: it won't update itself, and the browser removes it when it restarts."
-msgstr "تم تحميل هذه النسخة يدويا: لن تحدث نفسها، ويزيلها المستعرض عند إعادة تشغيله."
+msgstr "تم تحميل هذه النسخة يدويا: لن تحدث نفسها، ويزيلها المتصفح عند إعادة تشغيله."
 
 #. text in the browser extension
 #. status when a download carried too much data (very large cookies) to give to the app
@@ -17846,7 +17846,7 @@ msgstr "قم بتحديث Mister Download Manager لاستخدام كل ما ي�
 #. why a download stayed with the browser: the app's setting 'Use advanced browser integration' is off; keep the setting's name as the app shows it
 msgctxt "extension"
 msgid "Use advanced browser integration is off in Options → General."
-msgstr "استخدام الربط المتقدم بالمستعرض معطل في خيارات ← عام."
+msgstr "استخدام الربط المتقدم بالمتصفح معطل في خيارات ← عام."
 
 #. text in the browser extension
 #. tab above the list of qualities in the menu under the download button over a video: the choices that include picture (video with sound); short, one word

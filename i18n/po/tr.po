@@ -8958,7 +8958,7 @@ msgstr "Seçenekler"
 #. text in a download's progress window
 #. tab title: what happens when the download finishes
 msgid "Options on completion"
-msgstr "Tamamlandığında seçenekler"
+msgstr "Bitiş seçenekleri"
 
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for an API key the user made at the service (Mega-Debrid: My Account → API Key; the other way to sign in)

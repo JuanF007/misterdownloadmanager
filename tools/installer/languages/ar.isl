@@ -2,7 +2,7 @@
 ; (machine-translated; a native speaker may correct any line).
 
 [CustomMessages]
-TaskBrowser=إعداد تكامل المستعرض (&B) (Chrome، Edge، Brave، Firefox)
+TaskBrowser=إعداد تكامل المتصفح (&B) (Chrome، Edge، Brave، Firefox)
 TaskTorrents=فتح ملفات .&torrent وروابط magnet باستخدام Mister Download Manager
 TaskStartup=بدء تشغيل Mister Download Manager عند بدء تشغيل &Windows
 TaskGroupOther=أخرى:

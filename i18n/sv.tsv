@@ -474,7 +474,6 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) a high download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
 	&High	&Hög
 #. message or event log entry in the main window
 #. View menu: a check item; mini mode, a small window of the running downloads that can stay while the main window is hidden
@@ -488,7 +487,6 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) the usual download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
 	&Normal	&Normal
 #. text in a download's progress window
 #. a torrent's Trackers tab, right-click menu: take this tracker away from the torrent
@@ -508,7 +506,6 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: don't download the highlighted files (untick them)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
 	&Skip	&Hoppa över
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -2528,7 +2525,6 @@
 #. text in the Refresh download address window
 #. in the Refresh download address window, when MDM couldn't read the video's page to look for its new address; {error} = the reason
 #. {error} = an error message (keep the braces as they are)
-#, machine
 	Could not read its page: {error}	Kunde inte läsa dess sida: {error}
 #. text in helpers.rs
 #. Helpers: the last update check failed (no network...); MDM checks again later by itself
@@ -3022,8 +3018,7 @@
 	Download progress dialog	Dialogrutan för hämtningsförlopp
 #. text in settingsnames.rs
 #. Import settings: a download's progress window opens with its details (connections, segments) shown, as Show details / Hide details last left it
-#, machine
-	Download progress: show details	Hämtningsförlopp: visa detaljer
+	Download progress: show details	Nedladdningsförlopp: visa detaljer
 #. text in settingsnames.rs
 #. Import settings: download windows (progress, Download complete) open stacked in a corner of the screen
 #, machine
@@ -3457,8 +3452,7 @@
 	Exit	Avsluta
 #. text in the Options window; text in settingsnames.rs
 #. checkbox, Options → Downloads (#2487): MDM exits once every download is finished
-#, machine
-	Exit MDM when all downloads finish	Avsluta MDM när alla hämtningar är klara
+	Exit MDM when all downloads finish	Avsluta MDM när alla nedladdningar är klara
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 #, machine
 	Exit Mister Download Manager when done	Avsluta Mister Download Manager när du är klar
@@ -4273,7 +4267,6 @@
 	Hide web pages	Dölj webbsidor
 #. text in phonefiletree.rs
 #. a torrent file's download priority: before the Normal ones
-#, machine
 	High	Hög
 #. text in phonebrowser.rs
 #. the phone's browser's menu: the pages seen
@@ -4769,8 +4762,7 @@
 	Its own limits:	Egna gränser:
 #. text in the Refresh download address window
 #. in the Refresh download address window, after MDM looked on the video's page for its new address by itself and found none
-#, machine
-	Its page has no new link for it. Open the page and pick it again, or copy the new link.	Dess sida har ingen ny länk. Öppna sidan och välj den igen, eller kopiera den nya länken.
+	Its page has no new link for it. Open the page and pick it again, or copy the new link.	Dess sida har ingen ny länk till den. Öppna sidan och välj det på nytt, eller kopiera den nya länken.
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -5210,8 +5202,7 @@
 #. text in filetreeview.rs
 #. a torrent's files, right-click menu: give the highlighted files (and folders) the highest download priority
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	Ma&ximum	Ma&ximal
+	Ma&ximum	Ma&ximum
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5321,8 +5312,7 @@
 	Maximize	Maximera
 #. text in phonefiletree.rs
 #. a torrent file's download priority: its pieces are downloaded before all others
-#, machine
-	Maximum	Maximal
+	Maximum	Maximum
 #. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
@@ -5697,8 +5687,7 @@
 	Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.	Mister Download Manager:s X11-fönster behöver {libraries}, som saknas i det här systemet: det öppnas i stället på Wayland, där menyerna kan öppnas bort från sina titlar.
 #. text in phonefiletree.rs
 #. a torrent folder's download priority when its files have different ones
-#, machine
-	Mixed	Blandat
+	Mixed	Blandad
 #. text in the Download video window
 #. tooltip of the file type drop-down in Download video (MP4 or MKV); keep MKV and MP4 as they are
 #, machine
@@ -5981,8 +5970,7 @@
 #. message or event log entry in the main window
 #. event log: MDM read the page a video was picked on and found its stream's new address there by itself; it goes on from it; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
-#, machine
-	New address found on its page ({host}): going on from it	En ny adress hittades på sidan ({host}): fortsätter därifrån
+	New address found on its page ({host}): going on from it	Ny adress hittad på dess sida ({host}): går vidare därifrån
 #. message or event log entry in the main window
 #. event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
@@ -6365,7 +6353,6 @@
 	Norfolk Island	Norfolkön
 #. text in phonefiletree.rs
 #. a torrent file's download priority: the usual one
-#, machine
 	Normal	Normal
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -7309,12 +7296,10 @@
 	Previous	Föregående
 #. text in filetreeview.rs
 #. column title in a torrent's files: each file's download priority (Maximum, High, Normal, Skip)
-#, machine
 	Priority	Prioritet
 #. text in phonefiletree.rs
 #. the phone's torrent files: what a screen reader says for the button that sets a file's (or folder's) download priority; {file} is the file's or folder's name, {priority} its priority now
-#, machine
-	Priority of {file}: {priority}	Prioritet för {file}: {priority}
+	Priority of {file}: {priority}	Prioritet av {file}: {priority}
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Privacy policy	Integritetspolicy
@@ -8653,7 +8638,6 @@
 	Size:	Storlek:
 #. text in phonefiletree.rs
 #. a torrent file's download priority: not downloaded at all (as its checkbox unticked)
-#, machine
 	Skip	Hoppa över
 #. text in torrentfiles.rs
 #. status of a torrent file the user chose not to download
@@ -9315,8 +9299,7 @@
 	That isn't 7-Zip's command line program (7z.exe).	Det är inte 7-Zips kommandoradsprogram (7z.exe).
 #. message or event log entry in the main window
 #. error in the Refresh download address window when a video download gets a link that is neither its stream's new address nor its page
-#, machine
-	That link is not this video's stream or page.	Länken är inte den här videons ström eller sida.
+	That link is not this video's stream or page.	Den länken är inte den här videons ström eller sida.
 #. text in the Refresh download address window
 #. error in the Refresh download address window when the new link leads to an HTML page
 #, machine
@@ -11605,8 +11588,7 @@
 	When "Ask before each download" is off	När ”Fråga före varje hämtning” är avstängd
 #. text in the Options window
 #. tooltip of "Exit MDM when all downloads finish"
-#, machine
-	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	När en hämtning är klar och inga andra hämtningar pågår eller väntar i en aktiv kö eller på starttiden för en kö avslutas MDM. Torrenter som bara delas håller inte programmet öppet, och delningen stoppas när programmet avslutas
+	When a download finishes and nothing else is downloading, waiting in a running queue or waiting for a queue's start time, MDM exits. Torrents that are only sharing don't keep it open, and exiting stops their sharing	När en nedladdning slutförs – och ingenting annat laddas ned, väntar i en aktiv kö eller väntar på att en kö ska starta – avslutas MDM. Torrentar som enbart delas håller inte programmet igång, och när programmet avslutas upphör även delningen av dessa
 #. text in sharelimits.rs
 #. Share limits: before the list of what happens once a limit is reached
 #, machine

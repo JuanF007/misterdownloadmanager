@@ -1,9 +1,9 @@
 # Arabic termbase: English term, then its translation, then when to use it.
 # Read by tools/i18n/translate.py and tools/website/translate_site.py (lingo.py). Rows a
 # person wrote or checked; tools/i18n/learn.py proposes more from reviewed catalog rows.
-browser	المستعرض	always; never المتصفح; possessive: مستعرضك
+browser	المتصفح	always; never المستعرض; possessive: متصفحك
 peer	قرين	plural قرناء, dual قرينان/قرينين; never نظير/أقران
-browser integration	الربط بالمستعرض	advanced: الربط المتقدم بالمستعرض
+browser integration	الربط بالمتصفح	advanced: الربط المتقدم بالمتصفح
 resume	متابعة	verb/noun for continuing a download; never استئناف
 checksum	بصمة الملف	or بصمة {algorithm}; never المجموع الاختباري
 batch download	تنزيل جماعي	never دفعي
