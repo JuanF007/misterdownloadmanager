@@ -76,7 +76,7 @@ most often skip. A pull request that breaks them is not merged.
 5. **Clean room.** No code, artwork, icons, sounds or text from Internet Download Manager or any
    other download manager; never decompile or inspect their files.
 6. **Changelog and roadmap.** A change people see adds a `changes/<branch>.md` entry and its
-   ROADMAP.md line (CONTRIBUTING.md, "Changelog entries").
+   roadmap line, `roadmap/<branch>.md` (CONTRIBUTING.md, "Changelog entries" and "Roadmap lines").
 7. **Say what you are.** If an AI wrote the pull request, say so in its description.
 
 Every coding agent's own rules file (Copilot, Cursor, Grok Build, Gemini, Windsurf, Cline, Roo

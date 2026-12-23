@@ -186,7 +186,25 @@
     "message": "ቅጥያው ይህንን ጣቢያ ለማንበብ አልተፈቀደለትም (የአሳሹ የጣቢያ መዳረሻ)።"
   },
   "popup_alt": {
-    "message": "አሳሹ እንዲያወርደው አገናኝ ላይ ጠቅ ሲያደርጉ Altን ይያዙ።"
+    "message": "አሳሹ እንዲያወርደው አገናኝ ላይ ጠቅ ሲያደርጉ $key$ን ይያዙ።",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "በዚህ ገጽ ላይ ያሉ ሚዲያዎች"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "ንዑስ ርእሶች ብቻ"
+  },
+  "video_thumb_only": {
+    "message": "ድንክዬ ብቻ"
   },
   "video_failed": {
     "message": "Mister Download Manager አልተጫነም ወይም አልጀመረም"

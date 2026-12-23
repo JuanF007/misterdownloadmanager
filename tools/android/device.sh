@@ -19,14 +19,15 @@ ADB_BOUND=120
 trap 'exit 1' TERM
 
 adb() {
-  local bound=$ADB_BOUND status
+  local bound=$ADB_BOUND start=$SECONDS status
   case "${1:-}" in
     install | uninstall) bound=$ADB_INSTALL_BOUND ;;
   esac
   timeout --kill-after=10 "$bound" "$ADB_BIN" "$@" && return 0
   status=$?
-  # timeout's own codes: 124 (ran past its bound), 137 (killed after it).
-  if [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
+  # timeout's own codes: 124 (ran past its bound), 137 (killed after it). Before the bound, they are
+  # the device's: 137 is also a command that was killed there.
+  if { [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; } || [ $((SECONDS - start)) -lt "$bound" ]; then
     return "$status"
   fi
   echo "FAIL: \`adb $*\` didn't finish in $bound s (the device's state: $OUT/hung-*.txt)" >&2
@@ -170,3 +171,49 @@ settle_home() {
     return 1
   }
 }
+
+# The middle ("x y") of the first view on screen whose text is `$1`, as uiautomator reads it: a
+# button of a page in the browser, or of the browser itself. MDM's own screen is one view to
+# uiautomator (its rows are read by TalkBack only). Fails when there is none.
+# uiautomator can crash as it closes, its file written (Android 14: "Bad file descriptor", then
+# exit code 137), so a file of this look's own is the answer, not how the tool ended.
+view_at() {
+  adb shell "rm -f /sdcard/mdm-views.xml; uiautomator dump /sdcard/mdm-views.xml" > /dev/null 2>&1 || true
+  adb exec-out cat /sdcard/mdm-views.xml | python3 -I -c '
+import re, sys
+import xml.etree.ElementTree as tree
+try:
+    views = tree.fromstring(sys.stdin.buffer.read())
+except tree.ParseError:  # no file, or half of one
+    sys.exit(1)
+for n in views.iter("node"):
+    if sys.argv[1] in (n.get("text"), n.get("content-desc")):
+        l, t, r, b = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        if r > l and b > t:
+            print((l + r) // 2, (t + b) // 2)
+            sys.exit(0)
+sys.exit(1)' "$1"
+}
+view_there() { view_at "$1" > /dev/null; }
+tap_view() {
+  local at
+  at=$(view_at "$1") || return 1
+  # shellcheck disable=SC2086  # two numbers
+  adb shell input tap $at
+}
+
+# The main button of a sheet of MDM's own (the last one across its foot): three quarters across
+# the screen, 76 dp above its end. That is inside the button (48 dp tall, 16 dp from the foot)
+# over the thin navigation bar (24 dp) and over the three buttons' (48 dp) alike.
+# `$1` = rtl: a quarter across (the interface reads from the right).
+tap_sheet_main() {
+  local w h dpi across=3
+  [ "${1:-}" = rtl ] && across=1
+  read -r w h < <(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -n 1)
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/.*: \([0-9]*\)$/\1/p' | tail -n 1)
+  adb shell input tap $((w * across / 4)) $((h - ${2:-76} * dpi / 160))
+}
+
+# Start download on Add a link's sheet, whose foot has two buttons, one above the other (Download
+# later is the last): 150 dp above the screen's end, inside it over either navigation bar.
+tap_sheet_start() { tap_sheet_main ltr 150; }

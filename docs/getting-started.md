@@ -324,6 +324,8 @@ To bring the window back, double-click the download in the list, choose its name
 
 To quit, choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the tray menu.
 
+To have no icon at all, untick **View → Tray icon**: MDM runs on without it, and starting MDM again brings back a window you closed ([more](options-general.md#tray-icon)).
+
 ## Mini mode
 
 Mini mode is a small window of the running downloads that stays open while the main window is hidden in the notification area. Open it with **View → Mini mode** or **Mini mode** in the tray icon's menu (the menu bar icon's on macOS). It doesn't replace the main window: both can be open, and mini mode stays when you hide the main window.

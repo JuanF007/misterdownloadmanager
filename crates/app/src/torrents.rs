@@ -15,6 +15,8 @@ use mdm_engine::download::State;
 use mdm_torrent::{Config, Phase, Torrents};
 use serde::{Deserialize, Serialize};
 
+use crate::torrentsleft::{Record, Turn};
+
 /// What a torrent download keeps in the list (downloads.json). `Eq` is not derived: its live
 /// `up_speed` is an `f64`, and nothing compares a whole spec for equality.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -899,20 +901,71 @@ pub struct Host {
     /// in the session, by info hash, until the app takes them (`take_waiting`).
     waiting: Arc<Mutex<Vec<String>>>,
     deleting: Arc<Mutex<HashMap<String, Vec<PathBuf>>>>,
+    /// One of `deleting` is over.
+    deleted: Arc<Condvar>,
+    recording: Arc<Mutex<Recording>>,
+    /// Held while a delete is written down, so that a record with no look never replaces a full
+    /// one.
+    writing: Arc<Mutex<()>>,
     initializing: Arc<Mutex<HashMap<String, OwnershipReady>>>,
 }
 
 type OwnershipReady = tokio::sync::watch::Receiver<Option<Result<(), String>>>;
 
+/// The other downloads' paths, which a torrent's delete never touches: worked out as its files
+/// go, so that thousands deleted together don't hold the whole list's paths each (#3368).
+pub type Protected = Box<dyn FnOnce() -> Vec<PathBuf> + Send>;
+
 struct DeleteRequest {
     spec: TorrentSpec,
     dest: PathBuf,
     files: bool,
-    protected: Vec<PathBuf>,
+    protected: Protected,
     name: String,
     file: Option<PathBuf>,
     data: Option<PathBuf>,
+    /// Where it is written down until its files are gone (torrentsleft.rs); None: nowhere.
+    records: Option<PathBuf>,
+    /// An earlier run's, gone on with.
+    left: Option<(Record, Arc<StayedAtStart>)>,
 }
+
+/// The files of the torrents an earlier run left that stay after all, said in one message once
+/// the last of them is through.
+struct StayedAtStart {
+    /// How many aren't through yet, and what stayed.
+    left: Mutex<(usize, Vec<crate::deleter::Failure>)>,
+}
+
+impl StayedAtStart {
+    fn through(&self, stayed: Option<crate::deleter::Failure>) {
+        let mut left = self.left.lock().unwrap();
+        left.0 -= 1;
+        left.1.extend(stayed);
+        if left.0 == 0
+            && let Some(text) = crate::deleter::failures_text(&left.1)
+        {
+            crate::dialogs::tell(crate::i18n::mark("Delete"), text);
+        }
+    }
+}
+
+/// A delete not written down yet.
+#[derive(Clone)]
+struct Unrecorded {
+    since: std::time::Instant,
+    /// None: the torrent's files stay, so an older record of it goes.
+    record: Option<Record>,
+    /// Written down without a look at its files ([`Host::write_deletes_down`]).
+    bare: bool,
+}
+
+/// The deletes not written down yet, by info hash.
+type Recording = HashMap<String, Unrecorded>;
+
+/// How long the list's save waits for a delete to be written down: a drive that doesn't answer
+/// holds the look at its files, never the list for good.
+const RECORD_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// A torrent action (#39): the list's right-click menu (Torrent), or the Files tab.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -996,6 +1049,9 @@ impl Host {
             outcomes: Arc::new(Mutex::new(Vec::new())),
             waiting: Arc::new(Mutex::new(Vec::new())),
             deleting: Arc::new(Mutex::new(HashMap::new())),
+            deleted: Default::default(),
+            recording: Default::default(),
+            writing: Default::default(),
             initializing: Arc::new(Mutex::new(HashMap::new())),
         };
         host.set_config(wanted);
@@ -1751,7 +1807,7 @@ impl Host {
         spec: &TorrentSpec,
         dest: &Path,
         files: bool,
-        protected: Vec<PathBuf>,
+        protected: Protected,
         name: String,
     ) {
         self.start_delete(
@@ -1764,8 +1820,128 @@ impl Host {
                 name,
                 file: torrent_file(&spec.hash),
                 data: state_dir(),
+                records: crate::torrentsleft::folder(),
+                left: None,
             },
         );
+    }
+
+    /// Go on with the torrents' deletes MDM's end cut short, beside the caller: `listed`, the
+    /// info hashes on the list (one added again since keeps its files), `claims`, every path the
+    /// list holds. Their hashes and paths are taken before this returns, as by any delete.
+    pub fn resume_deletes(
+        &self,
+        rt: &tokio::runtime::Handle,
+        listed: &HashSet<String>,
+        claims: Vec<PathBuf>,
+    ) {
+        if let Some(records) = crate::torrentsleft::folder() {
+            self.resume_deletes_in(rt, listed, claims, records, state_dir());
+        }
+    }
+
+    fn resume_deletes_in(
+        &self,
+        rt: &tokio::runtime::Handle,
+        listed: &HashSet<String>,
+        claims: Vec<PathBuf>,
+        records: PathBuf,
+        data: Option<PathBuf>,
+    ) {
+        let mut left = crate::torrentsleft::left(&records);
+        left.retain(|r| {
+            let again = listed.iter().any(|h| h.eq_ignore_ascii_case(&r.spec.hash));
+            if again {
+                tracing::info!("torrents: a deleted torrent is on the list: its files stay");
+                crate::torrentsleft::remove(&records, &r.spec.hash);
+            }
+            !again
+        });
+        // What each of them had: theirs too when its drive is away and it waits.
+        let had: Vec<Vec<PathBuf>> = left.iter().map(|r| claimed(&r.spec, &r.dest)).collect();
+        let stayed = Arc::new(StayedAtStart {
+            left: Mutex::new((left.len(), Vec::new())),
+        });
+        for (n, r) in left.into_iter().enumerate() {
+            let others = had.iter().enumerate().filter(|(m, _)| *m != n);
+            let mut protected = claims.clone();
+            protected.extend(others.flat_map(|(_, paths)| paths.iter().cloned()));
+            let file =
+                (data.as_ref()).map(|d| d.join("files").join(format!("{}.torrent", r.spec.hash)));
+            self.start_delete(
+                rt,
+                DeleteRequest {
+                    spec: r.spec.clone(),
+                    dest: r.dest.clone(),
+                    files: r.files,
+                    protected: Box::new(move || protected),
+                    name: r.name.clone(),
+                    file,
+                    data: data.clone(),
+                    records: Some(records.clone()),
+                    left: Some((r, stayed.clone())),
+                },
+            );
+        }
+    }
+
+    /// Whether a torrent's delete isn't written down yet: the list is saved without its row only
+    /// after that ([`crate::deleter::Deleter::recording`]).
+    pub fn recording_deletes(&self) -> bool {
+        (self.recording.lock().unwrap().values()).any(|r| r.since.elapsed() < RECORD_WAIT)
+    }
+
+    /// Wait for the deletes under way, for at most `wait` (MDM's end). True when none is left.
+    pub fn finish_deletes(&self, wait: std::time::Duration) -> bool {
+        let deleting = self.deleting.lock().unwrap();
+        let left = self
+            .deleted
+            .wait_timeout_while(deleting, wait, |d| !d.is_empty());
+        left.unwrap().0.is_empty()
+    }
+
+    /// What isn't written down yet is now, its files not looked at: the next start then deletes
+    /// none of them, and says so ([`crate::deleter::Deleter::write_down`]).
+    pub fn write_deletes_down(&self, wait: std::time::Duration) -> bool {
+        if !self.unwritten_deletes() {
+            return true;
+        }
+        let (host, (tx, rx)) = (self.clone(), mpsc::channel::<()>());
+        let written = std::thread::Builder::new().spawn(move || {
+            let _writing = host.writing.lock().unwrap();
+            let recording = host.recording.lock().unwrap().clone();
+            if let Some(dir) = crate::torrentsleft::folder() {
+                for (hash, r) in recording.into_iter().filter(|(_, r)| !r.bare) {
+                    write_record(&dir, &hash, r.record.as_ref());
+                    if let Some(r) = host.recording.lock().unwrap().get_mut(&hash) {
+                        r.bare = true;
+                    }
+                }
+            }
+            let _ = tx.send(());
+        });
+        let in_time = written.is_ok() && rx.recv_timeout(wait).is_ok();
+        if !in_time {
+            tracing::warn!("torrents: a delete under way wasn't written down in time");
+        }
+        in_time
+    }
+
+    /// Whether [`Host::write_deletes_down`] has something to write.
+    pub fn unwritten_deletes(&self) -> bool {
+        self.recording.lock().unwrap().values().any(|r| !r.bare)
+    }
+
+    /// The delete of `hash` written down in `dir`, its files as they are now.
+    fn record_delete(&self, dir: &Path, hash: &str, file: Option<&Path>) -> Option<Record> {
+        let mut record = self.recording.lock().unwrap().get(hash)?.record.clone();
+        if let Some(r) = &mut record {
+            r.note(payload(&r.spec, &r.dest, file));
+        }
+        let _writing = self.writing.lock().unwrap();
+        write_record(dir, hash, record.as_ref());
+        self.recording.lock().unwrap().remove(hash);
+        record
     }
 
     fn start_delete(&self, rt: &tokio::runtime::Handle, request: DeleteRequest) {
@@ -1777,19 +1953,82 @@ impl Host {
             name,
             file,
             data,
+            records,
+            left,
         } = request;
-        let claims = spec
-            .ownership
-            .as_ref()
-            .map_or_else(|| vec![dest.to_owned()], |o| o.paths(&spec.folder, &dest));
+        let claims = claimed(&spec, &dest);
+        if records.is_some() && left.is_none() {
+            let record = files.then(|| Record::new(spec.clone(), dest.clone(), name.clone()));
+            (self.recording.lock().unwrap()).insert(
+                spec.hash.clone(),
+                Unrecorded {
+                    since: std::time::Instant::now(),
+                    record,
+                    bare: false,
+                },
+            );
+        }
         self.deleting
             .lock()
             .unwrap()
             .insert(spec.hash.clone(), claims);
         let host = self.clone();
         let rename_dir = data.as_ref().map(|p| p.join("session"));
+        let (left, stayed) = left.unzip();
         rt.spawn(async move {
+            // Written down before anything of it goes; or an earlier run's record, looked at.
+            let mut broke = None;
+            let (turn, record) = {
+                let (host, records, file) = (host.clone(), records.clone(), file.clone());
+                let hash = spec.hash.clone();
+                tokio::task::spawn_blocking(move || {
+                    let on = Turn::On(Vec::new());
+                    match (records, left) {
+                        (Some(dir), Some(mut r)) => {
+                            let paths = payload(&r.spec, &r.dest, file.as_deref());
+                            (r.turn(&dir, &paths), Some(r))
+                        }
+                        (Some(dir), None) => (on, host.record_delete(&dir, &hash, file.as_deref())),
+                        (None, _) => (on, None),
+                    }
+                })
+                .await
+                .unwrap_or_else(|e| {
+                    // It broke (MDM's own fault): nothing goes, and that is said. Ended with MDM:
+                    // the next start's, by its record.
+                    if e.is_panic() && stayed.is_none() {
+                        broke = Some(e.to_string());
+                        (Turn::On(Vec::new()), None)
+                    } else {
+                        (Turn::Away, None)
+                    }
+                })
+            };
+            let (files, changed, given_up) = match turn {
+                Turn::On(changed) => (files, changed, false),
+                Turn::GivenUp(there) => (false, Vec::new(), there),
+                Turn::Away => {
+                    tracing::info!("torrents: a deleted torrent's files can't be reached: a later start's");
+                    host.deleting.lock().unwrap().remove(&spec.hash);
+                    host.deleted.notify_all();
+                    if let Some(s) = stayed {
+                        s.through(None);
+                    }
+                    return;
+                }
+            };
+            let stays = changed.clone();
+            let protected: Protected = Box::new(move || {
+                let mut paths = protected();
+                paths.extend(stays);
+                paths
+            });
+            let record = record.zip(records.clone());
             let result = async {
+                if let Some(e) = broke {
+                    host.recording.lock().unwrap().remove(&spec.hash);
+                    return Err(e);
+                }
                 // The saved renames, read once, beside the window (a removal by a share limit
                 // runs in its tick, #2738): its thread never reads a file.
                 let _ = tokio::task::spawn_blocking(crate::torrent_rename::ensure_loaded).await;
@@ -1798,14 +2037,28 @@ impl Host {
                 }
                 let session = host.cell.lock().await.clone();
                 let data = data.ok_or_else(|| crate::i18n::t("no data folder").to_owned())?;
-                forget_torrent(session, file, spec.clone(), dest, files, protected, data).await
+                forget_torrent(
+                    session,
+                    file,
+                    spec.clone(),
+                    dest,
+                    files,
+                    protected,
+                    data,
+                    record,
+                )
+                .await
             }
             .await;
+            let (mut unsure, mut failed) = (false, None);
             match result {
-                Ok(kept) => {
+                Ok(mut kept) => {
                     if let Some(dir) = rename_dir {
                         mdm_torrent::rename_plugin::remove_renamed_file(&dir, &spec.hash);
                     }
+                    // Not sure they are what was deleted before MDM closed: said so.
+                    kept.retain(|p| !changed.contains(p));
+                    unsure = given_up || !changed.is_empty();
                     if !kept.is_empty() {
                         crate::dialogs::tell(
                             crate::i18n::mark("Delete"),
@@ -1818,32 +2071,79 @@ impl Host {
                         );
                     }
                 }
-                Err(error) => crate::dialogs::tell(
-                    crate::i18n::mark("Delete"),
-                    crate::i18n::fmt(
-                        // i18n: error dialog when a torrent's files could not be deleted; {file} is the download's name, {error} why
-                        crate::i18n::t("{file} could not be deleted from the disk: {error}"),
-                        &[("file", &crate::i18n::isolate(&name)), ("error", &error)],
-                    ),
-                ),
+                Err(error) => failed = Some(error),
             }
             if let Some(owner) = &spec.ownership {
                 host.initializing.lock().unwrap().remove(&owner.token);
             }
+            let failed = unsure.then(crate::deleter::kept_text).or(failed);
+            let failed = failed.map(|error| crate::deleter::Failure { name, error });
+            match (stayed, failed) {
+                (Some(s), failed) => s.through(failed),
+                (None, Some(f)) => {
+                    if let Some(text) = crate::deleter::failures_text(&[f]) {
+                        crate::dialogs::tell(crate::i18n::mark("Delete"), text);
+                    }
+                }
+                (None, None) => {}
+            }
+            // Its files are gone, or were said to stay.
+            if let Some(dir) = records {
+                let hash = spec.hash.clone();
+                let over = move || crate::torrentsleft::remove(&dir, &hash);
+                let _ = tokio::task::spawn_blocking(over).await;
+            }
             // Keep both the hash and its paths reserved until every old side effect is done.
             host.deleting.lock().unwrap().remove(&spec.hash);
+            host.deleted.notify_all();
         });
     }
 }
 
+/// What a torrent claims on the disk: its files with a record of them, else its path.
+fn claimed(spec: &TorrentSpec, dest: &Path) -> Vec<PathBuf> {
+    (spec.ownership.as_ref()).map_or_else(|| vec![dest.to_owned()], |o| o.paths(&spec.folder, dest))
+}
+
+/// The files a torrent's delete may take: by its record, else (added before records) by its
+/// .torrent, `file`. None when that doesn't read: nothing goes then.
+fn payload(spec: &TorrentSpec, dest: &Path, file: Option<&Path>) -> Vec<PathBuf> {
+    if spec.ownership.is_some() {
+        return claimed(spec, dest);
+    }
+    let listed = (file.and_then(|f| mdm_torrent::read_file(f).ok()))
+        .and_then(|bytes| mdm_torrent::files_from_bytes(&bytes).ok())
+        .unwrap_or_default();
+    let files: Vec<_> = listed.iter().filter(|f| !f.padding).collect();
+    match files.len() {
+        1 => vec![dest.to_owned()],
+        _ => files.iter().map(|f| spec.folder.join(&f.path)).collect(),
+    }
+}
+
+/// `record` written in `dir`; None: an older one of that torrent goes.
+fn write_record(dir: &Path, hash: &str, record: Option<&Record>) {
+    match record {
+        // The files go all the same (a full disk is why they are deleted, maybe).
+        Some(r) => {
+            if let Err(e) = r.write(dir) {
+                tracing::warn!("torrents: what is being deleted can't be written down ({e})");
+            }
+        }
+        None => crate::torrentsleft::remove(dir, hash),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 async fn forget_torrent(
     session: Option<Arc<Torrents>>,
     file: Option<PathBuf>,
     spec: TorrentSpec,
     dest: PathBuf,
     files: bool,
-    protected: Vec<PathBuf>,
+    protected: Protected,
     data: PathBuf,
+    record: Option<(Record, PathBuf)>,
 ) -> Result<Vec<PathBuf>, String> {
     if let Some(t) = session {
         if t.has(&spec.hash)
@@ -1859,6 +2159,7 @@ async fn forget_torrent(
     tokio::task::spawn_blocking(move || {
         let mut kept = Vec::new();
         if files {
+            let protected = protected();
             let file = file.as_ref().ok_or_else(|| {
                 crate::i18n::t("the .torrent file kept for it is gone").to_owned()
             })?;
@@ -1910,6 +2211,12 @@ async fn forget_torrent(
                     .to_owned());
                 }
             }
+        }
+        // From here on only MDM's own records of it are left: a later start doesn't look for its
+        // files without them.
+        if let Some((mut record, dir)) = record.filter(|(r, _)| r.files) {
+            record.files = false;
+            write_record(&dir, &spec.hash, Some(&record));
         }
         // The parts of the pieces its unticked files shared: MDM's own, gone with it.
         let session_dir = data.join("session");
@@ -3231,6 +3538,247 @@ mod tests {
         session.stop().await;
     }
 
+    /// A torrent of one 12 MB file in 4 MB pieces, a copy on 127.0.0.1 that has it all, and a
+    /// session without it: what the speed's tests download over (#3670).
+    struct Pair {
+        tmp: tempfile::TempDir,
+        bytes: Vec<u8>,
+        hash: String,
+        seeder: Arc<Torrents>,
+        session: Arc<Torrents>,
+    }
+
+    const PIECE: u64 = 4 << 20;
+    /// How fast it comes: a piece takes 8 s, longer than the 5 s without a byte after which a
+    /// speed is 0.
+    const PACE: u64 = 512 << 10;
+
+    impl Pair {
+        async fn new() -> Pair {
+            use mdm_torrent::librqbit;
+            let tmp = tempfile::tempdir().unwrap();
+            let source = tmp.path().join("source");
+            std::fs::create_dir_all(&source).unwrap();
+            let data: Vec<u8> = (0..3 * PIECE / 4)
+                .flat_map(|i| (i as u32).wrapping_mul(2_654_435_761).to_le_bytes())
+                .collect();
+            std::fs::write(source.join("a.bin"), data).unwrap();
+            let spawner = librqbit::spawn_utils::BlockingSpawner::new(1);
+            let options = librqbit::CreateTorrentOptions {
+                name: Some("Set"),
+                trackers: Vec::new(),
+                piece_length: Some(PIECE as u32),
+            };
+            let made = librqbit::create_torrent(&source, options, &spawner)
+                .await
+                .unwrap();
+            let bytes = made.as_bytes().unwrap().to_vec();
+            let start = async |name: &str| {
+                let config = Config {
+                    offline: true,
+                    dht: false,
+                    require_authorization: false,
+                    ..Config::new(tmp.path().join(name))
+                };
+                Arc::new(Torrents::start(config).await.unwrap())
+            };
+            let (seeder, session) = (start("seeder").await, start("session").await);
+            let hash = seeder
+                .add(&bytes, &source, None, Vec::new(), false)
+                .await
+                .unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            while seeder.stats(&hash).unwrap().phase != Phase::Finished {
+                assert!(std::time::Instant::now() < deadline, "seeder never checked");
+                // sleep-ok: a pause between polls, under the deadline above
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            session.set_download_limit(Some(PACE));
+            Pair {
+                tmp,
+                bytes,
+                hash,
+                seeder,
+                session,
+            }
+        }
+
+        /// It downloads, from the seeder when `peer`; its row, as the list has it.
+        async fn download(&self, peer: bool) -> crate::model::Item {
+            let peers = peer.then(|| self.seeder.listen_addr().expect("seeder listens"));
+            let out = self.tmp.path().join("out");
+            self.session
+                .add(&self.bytes, &out, None, peers.into_iter().collect(), false)
+                .await
+                .unwrap();
+            let mut item = crate::model::Item::new(
+                1,
+                magnet_url(&self.hash, "Set"),
+                out,
+                crate::model::Category::General,
+            );
+            item.torrent = Some(a_spec());
+            item.size = Some(3 * PIECE);
+            self.run(&mut item);
+            item
+        }
+
+        /// The row's torrent runs (again).
+        fn run(&self, item: &mut crate::model::Item) {
+            let run = Run {
+                state: Arc::new(Mutex::new(RunState::Ready(self.session.clone()))),
+                rt: tokio::runtime::Handle::current(),
+                hash: self.hash.clone(),
+                url: item.url.clone(),
+                stopped: Arc::new(Mutex::new(false)),
+                sharing: Sharing::Stop,
+                waiting: Arc::default(),
+                folder: self.tmp.path().join("out"),
+                marked: Arc::default(),
+                limit: Arc::new(Mutex::new((None, None))),
+                order: Arc::new(Mutex::new(mdm_torrent::PieceOrder::RarestFirst)),
+                priorities: Arc::new(Mutex::new(Vec::new())),
+                busy: Arc::default(),
+                last: Mutex::new((0, None)),
+                releasing: Arc::default(),
+            };
+            let job = crate::model::Job::Torrent(run);
+            item.live = Some(crate::model::Live::new(job, item.downloaded));
+            item.status = crate::model::Status::Downloading;
+        }
+
+        async fn stop(self) {
+            self.session.stop().await;
+            self.seeder.stop().await;
+        }
+    }
+
+    /// The row read ten times a second, as the window reads it, for `secs` seconds from its
+    /// first byte; its speed must be the one the session's bytes really come at, measured here
+    /// beside it (however slowly a busy computer lets them come), once both had 3 s to settle.
+    async fn shows_what_arrives(item: &mut crate::model::Item, secs: f64) {
+        use crate::model::{SPEED_TAU, average};
+        use std::time::{Duration, Instant};
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut first = None;
+        // The bytes last counted and when, when one last came, and their average.
+        let (mut last, mut moved) = ((Instant::now(), 0), Instant::now());
+        let mut avg = 0.0;
+        // The real speed at each reading: the figure shown is up to a second older.
+        let mut real: Vec<(Instant, f64)> = Vec::new();
+        let (mut compared, mut off) = (0, Vec::new());
+        loop {
+            item.poll();
+            let crate::model::Job::Torrent(run) = &*item.live.as_ref().expect("it runs").dl else {
+                unreachable!()
+            };
+            let (now, fetched) = (Instant::now(), run.fetched().unwrap_or(0));
+            assert!(now < deadline, "no byte came");
+            if fetched > last.1 {
+                moved = now;
+            }
+            if let Some(first) = first {
+                let dt = now.duration_since(last.0).as_secs_f64();
+                avg = average(avg, fetched - last.1, dt, SPEED_TAU);
+                let t = now.duration_since(first).as_secs_f64();
+                if t >= secs {
+                    break;
+                }
+                real.push((now, avg / (1.0 - (-t / SPEED_TAU).exp())));
+                let lately = real
+                    .iter()
+                    .filter(|(at, _)| now.duration_since(*at) <= Duration::from_secs(1))
+                    .map(|(_, r)| *r);
+                let (lo, hi) =
+                    lately.fold((f64::MAX, 0.0f64), |(lo, hi), r| (lo.min(r), hi.max(r)));
+                // Nothing for nearly 5 s: the speed shown may be 0 by now.
+                if t >= 3.0 && now.duration_since(moved) < Duration::from_secs(4) {
+                    compared += 1;
+                    let shown = item.rate();
+                    if !(lo * 0.75..=hi * 1.35).contains(&shown) {
+                        off.push(format!(
+                            "{shown:.0} shown at {t:.1} s, really {lo:.0} to {hi:.0}"
+                        ));
+                    }
+                }
+            } else if fetched > 0 {
+                first = Some(now);
+            }
+            last = (now, fetched);
+            // sleep-ok: the interval the window reads at, under the deadline above
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(compared > 0, "no byte came for long");
+        assert!(off.is_empty(), "bytes a second: {off:#?}");
+    }
+
+    /// #3670: with pieces that take 8 s each, the speed shown is the one the bytes arrive at from
+    /// the first piece on, never 0, nor a whole piece at once; after a pause and a resume too,
+    /// where the count of what arrived starts over.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_torrents_speed_follows_its_bytes_not_its_pieces() {
+        let pair = Pair::new().await;
+        let mut item = pair.download(true).await;
+        shows_what_arrives(&mut item, 10.0).await;
+        assert!(item.downloaded.is_multiple_of(PIECE), "checked pieces only");
+
+        pair.session.pause(&pair.hash).await.unwrap();
+        item.live = None;
+        assert_eq!(item.rate(), 0.0);
+        pair.session.resume(&pair.hash).await.unwrap();
+        pair.run(&mut item);
+        shows_what_arrives(&mut item, 7.0).await;
+        assert!(item.seconds_left().is_some_and(|s| s > 1.0));
+        pair.stop().await;
+    }
+
+    /// #3670: a piece that fails its check did arrive: its speed shows, and nothing of it counts
+    /// as downloaded.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_piece_that_fails_its_check_shows_its_speed_and_no_progress() {
+        let pair = Pair::new().await;
+        // The seeder's file changes after its check: every piece it sends is wrong.
+        let file = pair.tmp.path().join("source").join("a.bin");
+        let mut data = std::fs::read(&file).unwrap();
+        for piece in data.chunks_mut(PIECE as usize) {
+            let last = piece.len() - 1;
+            piece[last] ^= 0xff;
+        }
+        {
+            use std::io::{Seek, Write};
+            let mut f = std::fs::OpenOptions::new().write(true).open(&file).unwrap();
+            f.rewind().unwrap();
+            f.write_all(&data).unwrap();
+        }
+        let mut item = pair.download(true).await;
+        shows_what_arrives(&mut item, 6.5).await;
+        // Wait for the check itself: the piece is thrown away with its peer.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while pair.session.stats(&pair.hash).unwrap().fetched < PIECE {
+            assert!(std::time::Instant::now() < deadline, "the piece never came");
+            // sleep-ok: a pause between polls, under the deadline above
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        item.poll();
+        assert_eq!(item.downloaded, 0);
+        pair.stop().await;
+    }
+
+    /// #3670: no peer, no byte: no speed and no time left.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_torrent_without_peers_shows_no_speed() {
+        let pair = Pair::new().await;
+        let mut item = pair.download(false).await;
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < until {
+            item.poll();
+            assert_eq!((item.rate(), item.seconds_left()), (0.0, None));
+            // sleep-ok: the interval the window reads at; the 2 s watched are the point
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        pair.stop().await;
+    }
+
     /// #2477: a finished torrent the session doesn't hold shows what its kept .torrent says:
     /// its files (the chosen ones whole), its trackers; never another torrent's file.
     #[test]
@@ -3354,10 +3902,12 @@ mod tests {
                 spec: spec.clone(),
                 dest: dest.clone(),
                 files: false,
-                protected: Vec::new(),
+                protected: Box::new(Vec::new),
                 name: "old row".into(),
                 file: Some(file.clone()),
                 data: Some(tmp.path().to_owned()),
+                records: None,
+                left: None,
             },
         );
         assert!(host.busy(&spec.hash), "a quick re-add must be rejected");
@@ -3393,10 +3943,12 @@ mod tests {
                 spec: spec.clone(),
                 dest: tmp.path().join("unrelated"),
                 files: true,
-                protected: Vec::new(),
+                protected: Box::new(Vec::new),
                 name: name.clone(),
                 file: Some(file.clone()),
                 data: None,
+                records: None,
+                left: None,
             },
         );
         tokio::time::timeout(std::time::Duration::from_secs(5), async {
@@ -3542,8 +4094,9 @@ mod tests {
                     spec,
                     output.clone(),
                     true,
-                    Vec::new(),
+                    Box::new(Vec::new),
                     data,
+                    None,
                 )
                 .await
                 .unwrap();
@@ -3563,6 +4116,324 @@ mod tests {
             }
         }
         session.stop().await;
+    }
+
+    // A torrent's delete MDM's end cut short, and its next start ([`Host::resume_deletes`]).
+
+    /// A torrent of three files on the disk, as MDM made it, with its .torrent and records.
+    struct OnDisk {
+        _tmp: tempfile::TempDir,
+        data: PathBuf,
+        records: PathBuf,
+        folder: PathBuf,
+        spec: TorrentSpec,
+    }
+
+    impl OnDisk {
+        async fn new(owned: bool) -> OnDisk {
+            use mdm_torrent::librqbit;
+            let tmp = tempfile::tempdir().unwrap();
+            let source = tmp.path().join("source");
+            std::fs::create_dir_all(source.join("sub")).unwrap();
+            for name in ["a.bin", "b.bin", "sub/c.bin"] {
+                std::fs::write(source.join(name), name).unwrap();
+            }
+            let made = librqbit::create_torrent(
+                &source,
+                librqbit::CreateTorrentOptions {
+                    name: Some("Set"),
+                    trackers: Vec::new(),
+                    piece_length: Some(16384),
+                },
+                &librqbit::spawn_utils::BlockingSpawner::new(1),
+            )
+            .await
+            .unwrap();
+            let bytes = made.as_bytes().unwrap().to_vec();
+            let hash = librqbit::torrent_from_bytes(&bytes)
+                .unwrap()
+                .info_hash
+                .as_string();
+            let data = tmp.path().join("torrents");
+            let folder = tmp.path().join("Downloads").join("Set");
+            std::fs::create_dir_all(data.join("files")).unwrap();
+            std::fs::create_dir_all(folder.parent().unwrap()).unwrap();
+            std::fs::write(data.join("files").join(format!("{hash}.torrent")), &bytes).unwrap();
+            let mut spec = a_spec();
+            spec.folder = folder.clone();
+            if owned {
+                let owner = crate::torrent_ownership::Ownership::recover(&bytes, &hash).unwrap();
+                owner.initialize(&data, &folder, &folder, &[]).unwrap();
+                owner.prepare(&data, &folder, &folder).unwrap();
+                spec.ownership = Some(owner);
+            }
+            spec.hash = hash;
+            std::fs::create_dir_all(folder.join("sub")).unwrap();
+            for name in ["a.bin", "b.bin", "sub/c.bin"] {
+                std::fs::write(folder.join(name), name).unwrap();
+            }
+            let records = tmp.path().join("deleting-torrents");
+            OnDisk {
+                _tmp: tmp,
+                data,
+                records,
+                folder,
+                spec,
+            }
+        }
+
+        /// Its delete written down, MDM ended before any file went.
+        fn asked(&self) {
+            let mut record = Record::new(self.spec.clone(), self.folder.clone(), "Set".to_owned());
+            let file = self.torrent();
+            record.note(payload(&self.spec, &self.folder, Some(&file)));
+            record.write(&self.records).unwrap();
+        }
+
+        fn torrent(&self) -> PathBuf {
+            (self.data.join("files")).join(format!("{}.torrent", self.spec.hash))
+        }
+
+        async fn next_start(&self, listed: &[&str], claims: Vec<PathBuf>) {
+            let host = Host::new(None);
+            let listed = listed.iter().map(|h| h.to_string()).collect();
+            host.resume_deletes_in(
+                &tokio::runtime::Handle::current(),
+                &listed,
+                claims,
+                self.records.clone(),
+                Some(self.data.clone()),
+            );
+            let over = tokio::task::spawn_blocking(move || {
+                host.finish_deletes(std::time::Duration::from_secs(60))
+            });
+            assert!(over.await.unwrap(), "it never ended");
+        }
+
+        fn left(&self) -> Vec<&'static str> {
+            let mut names = vec!["a.bin", "b.bin", "sub/c.bin", "mine.txt"];
+            names.retain(|n| self.folder.join(n).exists());
+            names
+        }
+
+        fn recorded(&self) -> bool {
+            self.records
+                .join(format!("{}.json", self.spec.hash))
+                .exists()
+        }
+    }
+
+    /// The rest of its files goes, with its folder, its .torrent and the record; a file that
+    /// isn't the torrent's stays, and the folder with it.
+    #[tokio::test]
+    async fn the_next_start_deletes_the_rest_of_a_torrent() {
+        for owned in [true, false] {
+            for foreign in [false, true] {
+                let t = OnDisk::new(owned).await;
+                t.asked();
+                std::fs::remove_file(t.folder.join("a.bin")).unwrap();
+                if foreign {
+                    std::fs::write(t.folder.join("mine.txt"), b"the person's").unwrap();
+                }
+                t.next_start(&[], Vec::new()).await;
+                let stays: &[&str] = if foreign { &["mine.txt"] } else { &[] };
+                assert_eq!(t.left(), stays, "owned: {owned}");
+                assert_eq!(t.folder.exists(), foreign, "owned: {owned}");
+                assert!(!t.torrent().exists() && !t.recorded());
+            }
+        }
+    }
+
+    /// Added again since: its files are that one's, and its .torrent.
+    #[tokio::test]
+    async fn a_torrent_added_again_keeps_its_files() {
+        let t = OnDisk::new(true).await;
+        t.asked();
+        t.next_start(&[&t.spec.hash.to_uppercase()], Vec::new())
+            .await;
+        assert_eq!(t.left(), ["a.bin", "b.bin", "sub/c.bin"]);
+        assert!(t.torrent().exists() && !t.recorded());
+    }
+
+    /// A file changed or replaced since, and one the list or another torrent holds, stay.
+    #[tokio::test]
+    async fn what_isnt_surely_the_deleted_torrents_stays() {
+        for owned in [true, false] {
+            let t = OnDisk::new(owned).await;
+            t.asked();
+            std::fs::remove_file(t.folder.join("a.bin")).unwrap();
+            std::fs::write(t.folder.join("a.bin"), b"another").unwrap();
+            t.next_start(&[], vec![t.folder.join("b.bin")]).await;
+            assert_eq!(t.left(), ["a.bin", "b.bin"], "owned: {owned}");
+            let t = OnDisk::new(owned).await;
+            t.asked();
+            std::fs::write(t.folder.join("sub/c.bin"), b"edited, longer").unwrap();
+            t.next_start(&[], Vec::new()).await;
+            assert_eq!(t.left(), ["sub/c.bin"], "owned: {owned}");
+        }
+    }
+
+    /// Another deleted torrent's record names the same file: neither delete takes it.
+    #[tokio::test]
+    async fn a_file_two_deleted_torrents_want_stays() {
+        let t = OnDisk::new(true).await;
+        t.asked();
+        let mut other = t.spec.clone();
+        other.hash = "ab".repeat(20);
+        other.ownership = None;
+        let record = Record::new(other, t.folder.join("b.bin"), "Other".to_owned());
+        record.write(&t.records).unwrap();
+        t.next_start(&[], Vec::new()).await;
+        assert_eq!(t.left(), ["b.bin"]);
+    }
+
+    /// Its drive isn't there: the record waits for a start that finds it.
+    #[tokio::test]
+    async fn a_torrent_on_a_drive_that_is_away_waits_for_it() {
+        let t = OnDisk::new(true).await;
+        t.asked();
+        let downloads = t.folder.parent().unwrap().to_owned();
+        let away = downloads.with_file_name("away");
+        std::fs::rename(&downloads, &away).unwrap();
+        for _ in 0..5 {
+            t.next_start(&[], Vec::new()).await;
+        }
+        assert!(t.recorded() && t.torrent().exists());
+        std::fs::rename(&away, &downloads).unwrap();
+        t.next_start(&[], Vec::new()).await;
+        assert_eq!(t.left(), [""; 0]);
+        assert!(!t.recorded());
+    }
+
+    /// A record that is damaged, a newer MDM's, old, dated ahead or under another torrent's
+    /// name deletes nothing; nor does one written as MDM ended, with no look at the files.
+    #[tokio::test]
+    async fn a_torrents_record_that_cant_be_trusted_deletes_nothing() {
+        for what in ["cut", "newer", "old", "ahead", "misnamed", "no look"] {
+            let t = OnDisk::new(true).await;
+            t.asked();
+            let at = t.records.join(format!("{}.json", t.spec.hash));
+            let json = std::fs::read(&at).unwrap();
+            let mut r: serde_json::Value = serde_json::from_slice(&json).unwrap();
+            let made = r["made"].as_u64().unwrap();
+            let day = 24 * 3600;
+            match what {
+                "newer" => r["version"] = 2.into(),
+                "old" => r["made"] = (made - 31 * day).into(),
+                "ahead" => r["made"] = (made + 2 * day).into(),
+                "misnamed" => r["spec"]["hash"] = "cd".repeat(20).into(),
+                "no look" => r["seen"] = serde_json::json!([]),
+                _ => {}
+            }
+            let mut json = serde_json::to_vec(&r).unwrap();
+            if what == "cut" {
+                json.truncate(json.len() - 20);
+            }
+            std::fs::write(&at, json).unwrap();
+            t.next_start(&[], Vec::new()).await;
+            assert_eq!(t.left(), ["a.bin", "b.bin", "sub/c.bin"], "{what}");
+            assert_eq!(t.recorded(), what == "newer", "{what}");
+        }
+    }
+
+    /// Its files gone and MDM ended before its own records were: only those go, and a file at
+    /// one of its places since stays.
+    #[tokio::test]
+    async fn a_torrent_whose_files_are_gone_only_loses_its_records() {
+        let t = OnDisk::new(true).await;
+        let mut record = Record::new(t.spec.clone(), t.folder.clone(), "Set".to_owned());
+        record.files = false;
+        record.write(&t.records).unwrap();
+        t.next_start(&[], Vec::new()).await;
+        assert_eq!(t.left(), ["a.bin", "b.bin", "sub/c.bin"]);
+        assert!(!t.torrent().exists() && !t.recorded());
+    }
+
+    /// Writing it down breaks: no file goes, the person is told, and nothing waits for it.
+    #[tokio::test]
+    async fn a_torrents_delete_that_breaks_is_said_and_deletes_nothing() {
+        let t = OnDisk::new(true).await;
+        let host = Host::new(None);
+        let writing = host.writing.clone();
+        let broken = std::thread::spawn(move || {
+            let _writing = writing.lock().unwrap();
+            panic!("a lock left broken (the test's)");
+        });
+        assert!(broken.join().is_err());
+        host.start_delete(
+            &tokio::runtime::Handle::current(),
+            DeleteRequest {
+                spec: t.spec.clone(),
+                dest: t.folder.clone(),
+                files: true,
+                protected: Box::new(Vec::new),
+                name: "The one that broke".into(),
+                file: Some(t.torrent()),
+                data: Some(t.data.clone()),
+                records: Some(t.records.clone()),
+                left: None,
+            },
+        );
+        let over = host.clone();
+        let over = tokio::task::spawn_blocking(move || {
+            over.finish_deletes(std::time::Duration::from_secs(60))
+        });
+        assert!(over.await.unwrap());
+        assert_eq!(t.left(), ["a.bin", "b.bin", "sub/c.bin"]);
+        assert!(!host.recording_deletes() && !host.unwritten_deletes());
+        // Other tests' messages may be there too: they are put back.
+        let (ours, others): (Vec<_>, Vec<_>) = (crate::dialogs::told().into_iter())
+            .partition(|(_, text)| text.contains("The one that broke"));
+        others
+            .into_iter()
+            .for_each(|(t, text)| crate::dialogs::tell(t, text));
+        assert_eq!(ours.len(), 1);
+    }
+
+    /// A delete is written down before a file goes and its record goes at its end; one that
+    /// keeps the files writes none, and drops an older one's.
+    #[tokio::test]
+    async fn a_torrents_delete_is_written_down_first() {
+        for files in [true, false] {
+            let t = OnDisk::new(true).await;
+            if !files {
+                t.asked();
+            }
+            let host = Host::new(None);
+            let (records, folder) = (t.records.clone(), t.folder.clone());
+            let hash = t.spec.hash.clone();
+            let (tx, seen) = mpsc::channel();
+            host.start_delete(
+                &tokio::runtime::Handle::current(),
+                DeleteRequest {
+                    spec: t.spec.clone(),
+                    dest: t.folder.clone(),
+                    files,
+                    // Asked for as its files are about to go.
+                    protected: Box::new(move || {
+                        let record = std::fs::read(records.join(format!("{hash}.json")));
+                        let _ = tx.send((record.is_ok(), folder.join("a.bin").exists()));
+                        Vec::new()
+                    }),
+                    name: "Set".into(),
+                    file: Some(t.torrent()),
+                    data: Some(t.data.clone()),
+                    records: Some(t.records.clone()),
+                    left: None,
+                },
+            );
+            assert!(host.recording_deletes(), "the list's save waits");
+            let over = host.clone();
+            let over = tokio::task::spawn_blocking(move || {
+                over.finish_deletes(std::time::Duration::from_secs(60))
+            });
+            assert!(over.await.unwrap());
+            assert!(!host.recording_deletes() && !t.recorded());
+            assert_eq!(t.left().is_empty(), files);
+            if files {
+                assert_eq!(seen.try_recv(), Ok((true, true)));
+            }
+        }
     }
 
     /// A file ticked on a torrent out of the session (finished, its session stopped while
@@ -3600,8 +4471,9 @@ mod tests {
             spec,
             tmp.path().join("dest"),
             false,
-            Vec::new(),
+            Box::new(Vec::new),
             data,
+            None,
         )
         .await
         .unwrap();

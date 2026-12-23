@@ -685,6 +685,7 @@ impl SafariSteps {
                 let mut y = BANNER + 18.0;
                 let mut lines_extra = 0.0;
                 for (k, step) in STEPS.iter().enumerate() {
+                    let step = crate::chrome::keys_in_text(crate::i18n::t(step));
                     winui::text(
                         &p,
                         o.x + 22.0,
@@ -696,7 +697,7 @@ impl SafariSteps {
                         &p,
                         o.x + 48.0,
                         o.y + y + 12.0,
-                        crate::i18n::t(step),
+                        &step,
                         ink,
                         o.x + W - 18.0,
                         14.0,
@@ -713,7 +714,7 @@ impl SafariSteps {
                             ),
                         )),
                         ("safari", "step", k),
-                        &format!("{}. {}", k + 1, crate::i18n::t(step)),
+                        &format!("{}. {}", k + 1, step),
                     );
                     let more = 14.0 * (lines.max(1) as f32 - 1.0);
                     y += STEP + more;
@@ -1015,17 +1016,20 @@ pub fn temporary_copy() -> bool {
     })
 }
 
+/// An off-screen test copy, whose browsers are the person's: it repairs nothing of theirs and
+/// starts none of their helpers, unless a test registry stands in for the real one (#1688,
+/// `mdm_ipc::browsers::test_registry`: Windows only).
+fn test_copy() -> bool {
+    crate::offscreen() && !(cfg!(windows) && mdm_ipc::browsers::test_registry().is_some())
+}
+
 /// At each start, on a thread of its own (not in a portable copy, which registers nothing, nor an
 /// off-screen test run, whose browsers are the person's): a browser's registration that leads
 /// nowhere is repaired for this copy, one that works is left alone, whichever copy it names
 /// (#818). Linux and macOS, which have no installer step, also register with a browser that has
 /// none yet.
 pub fn repair_at_start() {
-    // An off-screen test copy repairs nothing, unless a test registry stands in for the real
-    // one (#1688, `mdm_ipc::browsers::test_registry`: Windows only).
-    let test_copy =
-        crate::offscreen() && !(cfg!(windows) && mdm_ipc::browsers::test_registry().is_some());
-    if mdm_ipc::portable_dir().is_some() || test_copy {
+    if mdm_ipc::portable_dir().is_some() || test_copy() {
         return;
     }
     if temporary_copy() {
@@ -1267,6 +1271,10 @@ pub fn checks(advanced: bool) -> Vec<Check> {
             browser: None,
         });
     }
+    #[cfg(windows)]
+    if registration == Registration::Ready && !test_copy() {
+        out.extend(chromium_check());
+    }
     let seen = mdm_ipc::extension::seen_browsers();
     if seen.is_empty() {
         out.push(check(
@@ -1310,6 +1318,89 @@ pub fn checks(advanced: bool) -> Vec<Check> {
     out
 }
 
+/// Windows: whether Chrome and Edge can start the helper program (#3620), found by starting it
+/// the way they do; None when no Chromium browser has a registration to try.
+#[cfg(windows)]
+fn chromium_check() -> Option<Check> {
+    /// The helper answers within milliseconds; a slow disk or a scan of it takes longer.
+    const LIMIT: Duration = Duration::from_secs(10);
+    let program = crate::win32::chromium_host()?;
+    let origin = format!(
+        "chrome-extension://{}/",
+        mdm_ipc::extension::chromium_ids().first()?
+    );
+    let comspec = std::env::var_os("ComSpec");
+    let tried = crate::win32::try_host_as_chromium(comspec.as_deref(), &program, &origin, LIMIT);
+    if let Err(e) = &tried {
+        tracing::warn!(
+            "browser integration: {} doesn't start as Chrome and Edge start it: {e}",
+            program.display()
+        );
+    }
+    Some(chromium_line(
+        tried,
+        comspec.as_deref(),
+        &crate::win32::command_prompt(),
+    ))
+}
+
+/// [`chromium_check`]'s line for how the helper started (`tried`), with the ComSpec variable
+/// `comspec` on a computer whose Command Prompt is `prompt`.
+#[cfg(windows)]
+fn chromium_line(
+    tried: Result<(), String>,
+    comspec: Option<&std::ffi::OsStr>,
+    prompt: &std::path::Path,
+) -> Check {
+    let error = match tried {
+        Ok(()) => {
+            return Check {
+                ok: true,
+                // i18n: a check of Test browser integration (Windows): Chrome and Edge can start MDM's small helper program (misterdownloadmanager-nmhost)
+                text: crate::i18n::t("Chrome and Edge can start the helper program").to_owned(),
+                why: None,
+                detail: None,
+                how: None,
+                browser: None,
+            };
+        }
+        Err(e) => e,
+    };
+    let prompt = prompt.to_string_lossy();
+    let is_prompt = comspec.is_some_and(|c| {
+        let c = c.to_string_lossy();
+        c.trim_matches('"').eq_ignore_ascii_case(&prompt)
+    });
+    let how = if is_prompt {
+        // i18n: under "Chrome and Edge can't start the helper program" (Test browser integration, Windows). Command Prompt is Windows' own program: use Windows' name for it in this language
+        crate::i18n::t(
+            "Chrome and Edge start it through Windows' Command Prompt; Firefox doesn't need it. Security software or a policy can stop that: allow misterdownloadmanager-nmhost.exe there, then restart the browser.",
+        )
+        .to_owned()
+    } else {
+        crate::i18n::fmt(
+            // i18n: under "Chrome and Edge can't start the helper program" (Test browser integration, Windows): the environment variable ComSpec names another program than Windows' Command Prompt; {path} is what it should be. Command Prompt is Windows' own program: use Windows' name for it in this language
+            crate::i18n::t(
+                "Chrome and Edge start it through Windows' Command Prompt, which the environment variable ComSpec names. Set ComSpec to {path}, then sign out of Windows and in again.",
+            ),
+            &[("path", &prompt)],
+        )
+    };
+    Check {
+        ok: false,
+        // i18n: a check of Test browser integration (Windows): Chrome and Edge can't start MDM's small helper program (misterdownloadmanager-nmhost); what happened shows on the line under it
+        text: crate::i18n::t("Chrome and Edge can't start the helper program").to_owned(),
+        why: Some("host-failed"),
+        // One short line: what ComSpec says when that is what's wrong (the log has the error).
+        detail: Some(match comspec.filter(|c| !c.is_empty()) {
+            Some(c) if !is_prompt => format!("ComSpec = {}", c.to_string_lossy()),
+            _ => error,
+        }),
+        how: Some(how),
+        browser: None,
+    }
+}
+
 /// Test browser integration's line for a folder macOS refused: what it means, the folder, what
 /// to do (Set it up is offered, as for every registration that failed).
 fn refused_check(refused: &Refused) -> Check {
@@ -1326,6 +1417,104 @@ fn refused_check(refused: &Refused) -> Check {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #3620: the helper started as Chrome and Edge start it, through ComSpec's program and two
+    /// named pipes. A start script stands in for it: one that answers, one that ends first, one
+    /// that prints words, one that never answers; then ComSpec itself wrong.
+    #[cfg(windows)]
+    #[test]
+    fn the_helper_is_started_as_chrome_starts_it() {
+        let dir = std::env::temp_dir().join(format!("mdm host & try-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("answer.bin"), b"\x02\0\0\0{}").unwrap();
+        let script = |name: &str, body: &str| {
+            let at = dir.join(format!("{name}.cmd"));
+            std::fs::write(&at, format!("@echo off\r\n{body}\r\n")).unwrap();
+            at
+        };
+        let answers = script("answers", "type answer.bin");
+        let ends = script("ends", "exit 3");
+        let words = script("words", "echo Welcome to this computer");
+        // Takes the question and says nothing: it ends once its input closes.
+        let silent = script(
+            "silent",
+            ":again\r\nset /p line=\r\nif not errorlevel 1 goto again",
+        );
+        let prompt = crate::win32::command_prompt();
+        let started = |comspec: Option<&str>, program: &std::path::Path, secs| {
+            crate::win32::try_host_as_chromium(
+                comspec.map(std::ffi::OsStr::new),
+                program,
+                "chrome-extension://oogbclbbninliongijffeeggalppliok/",
+                Duration::from_secs(secs),
+            )
+        };
+        let windows = prompt.to_str().unwrap();
+        assert_eq!(started(Some(windows), &answers, 30), Ok(()));
+        let failed = |comspec, program: &std::path::Path, secs, says: &str| {
+            let said = started(comspec, program, secs).unwrap_err();
+            assert!(said.contains(says), "{said:?} doesn't say {says:?}");
+        };
+        failed(
+            Some(windows),
+            &ends,
+            30,
+            "ended without an answer (exit code: 3)",
+        );
+        failed(
+            Some(windows),
+            &words,
+            30,
+            "not an answer: Welcome to this computer",
+        );
+        failed(Some(windows), &silent, 1, "no answer in 1 s");
+        failed(Some(windows), &dir.join("gone.exe"), 30, "exit code: 1");
+        failed(None, &answers, 30, "ComSpec is not set");
+        failed(Some(""), &answers, 30, "ComSpec is not set");
+        failed(Some(r"C:\gone\cmd.exe"), &answers, 30, r"C:\gone\cmd.exe: ");
+        failed(Some(&format!("{windows};")), &answers, 30, "cmd.exe;: ");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// #3620: what Test browser integration says of it: ComSpec named when it isn't Windows'
+    /// Command Prompt, with what it should be; else what can stop Command Prompt.
+    #[cfg(windows)]
+    #[test]
+    fn the_helpers_line_says_what_to_do() {
+        let prompt = std::path::Path::new(r"C:\Windows\System32\cmd.exe");
+        let line = |tried: Result<(), &str>, comspec: Option<&str>| {
+            let tried = tried.map_err(str::to_owned);
+            chromium_line(tried, comspec.map(std::ffi::OsStr::new), prompt)
+        };
+        let fine = line(Ok(()), Some(r"C:\Tools\shell.exe"));
+        assert!(fine.ok && fine.how.is_none(), "{fine:?}");
+        for theirs in [
+            r"C:\Windows\system32\cmd.exe",
+            r#""C:\WINDOWS\System32\cmd.exe""#,
+        ] {
+            let c = line(Err("exit code: 1"), Some(theirs));
+            assert_eq!(c.why, Some("host-failed"));
+            assert_eq!(c.detail.as_deref(), Some("exit code: 1"));
+            assert!(
+                c.how.as_ref().unwrap().contains("Security software"),
+                "{c:?}"
+            );
+        }
+        for wrong in [None, Some(""), Some(r"C:\Windows\System32\cmd.exe;")] {
+            let c = line(Err("not found"), wrong);
+            let said = match wrong {
+                Some(w) if !w.is_empty() => format!("ComSpec = {w}"),
+                _ => "not found".to_owned(),
+            };
+            assert_eq!(c.detail, Some(said));
+            let how = c.how.as_ref().unwrap();
+            assert!(
+                how.contains(r"Set ComSpec to C:\Windows\System32\cmd.exe,"),
+                "{c:?}"
+            );
+        }
+    }
 
     /// macOS before 14 doesn't offer Safari: its extension, built for macOS 14, never loads there
     /// (#2735, seen on macOS 12.7.6).

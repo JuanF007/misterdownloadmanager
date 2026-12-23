@@ -262,7 +262,8 @@ def main(argv: list[str]) -> int:
         print(f"Cargo.toml and Cargo.lock now say {v}. "
               + (f"The changelog: `python tools/release/changelog.py release {v} --date <date>` "
                  "(changes/ into ## [" + v + "]); " if "-" not in v else "")
-              + "ROADMAP.md by hand; RELEASING.md has the rest.")
+              + "ROADMAP.md: `python tools/release/roadmap.py assemble`, then its version's "
+                "section by hand; RELEASING.md has the rest.")
     elif cmd == "decode":
         print(decode_addon(rest[0]))
     else:

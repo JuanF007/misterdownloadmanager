@@ -186,7 +186,25 @@
     "message": "இந்த தளத்தைப் படிக்க நீட்டிப்புக்கு அனுமதி இல்லை (உலாவியின் தள அணுகல்)."
   },
   "popup_alt": {
-    "message": "ஒரு இணைப்பைக் கிளிக் செய்யும்போது Alt ஐ அழுத்திப் பிடித்தால், உலாவி அதைப் பதிவிறக்கும்."
+    "message": "ஒரு இணைப்பைக் கிளிக் செய்யும்போது $key$ ஐ அழுத்திப் பிடித்தால், உலாவி அதைப் பதிவிறக்கும்.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "இந்தப் பக்கத்தில் உள்ள ஊடகங்கள்"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "துணைத்தலைப்புகள் மட்டும்"
+  },
+  "video_thumb_only": {
+    "message": "சிறுபடம் மட்டும்"
   },
   "video_failed": {
     "message": "Mister Download Manager நிறுவப்படவில்லை அல்லது தொடங்கவில்லை"

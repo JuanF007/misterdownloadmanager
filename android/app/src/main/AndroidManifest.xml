@@ -78,9 +78,27 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
             <!-- A file's link handed over with its type: .DownloadLink, below. -->
+            <!-- The one address Kiwi asks Android about to list the download apps, with no type.
+                 The filter below makes MDM a browser, and for a web address with no type Android
+                 answers with the default browser alone, so MDM was missing from that list. This
+                 one isn't a browser's (no BROWSABLE, a host named), and no other link matches it:
+                 MDM is offered for none it wasn't before. It stands before the web pages' filter:
+                 Android keeps an activity's first match. It is on this activity, not an alias:
+                 Android 13 starts the picked activity only for addresses its filters take, and
+                 the one below takes them all. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="test.com"
+                    android:path="/file.rar"
+                    android:scheme="http" />
+            </intent-filter>
             <!-- A web page's link (no type), with MDM picked as the browser or set as the default
                  one: it opens in MDM's own browser (BrowserActivity, through MainActivity, so the
-                 app runs first). -->
+                 app runs first). Kiwi and Vivaldi start their download app so too, with the
+                 file's name beside the address, which tells a download from a page
+                 (HandedDownload.kt): Add link opens. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -31,6 +31,8 @@ TEST=com.misterdownloadmanager.android.TEST_DOWNLOAD
 LAB=http://10.0.2.2:8090
 # Every adb call bounded, `wait_for`, MDM's transfer job.
 . "$(dirname "$0")/../android/device.sh"
+. "$(dirname "$0")/../android/update-steps.sh"
+trap update_server_stop EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -94,7 +96,7 @@ fresh_in() {
   # The last language's files, so these keep their names (and the emulator its room).
   adb shell rm -rf /sdcard/Download/MisterDownloadManager
   adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
-  printf '{"next_id":1,"items":[],"settings":{"language":"%s","language_asked":true,"helpers_asked":true,"extension_never_ask":true,"show_progress":false}}' "$lang" > "$OUT/.seed.json"
+  printf '{"next_id":1,"items":[],"settings":{"language":"%s","language_asked":true,"helpers_asked":true,"extension_never_ask":true,"show_progress":false,"cnl_on":true,"update_check":%s}}' "$lang" "${2:-false}" > "$OUT/.seed.json"
   adb push "$OUT/.seed.json" /data/local/tmp/mdm-seed.json > /dev/null
   adb shell chmod 644 /data/local/tmp/mdm-seed.json
   adb shell run-as "$PKG" mkdir -p files/mdm
@@ -144,6 +146,52 @@ screens() {
   show phone-tab:downloads 2
 }
 
+# A download a browser hands MDM, its download app (#2173, docs/android.md): Add a link's sheet
+# with the name the browser gave, in light and dark.
+handed() {
+  local lang=$1
+  night no
+  show phone-tab:downloads 2
+  adb shell am start -n "$PKG/$ACTIVITY" -a android.intent.action.VIEW -d "$LAB/gen/48M/get" \
+    --es com.android.extra.filename field-recordings-2026.zip > /dev/null
+  sleep 5
+  shot "$lang-light-handed"
+  night yes
+  shot "$lang-dark-handed"
+  night no
+  back
+}
+
+# Click'n'Load (docs/android-browser.md), in light and dark: its switch in Settings → Link
+# grabber, the question about the site whose page sent links, and Link grabber with them. The page
+# is opened once: a site brings MDM in front once a minute.
+click_n_load() {
+  local lang=$1 mode m
+  for mode in yes no; do
+    night "$mode"
+    [ "$mode" = yes ] && m=dark || m=light
+    show phone-settings:grabber 3
+    shot "$lang-$m-clicknload-settings"
+  done
+  show phone-tab:downloads 2
+  adb shell am start -n "$PKG/$ACTIVITY" --ez com.misterdownloadmanager.android.OPEN_BROWSER true \
+    --es com.misterdownloadmanager.android.BROWSER_URL "$(device_arg "$LAB/clicknload")" > /dev/null
+  wait_for 60 view_there "Click'n'Load, fetch" || fail "the browser didn't show the page with Click'n'Load buttons ($lang)"
+  tap_view "Click'n'Load"
+  sleep 5
+  shot "$lang-light-clicknload-asks"
+  night yes
+  shot "$lang-dark-clicknload-asks"
+  # The main button is at the reading's end: on the left in Arabic.
+  if [ "$lang" = ar ]; then tap_sheet_main rtl; else tap_sheet_main; fi
+  sleep 4
+  shot "$lang-dark-clicknload-list"
+  night no
+  shot "$lang-light-clicknload-list"
+  back
+  show phone-tab:downloads 2
+}
+
 adb install -r "$APK" > /dev/null
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
@@ -178,6 +226,8 @@ for lang in $LANGS; do
   adb shell settings put system font_scale 1.0
   sleep 3
   night no
+  handed "$lang"
+  click_n_load "$lang"
   if [ "$lang" = en ]; then
     echo "== en, a tablet's screen (800 x 1280 dp)"
     adb shell wm size 1600x2560
@@ -254,6 +304,97 @@ talkback() {
 }
 # In the emulator that takes English (it reads the app in English).
 case " $LANGS " in *" en "*) talkback ;; esac
+
+# The full edition's own update (update-steps.sh), each step in light and dark: the notice over the
+# downloads, the version offered, the consent, the question on mobile data, the download,
+# Android's permission page and coming back without it, downloads that run, Android's own
+# question, its no, and a build another key signed. The buttons are pressed by name (their places
+# change with the language).
+both() {
+  local mode m
+  for mode in no yes; do
+    night "$mode"
+    [ "$mode" = yes ] && m=dark || m=light
+    shot "$1-$m-update-$2"
+  done
+  night no
+}
+update_pictures() {
+  local lang=$1
+  adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES default
+  adb shell svc wifi disable
+  fresh_in "$lang" true
+  send "$LAB/gen/3M/annual-report-2026.pdf"
+  sleep 5
+  update_say "update-feed:$UPDATE_SITE/newer/latest.json"
+  sleep 2
+  update_say update-auto
+  sleep 4
+  show phone-tab:downloads 3
+  both "$lang" notice
+  update_open newer
+  both "$lang" offered
+  update_say update-main
+  stage_wait Consent
+  both "$lang" consent
+  update_say update-main
+  stage_wait 'Metered*'
+  both "$lang" metered
+  update_say update-main
+  stage_wait Downloading
+  both "$lang" downloading
+  stage_wait Permission 180
+  both "$lang" permission
+  update_say update-main
+  wait_for 30 settings_in_front || fail "Android's page for installing unknown apps didn't open ($lang)"
+  sleep 2
+  shot "$lang-light-update-android-permission"
+  adb shell input keyevent KEYCODE_BACK
+  stage_wait NotAllowed 30
+  both "$lang" not-allowed
+  send "$LAB/gen/1G/ubuntu-26.04-desktop-amd64.iso?rate=128K"
+  sleep 4
+  adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow
+  mdm_in_front || adb shell am start -W -n "$PKG/$ACTIVITY" > /dev/null
+  update_say update-main
+  sleep 2
+  settings_in_front && adb shell input keyevent KEYCODE_BACK
+  stage_wait Running 60
+  both "$lang" downloads-run
+  update_say update-main
+  stage_wait Waiting
+  both "$lang" waiting
+  update_say update-main
+  stage_wait Installing
+  wait_for 60 view_there Update || fail "Android's question didn't come ($lang)"
+  adb exec-out screencap -p > "$OUT/$lang-light-update-android-asks.png"
+  tap_view Cancel
+  stage_wait 'Failed(Cancelled)' 30
+  both "$lang" cancelled
+  update_say update-second
+  sleep 2
+  back
+  update_open stranger
+  update_say update-main
+  stage_wait 'Metered*'
+  update_say update-main
+  stage_wait 'Failed(OtherSigner)' 180
+  both "$lang" other-signer
+  update_log > "$OUT/$lang-update-app.log"
+  adb shell svc wifi enable
+}
+echo "== the full edition's own update"
+# On an empty list and with MDM's transfer job over first: uninstalled while that job still ran, the
+# app took Android's system process with it (smoke.sh `uninstall_app`; CI run 51236249231).
+fresh_in "${LANGS%% *}"
+wait_for 30 no_transfer_job || fail "MDM's transfer job still runs 30 s after its list was cleared"
+adb uninstall "$PKG" > /dev/null || fail "adb uninstall failed before the update's pictures"
+# Slow enough for the download's pictures.
+update_server_start "$APK" 2000000
+adb install -r "$UPDATE_DIR/older.apk" > /dev/null
+for lang in $LANGS; do
+  update_pictures "$lang"
+done
 
 adb logcat -d > "$OUT/shots-logcat.txt" || true
 adb uninstall "$PKG" > /dev/null || true

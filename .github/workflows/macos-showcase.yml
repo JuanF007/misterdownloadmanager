@@ -170,7 +170,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          dmg=$(ls "$RUNNER_TEMP"/dmg/*-macos-"$ARCH"-*.dmg)
+          dmg=$(ls "$RUNNER_TEMP"/dmg/*-macos-"$ARCH"*.dmg)
           bash tools/lab/macos/dmg-check.sh "$dmg" "$RUNNER_TEMP/out" "${HTTPS_URL:-}" "${HTTPS_SHA:-}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

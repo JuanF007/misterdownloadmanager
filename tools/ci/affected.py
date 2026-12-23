@@ -42,6 +42,7 @@ ROOT_FULL = [
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
+    "clippy.toml",
     ".cargo/**",
     ".gitattributes",
     ".github/workflows/**",
@@ -101,8 +102,6 @@ RULES = [
     # locale files are made from them; the translations guard reads them).
     Rule("i18n/*.tsv", crates=("mdm-app",), flags=("extension", "translations", "phone-shots"),
          why="the app's catalogs"),
-    # Weblate's copy of the catalogs (tools/i18n/po.py): checked against them, never built.
-    Rule("i18n/po/**", flags=("translations",), why="Weblate's PO files"),
     Rule("i18n/style/**", flags=("translations",), why="the translators' style guides"),
     Rule("i18n/terms/**", flags=("translations",), why="the translators' terms"),
     Rule("tools/i18n/**", flags=("translations",), why="the catalog tools"),
@@ -193,6 +192,18 @@ CODEQL_RUST = [
     ".github/workflows/codeql.yml",
 ]
 
+# A pull request of these alone builds nothing, though the app's tests read the docs: main's nightly
+# checks those. ci.yml's `push` skips the same list (paths-ignore); a pull request must run, since
+# main takes one only with ci.yml's "CI passed" result.
+TEXT_ONLY = [
+    "website/**",
+    "tools/website/**",
+    "tools/contributors.py",
+    "i18n/site/**",
+    "docs/**",
+    "**/*.md",
+]
+
 # Read by nothing the pull request CI builds or tests (the website and its workflows, the docs
 # already matched above, notes, the lab and screenshot scripts run by hand, the release-only
 # scripts, the supply-chain scan with its own workflow on every pull request).
@@ -223,6 +234,7 @@ INERT = [
     ".trae/**",
     ".windsurf/**",
     ".impeccable/**",
+    ".github/CODEOWNERS",
     ".github/FUNDING.yml",
     ".github/dependabot.yml",
     ".github/ISSUE_TEMPLATE/**",
@@ -629,12 +641,21 @@ def analyze(files: list[str], graph: Graph, event: str = "pull_request",
         d.full(f"a {event} event runs everything")
     if not files and d.mode != "full":
         d.reason = "no changed files"
+    text_only = (event in SCOPED_EVENTS and bool(files)
+                 and all(any(matches(f, p) for p in TEXT_ONLY) for f in files))
+    if text_only:
+        d.reason = "the website or the docs alone: nothing to build"
 
     for f in files:
         if any(matches(f, p) for p in STORE):
             d.flag("store", f)
         if any(matches(f, p) for p in CODEQL_RUST):
             d.flag("codeql-rust-src", f)
+        if text_only:
+            if Path(f).suffix in JS_EXT:
+                d.flag("codeql-js", f)
+            d.files[f] = "text"
+            continue
         owner, rules, full, inert = classify(f, graph)
         if full:
             d.full(f"root file {f}")

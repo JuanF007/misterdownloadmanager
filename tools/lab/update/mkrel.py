@@ -99,6 +99,9 @@ def main():
     ap.add_argument("--signer", choices=["test", "other"], default="test")
     ap.add_argument("--asset-base", default=None)
     ap.add_argument("--pad", type=int, default=0)
+    # zip, targz: this many small files in many/, and the program with a marker appended, so that
+    # an update takes a while to put in place and its program is told apart from the old one.
+    ap.add_argument("--files", type=int, default=0)
     a = ap.parse_args()
 
     ensure_keys(a.keys)
@@ -111,15 +114,21 @@ def main():
         if folder.endswith(ext):
             folder = folder[: -len(ext)]
     asset_path = os.path.join(a.out, a.asset)
+    if a.files:
+        prog += b"\n" + marker
+    many = [(f"many/{n:05}.txt", b"new\n") for n in range(a.files)]
     pad = os.urandom(a.pad * 1024 * 1024) if a.pad else b""
     if a.kind == "zip":
         with zipfile.ZipFile(asset_path, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(f"{folder}/{name}", prog)
             z.writestr(f"{folder}/NEW-COPY.txt", marker)
+            for n, data in many:
+                z.writestr(f"{folder}/{n}", data)
             if pad:
                 z.writestr(f"{folder}/padding.bin", pad, compress_type=zipfile.ZIP_STORED)
     elif a.kind == "targz":
         files = [(name, prog, 0o755), ("NEW-COPY.txt", marker, 0o644)]
+        files += [(n, data, 0o644) for n, data in many]
         if pad:
             files.append(("padding.bin", pad, 0o644))
         with tarfile.open(asset_path, "w:gz") as t:

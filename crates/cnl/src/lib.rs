@@ -19,7 +19,8 @@
 //! package goes to Link grabber, where nothing is looked up or downloaded until the user acts on
 //! it. The site is the one the browser names (`Origin`, else `Referer`), never one the page
 //! names itself; links to this computer or its network are left out. Off unless the user turns
-//! it on. (`/flash/addcrypted`, a DLC container, isn't taken: reading one needs a
+//! it on. The phone's browser (Android) opens no port: it hands what its own pages post to an
+//! [`Intake`], under the same limits. (`/flash/addcrypted`, a DLC container, isn't taken: reading one needs a
 //! key MDM can't use, #486.)
 
 mod crypto;
@@ -72,6 +73,9 @@ pub struct Package {
 pub struct Found {
     pub package: Package,
     pub site: Option<String>,
+    /// From a private tab, as the phone's own browser says; a post to the [`Listener`] never
+    /// says so.
+    pub private: bool,
 }
 
 /// Called for each post taken, off the async threads: whether the app took it.
@@ -201,6 +205,69 @@ impl Rate {
     }
 }
 
+/// Why a post wasn't taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// Its site's minute is full ([`POSTS_PER_MINUTE`]).
+    TooMany,
+    /// Longer than [`MAX_BODY`].
+    TooLong,
+    /// It holds no package MDM can read: the answer's text ("failed: no links").
+    Unread(&'static str),
+}
+
+impl Refused {
+    /// The answer the page gets.
+    pub fn answer(self) -> &'static str {
+        match self {
+            Refused::TooMany => "failed: too many, try again in a minute",
+            Refused::TooLong => "failed: too long",
+            Refused::Unread(why) => why,
+        }
+    }
+}
+
+/// The site an `Origin` names (its host, lower case); None for one that names no web site
+/// (`null`).
+pub fn site_of(origin: &str) -> Option<String> {
+    host(origin)
+}
+
+/// What reads the posts, whichever way they come ([`Listener`], or the phone's browser for its
+/// own pages), and keeps each site to its share.
+#[derive(Default)]
+pub struct Intake(Rate);
+
+impl Intake {
+    /// A post to `/flash/<path>` (`add`, `addcrypted2`) from a page of `site`, the one the
+    /// browser names. Every post counts toward its site's minute, whatever it holds.
+    pub fn take(&self, path: &str, body: &[u8], site: Option<String>) -> Result<Found, Refused> {
+        self.take_at(path, body, site, Instant::now())
+    }
+
+    fn take_at(
+        &self,
+        path: &str,
+        body: &[u8],
+        site: Option<String>,
+        now: Instant,
+    ) -> Result<Found, Refused> {
+        if !self.0.take(&site, now) {
+            tracing::info!("Click'n'Load: a post refused, too many this minute");
+            return Err(Refused::TooMany);
+        }
+        if body.len() > MAX_BODY {
+            return Err(Refused::TooLong);
+        }
+        let package = read(path, &form(body)).map_err(Refused::Unread)?;
+        Ok(Found {
+            package,
+            site,
+            private: false,
+        })
+    }
+}
+
 /// The server, while kept: dropping it stops listening.
 pub struct Listener {
     task: tokio::task::JoinHandle<()>,
@@ -238,28 +305,19 @@ impl Listener {
 }
 
 fn router(on_found: OnFound) -> Router {
-    let rate = Arc::new(Rate::default());
+    let intake = Arc::new(Intake::default());
     let posted = move |path: &'static str| {
-        let (on_found, rate) = (on_found.clone(), rate.clone());
+        let (on_found, intake) = (on_found.clone(), intake.clone());
         move |headers: HeaderMap, body: Bytes| {
-            let (on_found, rate) = (on_found.clone(), rate.clone());
+            let (on_found, intake) = (on_found.clone(), intake.clone());
             async move {
-                // Every post counts toward its site's minute, whatever it holds.
-                let site = site(&headers);
-                if !rate.take(&site, Instant::now()) {
-                    tracing::info!("Click'n'Load: a post refused, too many this minute");
-                    return (
-                        StatusCode::TOO_MANY_REQUESTS,
-                        text("failed: too many, try again in a minute"),
-                    )
-                        .into_response();
-                }
-                let form = form(&body);
-                let package = match read(path, &form) {
-                    Ok(p) => p,
-                    Err(why) => return text(why),
+                let found = match intake.take(path, &body, site(&headers)) {
+                    Ok(found) => found,
+                    Err(why @ Refused::TooMany) => {
+                        return (StatusCode::TOO_MANY_REQUESTS, text(why.answer())).into_response();
+                    }
+                    Err(why) => return text(why.answer()),
                 };
-                let found = Found { package, site };
                 let took = tokio::task::spawn_blocking(move || on_found(found))
                     .await
                     .unwrap_or(false);
@@ -471,6 +529,7 @@ mod tests {
                 },
                 // No browser headers here: no site, whatever the form's source says.
                 site: None,
+                private: false,
             }
         );
         assert_eq!(got.len(), 2);
@@ -576,6 +635,107 @@ mod tests {
         assert_eq!(p.passwords.len(), MAX_PASSWORDS);
         assert_eq!(p.name.chars().count(), MAX_TEXT);
         assert_eq!(read("addcrypted", &f(&[])), Err("failed: unknown"));
+    }
+
+    /// The phone's way in: no server, the same reading, limits and naming of the site.
+    #[test]
+    fn a_page_of_the_phones_browser_hands_its_links_over() {
+        let form = |pairs: &[(&str, &str)]| {
+            url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs(pairs)
+                .finish()
+        };
+        let links = Intake::default();
+        let site = || site_of("https://Links.Example:8443");
+        let sealed = doc_crypted();
+        let found = links
+            .take(
+                "addcrypted2",
+                form(&[
+                    ("package", "Holiday"),
+                    ("crypted", &sealed),
+                    ("jk", DOC_JK),
+                    ("passwords", "pw"),
+                    ("source", "https://allowed.example/"),
+                ])
+                .as_bytes(),
+                site(),
+            )
+            .unwrap();
+        assert_eq!(found.site.as_deref(), Some("links.example"));
+        assert_eq!(found.package.name, "Holiday");
+        assert_eq!(found.package.passwords, vec!["pw"]);
+        assert_eq!(found.package.links.len(), 2);
+        let plain = form(&[(
+            "urls",
+            "https://a.example/1\r\nhttp://192.168.1.1/x\r\nftp://a.example/2",
+        )]);
+        let found = links.take("add", plain.as_bytes(), site()).unwrap();
+        assert_eq!(
+            found.package.links,
+            vec!["https://a.example/1", "ftp://a.example/2"]
+        );
+        // Bad input, each with its answer.
+        for (path, body, why) in [
+            ("add", "", "failed: no links"),
+            ("add", "urls=nothing", "failed: no links"),
+            (
+                "addcrypted2",
+                "crypted=AAAA",
+                "failed: crypted and jk are needed",
+            ),
+            (
+                "addcrypted2",
+                "crypted=%25%25&jk=return+'31323334353637383930393837363534'",
+                "failed: the links can't be read",
+            ),
+            ("addcrypted", "crypted=x", "failed: unknown"),
+        ] {
+            assert_eq!(
+                links.take(path, body.as_bytes(), site()),
+                Err(Refused::Unread(why)),
+                "{path} {body}"
+            );
+        }
+        // Too long: at the limit it is read, one byte over it isn't.
+        let long = |n: usize| {
+            let start = "urls=https%3A%2F%2Fa.example%2F1&pad=";
+            format!("{start}{}", "a".repeat(n - start.len()))
+        };
+        let other = || site_of("https://other.example");
+        assert!(
+            links
+                .take("add", long(MAX_BODY).as_bytes(), other())
+                .is_ok()
+        );
+        assert_eq!(
+            links.take("add", long(MAX_BODY + 1).as_bytes(), other()),
+            Err(Refused::TooLong)
+        );
+        // An origin that names no web site is no site.
+        for origin in ["null", "", "file://", "about:blank", "content://x"] {
+            assert_eq!(site_of(origin), None, "{origin}");
+        }
+    }
+
+    #[test]
+    fn a_page_of_the_phones_browser_keeps_to_its_sites_share() {
+        let links = Intake::default();
+        let (a, b) = (site_of("https://a.example"), site_of("https://b.example"));
+        let body = b"urls=https%3A%2F%2Ff.example%2F1";
+        let t = Instant::now();
+        for i in 0..POSTS_PER_MINUTE {
+            // What can't be read counts too.
+            let body: &[u8] = if i % 2 == 0 { body } else { b"" };
+            let _ = links.take_at("add", body, a.clone(), t);
+        }
+        assert_eq!(
+            links.take_at("add", body, a.clone(), t),
+            Err(Refused::TooMany)
+        );
+        assert!(links.take_at("add", body, b, t).is_ok());
+        let later = t + Duration::from_secs(61);
+        assert!(links.take_at("add", body, a, later).is_ok());
     }
 
     #[test]

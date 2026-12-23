@@ -16,12 +16,17 @@
 //!
 //! The listener runs off the window's thread; what arrives waits in an inbox the window empties
 //! each frame (`App::poll_cnl`).
+//!
+//! On Android nothing listens: MDM's own browser hands over what its pages post
+//! (`phonebrowser::click_n_load`), and the question and Link grabber are the same from there.
+//! Another browser's pages can't reach MDM: Android stops an app's process soon after another
+//! app is in front, so a listener would answer only by luck, and any app could post to it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mdm_cnl::{Found, Package};
+use mdm_cnl::Found;
 
 use crate::dialogs::{Outcome, window};
 use crate::transfer::Imported;
@@ -40,10 +45,25 @@ pub struct Cnl {
     inbox: Arc<Mutex<Vec<Found>>>,
     listener: Option<mdm_cnl::Listener>,
     waiting: Vec<Found>,
-    /// When each site last brought the window up (None: the pages that name no site).
-    raised: HashMap<Option<String>, Instant>,
+    raised: Raised,
     /// The site being asked about.
     pub ask: Option<SiteDialog>,
+}
+
+/// When each site last brought MDM up (None: the pages that name no site).
+#[derive(Default)]
+pub(crate) struct Raised(HashMap<Option<String>, Instant>);
+
+impl Raised {
+    /// Whether `site` may bring MDM up now: it hasn't within [`RAISE_EVERY`].
+    pub(crate) fn may(&mut self, site: &Option<String>, at: Instant) -> bool {
+        self.0.retain(|_, t| at.duration_since(*t) < RAISE_EVERY);
+        if self.0.contains_key(site) {
+            return false;
+        }
+        self.0.insert(site.clone(), at);
+        true
+    }
 }
 
 /// What the user said about a site.
@@ -62,7 +82,7 @@ impl Cnl {
             inbox: Arc::default(),
             listener: None,
             waiting: Vec::new(),
-            raised: HashMap::new(),
+            raised: Raised::default(),
             ask: None,
         }
     }
@@ -76,7 +96,8 @@ impl Cnl {
             self.ask = None;
             return Ok(());
         }
-        if self.listener.is_some() {
+        // Android: no listener (the module's note says why).
+        if self.listener.is_some() || cfg!(target_os = "android") {
             return Ok(());
         }
         let (inbox, ctx) = (self.inbox.clone(), self.ctx.clone());
@@ -116,6 +137,12 @@ impl Cnl {
         }
     }
 
+    /// Posts the phone's browser took, as if they had come to the listener.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub fn arrived(&mut self, found: Vec<Found>) {
+        self.inbox.lock().unwrap().extend(found);
+    }
+
     /// What arrived since the last frame, sorted by `sites` (Options' answers, site → allowed):
     /// an allowed site's links for Link grabber now; a blocked site's dropped; the others wait,
     /// and the first of them is asked about. With them, whether MDM's window comes up for it:
@@ -137,8 +164,8 @@ impl Cnl {
                 .map(|(_, allowed)| *allowed);
             match said {
                 Some(true) => {
-                    raise |= self.may_raise(&found.site, at);
-                    now.extend(links(found.package));
+                    raise |= self.raised.may(&found.site, at);
+                    now.extend(links(found));
                 }
                 Some(false) => {
                     tracing::info!("Click'n'Load: a post from a blocked site, dropped");
@@ -149,38 +176,29 @@ impl Cnl {
         }
         self.ask_next();
         if !asking && let Some(site) = self.ask.as_ref().map(|a| a.site.clone()) {
-            raise |= self.may_raise(&site, at);
+            raise |= self.raised.may(&site, at);
         }
         (now, raise)
     }
 
-    /// Whether `site` may bring the window up now: it hasn't within [`RAISE_EVERY`].
-    fn may_raise(&mut self, site: &Option<String>, at: Instant) -> bool {
-        self.raised
-            .retain(|_, t| at.duration_since(*t) < RAISE_EVERY);
-        if self.raised.contains_key(site) {
-            return false;
-        }
-        self.raised.insert(site.clone(), at);
-        true
-    }
-
     /// The window's answer about the site asked: its waiting links (on Allow), and the answer
-    /// to keep for the site (Allow, Block; none on Not now, or for a page that named no site).
+    /// to keep for the site (Allow, Block; none on Not now, for a page that named no site, or for
+    /// a private tab's, whose site must not stay in the settings).
     pub fn answer(&mut self, answer: Answer) -> (Vec<Imported>, Option<(String, bool)>) {
         let Some(ask) = self.ask.take() else {
             return (Vec::new(), None);
         };
         let (theirs, others): (Vec<Found>, Vec<Found>) = std::mem::take(&mut self.waiting)
             .into_iter()
-            .partition(|f| f.site == ask.site);
+            .partition(|f| f.site == ask.site && f.private == ask.private);
         self.waiting = others;
         let links = match answer {
-            Answer::Allow => theirs.into_iter().flat_map(|f| links(f.package)).collect(),
+            Answer::Allow => theirs.into_iter().flat_map(links).collect(),
             Answer::Block | Answer::NotNow => Vec::new(),
         };
         let keep = match (answer, ask.site) {
             (Answer::NotNow, _) | (_, None) => None,
+            _ if ask.private => None,
             (a, Some(site)) => Some((site, a == Answer::Allow)),
         };
         self.ask_next();
@@ -192,14 +210,18 @@ impl Cnl {
             return;
         }
         if let Some(first) = self.waiting.first() {
-            let site = first.site.clone();
+            let (site, private) = (first.site.clone(), first.private);
             let count = self
                 .waiting
                 .iter()
-                .filter(|f| f.site == site)
+                .filter(|f| f.site == site && f.private == private)
                 .map(|f| f.package.links.len())
                 .sum();
-            self.ask = Some(SiteDialog { site, count });
+            self.ask = Some(SiteDialog {
+                site,
+                count,
+                private,
+            });
         }
     }
 }
@@ -207,13 +229,19 @@ impl Cnl {
 /// Link grabber's rows for a package: each link with its package's name (the site's, else
 /// "Click'n'Load") and its first archive password, marked as sent by a page. The page's own
 /// address isn't used as their referrer: a page could name any.
-fn links(p: Package) -> Vec<Imported> {
+fn links(found: Found) -> Vec<Imported> {
+    let Found {
+        package: p,
+        private,
+        ..
+    } = found;
     let name = if p.name.trim().is_empty() {
         "Click'n'Load".to_owned()
     } else {
         p.name.trim().to_owned()
     };
     let password = p.passwords.first().cloned();
+    tracing::info!("Click'n'Load: {} links to Link grabber", p.links.len());
     p.links
         .into_iter()
         .map(|url| Imported {
@@ -221,10 +249,17 @@ fn links(p: Package) -> Vec<Imported> {
             package: Some(name.clone()),
             password: password.clone(),
             from_page: true,
+            private,
             ..Default::default()
         })
         .collect()
 }
+
+/// Under the question.
+// i18n: Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
+const ALLOW_NOTE: &str = crate::i18n::mark(
+    "Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.",
+);
 
 /// "Click'n'Load from {site}": may this site send links to Link grabber?
 pub struct SiteDialog {
@@ -232,10 +267,64 @@ pub struct SiteDialog {
     pub site: Option<String>,
     /// The links it sent.
     count: usize,
+    /// From a private tab of the phone's browser: the answer isn't kept.
+    private: bool,
 }
 
 impl SiteDialog {
+    /// "{site} wants to send {n} links to Link grabber."
+    fn question(&self) -> String {
+        let n = self.count as u64;
+        match &self.site {
+            Some(site) => crate::i18n::fmt(
+                // i18n: Click'n'Load window: {site} is a web site's name such as "example.com"
+                &crate::i18n::tn(
+                    n,
+                    "{site} wants to send {n} link to Link grabber.",
+                    "{site} wants to send {n} links to Link grabber.",
+                ),
+                &[("site", &crate::i18n::isolate(site))],
+            ),
+            // i18n: Click'n'Load window: a page whose web site the browser doesn't name, so MDM can't tell which site it is
+            None => crate::i18n::tn(
+                n,
+                "An unknown site wants to send {n} link to Link grabber.",
+                "An unknown site wants to send {n} links to Link grabber.",
+            ),
+        }
+    }
+
+    /// The phone's question, a sheet: Block as its row, Not now and Allow across its foot.
+    /// Closed (Back, a tap above it) is Not now.
+    fn phone(&self, ctx: &egui::Context) -> Outcome<Answer> {
+        use crate::phonekit::{self as kit, AskOut, Row, Style};
+        let t = kit::tones();
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("cnl-site-phone"),
+            "Click'n'Load",
+            &[
+                (&self.question(), t.on_surface),
+                (crate::i18n::t(ALLOW_NOTE), t.on_surface_variant),
+            ],
+            &[Row::new(crate::i18n::t("Block")).icon(crate::app::phone::Ico::Shield)],
+            &[
+                (crate::i18n::t("Not now"), Style::Tonal, true),
+                (crate::i18n::t("Allow"), Style::Primary, true),
+            ],
+        ) {
+            AskOut::Open => Outcome::Open,
+            AskOut::Closed => Outcome::Closed,
+            AskOut::Row(_) => Outcome::Done(Answer::Block),
+            AskOut::Button(0) => Outcome::Done(Answer::NotNow),
+            AskOut::Button(_) => Outcome::Done(Answer::Allow),
+        }
+    }
+
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Answer> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "cnl-site",
@@ -246,24 +335,7 @@ impl SiteDialog {
             LIGHT_BG(),
             |ui, o| {
                 let p = ui.painter().clone();
-                let n = self.count as u64;
-                let line = match &self.site {
-                    Some(site) => crate::i18n::fmt(
-                        // i18n: Click'n'Load window: {site} is a web site's name such as "example.com"
-                        &crate::i18n::tn(
-                            n,
-                            "{site} wants to send {n} link to Link grabber.",
-                            "{site} wants to send {n} links to Link grabber.",
-                        ),
-                        &[("site", &crate::i18n::isolate(site))],
-                    ),
-                    // i18n: Click'n'Load window: a page whose web site the browser doesn't name, so MDM can't tell which site it is
-                    None => crate::i18n::tn(
-                        n,
-                        "An unknown site wants to send {n} link to Link grabber.",
-                        "An unknown site wants to send {n} links to Link grabber.",
-                    ),
-                };
+                let line = self.question();
                 winui::paragraph(
                     &p,
                     o.x + 11.0,
@@ -277,10 +349,7 @@ impl SiteDialog {
                     &p,
                     o.x + 11.0,
                     o.y + 48.0,
-                    // i18n: Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
-                    crate::i18n::t(
-                        "Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.",
-                    ),
+                    crate::i18n::t(ALLOW_NOTE),
                     winui::MUTED(),
                     o.x + 409.0,
                     14.0,
@@ -317,6 +386,8 @@ impl SiteDialog {
 mod tests {
     use super::*;
 
+    use mdm_cnl::Package;
+
     fn post(site: Option<&str>, name: &str, links: &[&str]) -> Found {
         Found {
             package: Package {
@@ -325,6 +396,7 @@ mod tests {
                 links: links.iter().map(|l| l.to_string()).collect(),
             },
             site: site.map(str::to_owned),
+            private: false,
         }
     }
 
@@ -420,6 +492,27 @@ mod tests {
         let (links, keep) = c.answer(Answer::Allow);
         assert_eq!((links.len(), keep), (1, None));
         assert!(c.ask.is_none());
+    }
+
+    /// A private tab's site is asked about apart from the usual tabs', its answer isn't kept
+    /// (the settings would name a site seen in private), and its links stay private.
+    #[test]
+    fn a_private_tabs_site_isnt_remembered() {
+        let (_rt, mut c) = cnl();
+        let mut private = post(Some("a.example"), "", &["https://f.example/1"]);
+        private.private = true;
+        c.arrived(vec![
+            private,
+            post(Some("a.example"), "", &["https://f.example/2"]),
+        ]);
+        assert!(c.take(&[]).0.is_empty());
+        assert_eq!(c.ask.as_ref().unwrap().count, 1);
+        let (links, keep) = c.answer(Answer::Allow);
+        assert_eq!((links.len(), keep), (1, None));
+        assert!(links[0].private);
+        let (links, keep) = c.answer(Answer::Allow);
+        assert_eq!(keep, Some(("a.example".to_owned(), true)));
+        assert!(!links[0].private);
     }
 
     #[test]

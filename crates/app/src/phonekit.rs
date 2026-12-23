@@ -557,6 +557,8 @@ pub struct Row<'a> {
     /// A picture in the icon's place (a language's flag): its image's address for egui's
     /// loaders and its bytes, drawn 24 dp wide at its own proportions.
     pub image: Option<(&'a str, &'static [u8])>,
+    /// `image` is an icon: square, without a flag's 4:3 and frame.
+    pub square: bool,
     pub trailing: Trailing<'a>,
     pub enabled: bool,
     /// A dangerous action (Reset): the title in the error colour.
@@ -570,6 +572,7 @@ impl<'a> Row<'a> {
             summary: None,
             icon: None,
             image: None,
+            square: false,
             trailing: Trailing::None,
             enabled: true,
             danger: false,
@@ -588,6 +591,11 @@ impl<'a> Row<'a> {
     pub fn image(mut self, uri: &'a str, bytes: &'static [u8]) -> Self {
         self.image = Some((uri, bytes));
         self
+    }
+    /// A coloured icon at its start (a queue's own), as `image` takes it.
+    pub fn picture(mut self, uri: &'a str, bytes: &'static [u8]) -> Self {
+        self.square = true;
+        self.image(uri, bytes)
     }
     pub fn trailing(mut self, t: Trailing<'a>) -> Self {
         self.trailing = t;
@@ -693,22 +701,25 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
         // 24 dp wide, a flag's 4:3 (18 dp tall), its corners softened, and a hairline round it
         // so a white flag keeps its edge on a light page.
         let c = pos2(start_x(rect, dp::MARGIN + lead_icon / 2.0), icon_y);
-        let at = Rect::from_center_size(c, vec2(lead_icon, lead_icon * 0.75));
+        let tall = if r.square { 1.0 } else { 0.75 };
+        let at = Rect::from_center_size(c, vec2(lead_icon, lead_icon * tall));
         let tint = if r.enabled {
             Color32::WHITE
         } else {
             Color32::WHITE.gamma_multiply(0.38)
         };
         egui::Image::from_bytes(uri.to_owned(), bytes)
-            .corner_radius(2.0)
+            .corner_radius(if r.square { 0.0 } else { 2.0 })
             .tint(tint)
             .paint_at(ui, at);
-        ui.painter().rect_stroke(
-            at,
-            2.0,
-            egui::Stroke::new(1.0, t.outline_variant),
-            egui::StrokeKind::Inside,
-        );
+        if !r.square {
+            ui.painter().rect_stroke(
+                at,
+                2.0,
+                egui::Stroke::new(1.0, t.outline_variant),
+                egui::StrokeKind::Inside,
+            );
+        }
     } else if let Some(i) = r.icon {
         let c = pos2(start_x(rect, dp::MARGIN + lead_icon / 2.0), icon_y);
         icon(

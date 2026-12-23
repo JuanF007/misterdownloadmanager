@@ -1,6 +1,8 @@
 //! Disk preflight: will a download fit where it is going? (notes/PLAN.md "Disk preflight";
 //! lessons from AB Download Manager, Motrix, JDownloader, aria2.)
 
+use std::fs::File;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -37,6 +39,65 @@ pub fn resize_download_file(file: &std::fs::File, length: u64) -> std::io::Resul
         crate::sparse::set(file, true);
     }
     file.set_len(length)
+}
+
+/// `file`'s bytes and length, on the disk when this returns: what every file MDM keeps goes
+/// through before anything says it is there (progress, a rename, the original's delete).
+///
+/// On macOS a full flush (F_FULLFSYNC, what `sync_all` and `sync_data` ask for there) also empties
+/// the drive's own cache, and a file system may not know it: an SMB share answers ENOTSUP (#3252).
+/// There, and only when the answer is that the full flush isn't supported (ENOTSUP, or ENOTTY for
+/// the same), the plain `fsync` is what the share has. Any other error (a full disk, a failing
+/// one) is the flush's own.
+#[allow(clippy::disallowed_methods)] // the one place they are called (clippy.toml)
+pub fn flush(file: &File) -> io::Result<()> {
+    settle(file, file.sync_all())
+}
+
+/// [`flush`] for bytes written inside a file whose dates don't matter (cheaper on Linux).
+#[allow(clippy::disallowed_methods)]
+pub fn flush_data(file: &File) -> io::Result<()> {
+    settle(file, file.sync_data())
+}
+
+/// What a flush comes to, `full` being the system's own answer.
+fn settle(file: &File, full: io::Result<()>) -> io::Result<()> {
+    #[cfg(test)]
+    let full = refused::answer().map_or(full, Err);
+    // Asks for the plain one on Apple's systems only.
+    craft_atomic::or_plain_fsync(full, || plain(file))
+}
+
+#[cfg(unix)]
+fn plain(file: &File) -> io::Result<()> {
+    Ok(rustix::fs::fsync(file)?)
+}
+
+/// Never asked for: no other system has two flushes.
+#[cfg(not(unix))]
+fn plain(_file: &File) -> io::Result<()> {
+    Ok(())
+}
+
+/// What the next flushes on this thread are answered with, as the system would (a test's share
+/// or broken disk).
+#[cfg(test)]
+pub(crate) mod refused {
+    use std::cell::Cell;
+
+    thread_local!(static ERROR: Cell<Option<i32>> = const { Cell::new(None) });
+
+    /// `run` with every flush on this thread answered by the system's error `code`.
+    pub(crate) fn with<T>(code: i32, run: impl FnOnce() -> T) -> T {
+        ERROR.set(Some(code));
+        let out = run();
+        ERROR.set(None);
+        out
+    }
+
+    pub(super) fn answer() -> Option<std::io::Error> {
+        ERROR.get().map(std::io::Error::from_raw_os_error)
+    }
 }
 
 /// The volume `path` is on, or will be once created: a missing folder is looked up through the
@@ -737,7 +798,7 @@ mod tests {
         let sparse = crate::sparse::set(&file, true);
         file.set_len(64 * MIB).unwrap();
         file.write_all(&vec![1u8; MIB as usize]).unwrap();
-        file.sync_all().unwrap();
+        flush(&file).unwrap();
         let on_disk = imp::allocated(&path).expect("its size on the disk");
         if sparse || cfg!(unix) {
             assert!(

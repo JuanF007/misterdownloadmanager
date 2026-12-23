@@ -15,7 +15,7 @@ Open **Options**, and on the **General** page untick **Launch Mister Download Ma
 
 ## What it does when ticked
 
-MDM starts when you sign in, in the notification area with its window hidden, and its downloads, queues and Scheduler run. Click its icon there, or start MDM again, to show the window.
+MDM starts when you sign in, in the notification area with its window hidden, and its downloads, queues and Scheduler run. Click its icon there, or start MDM again, to show the window. With [the icon turned off](options-general.md#tray-icon), nothing shows until you start MDM again.
 
 It is off by default. On Linux and macOS, it starts MDM with your session the same way. In a portable copy, which writes nothing to the registry, the box is greyed.
 

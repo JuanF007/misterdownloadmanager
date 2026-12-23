@@ -142,7 +142,7 @@ mod tests {
         f.set_len(4 << 30).unwrap();
         f.seek(SeekFrom::Start(2 << 30)).unwrap();
         f.write_all(&[7u8; 1 << 20]).unwrap();
-        f.sync_data().unwrap();
+        crate::disk::flush_data(&f).unwrap();
         // A fill would have written the 2 GiB before the write (0.5–4 s on this machine), and
         // a file that isn't sparse takes its whole 4 GiB on the drive. This one holds only what
         // was written: measured on the drive, not timed (#201: a 400 ms budget failed on a busy
@@ -196,7 +196,7 @@ mod linux_tests {
         assert!(set(&f, true), "and says so again");
         f.set_len(4 << 30).unwrap();
         f.write_all_at(&[7u8; 1 << 20], 2 << 30).unwrap();
-        f.sync_data().unwrap();
+        crate::disk::flush_data(&f).unwrap();
         // Filled, the file would take its 2 GiB before the write on the drive.
         let used = f.metadata().unwrap().blocks() * 512;
         assert!(

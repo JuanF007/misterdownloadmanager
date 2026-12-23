@@ -66,6 +66,8 @@ pub enum IconKey {
     Silk(&'static str),
     /// The theme icon set's icon for a need (`crate::themeicons`), else this Silk icon.
     Themed(&'static str, &'static str),
+    /// A queue's own icon (#3611), the same wherever the queue is shown.
+    Queue(crate::queue::QueueMark),
 }
 
 /// The embedded Silk icons (XP-era look, like IDM's tree icons).
@@ -136,6 +138,9 @@ impl ShellIcons {
                 {
                     paint_image(ui, painter, src, rc);
                 }
+            }
+            IconKey::Queue(mark) => {
+                winui::paint_icon(ui, painter, crate::icons::queue(*mark), rc);
             }
             IconKey::Ext(e) | IconKey::ExtLarge(e) => {
                 // The key holds the extension alone (empty when there is none).
@@ -495,34 +500,277 @@ pub enum PopupResult<C> {
 }
 
 /// A key or key combination as written in the shortcuts list ("Ctrl+N", "Shift+Delete"), as
-/// this system shows it: macOS's symbols (⌘N, ⇧⌦), elsewhere the translated key names.
+/// this system shows it: the Mac's own signs (⌘N, ⇧⌫), elsewhere the translated key names.
 pub fn key_label(spec: &'static str) -> String {
+    let shown = crate::i18n::tc("key", spec);
     if cfg!(target_os = "macos") {
-        // Translated first ("Drag on blank space", "Home / End"...), then the Mac's symbols.
-        crate::i18n::tc("key", spec)
-            .replace("Ctrl+", "\u{2318}")
-            .replace("Shift+", "\u{21e7}")
-            .replace("Alt+", "\u{2325}")
-            .replace("Delete", "\u{2326}")
-            .replace("Enter", "\u{21a9}")
+        mac_label(spec, shown, winui::rtl())
     } else {
-        crate::i18n::tc("key", spec).to_owned()
+        shown.to_owned()
+    }
+}
+
+/// [`key_label`] on a Mac, whose keys have the same signs in every language: they come from
+/// `spec`, never from `shown`, its translation, which names a PC's keys ("Strg+Eingabe"). Only
+/// what has no sign ("click", "Space", "Type a name") is taken from `shown`. `rtl`: shown in a
+/// right-to-left language, where a sign alone would go to the other side of its letter.
+fn mac_label(spec: &str, shown: &str, rtl: bool) -> String {
+    let specs: Vec<&str> = spec.split(" / ").collect();
+    if let [one] = specs[..]
+        && !one.contains('+')
+        && mac_sign(one).is_none()
+    {
+        return shown.to_owned();
+    }
+    let words: Vec<&str> = shown.split('/').map(str::trim).collect();
+    let keys: Vec<String> = specs
+        .iter()
+        .enumerate()
+        .map(|(i, spec)| {
+            // The translation's word for this key: after its last "+" ("Strg+Klick").
+            let word = (words.len() == specs.len())
+                .then(|| words[i].rsplit('+').next().unwrap_or_default().trim())
+                .filter(|w| !w.is_empty());
+            let keys = mac_keys(spec, word);
+            if rtl { crate::i18n::ltr(&keys) } else { keys }
+        })
+        .collect();
+    keys.join(" / ")
+}
+
+/// One key combination in the Mac's signs ("Shift+Cmd+M" is ⇧⌘M). "Ctrl" is the key that does
+/// Ctrl's work there, ⌘; the Mac's own Control key is "Control". `word`: what to call a key
+/// that has no sign.
+pub(crate) fn mac_keys(combo: &str, word: Option<&str>) -> String {
+    const HELD: [(&str, &str); 5] = [
+        ("Control+", "\u{2303}"),
+        ("Alt+", "\u{2325}"),
+        ("Shift+", "\u{21e7}"),
+        ("Ctrl+", "\u{2318}"),
+        ("Cmd+", "\u{2318}"),
+    ];
+    let mut out = String::new();
+    let mut key = combo;
+    while let Some((sign, rest)) = HELD
+        .iter()
+        .find_map(|(name, sign)| Some((sign, key.strip_prefix(name)?)))
+    {
+        out.push_str(sign);
+        key = rest;
+    }
+    let named = matches!(key, "click" | "Space" | "Menu");
+    out.push_str(match (mac_sign(key), word) {
+        (Some(sign), _) => sign,
+        (None, Some(word)) if named => word,
+        _ => key,
+    });
+    out
+}
+
+/// The sign a Mac's menus show for a key that has one.
+fn mac_sign(key: &str) -> Option<&'static str> {
+    Some(match key {
+        // #3562: a Mac's Delete key is ⌫; ⌦ is forward delete, a key most Macs don't have.
+        "Delete" => "\u{232b}",
+        "Enter" => "\u{21a9}",
+        "Esc" => "\u{238b}",
+        "Tab" => "\u{21e5}",
+        "Up" => "\u{2191}",
+        "Down" => "\u{2193}",
+        "Left" => "\u{2190}",
+        "Right" => "\u{2192}",
+        "Page Up" | "PageUp" => "\u{21de}",
+        "Page Down" | "PageDown" => "\u{21df}",
+        "Home" => "\u{2196}",
+        "End" => "\u{2198}",
+        _ => return None,
+    })
+}
+
+/// A sentence that names a shortcut in brackets ("Paste links here (Ctrl+V)"), with the Mac's
+/// signs there on a Mac ("(⌘V)"), whatever its translation calls the key.
+pub(crate) fn keys_in_text(text: &str) -> std::borrow::Cow<'_, str> {
+    if cfg!(target_os = "macos") {
+        mac_text(text, winui::rtl()).into()
+    } else {
+        text.into()
+    }
+}
+
+fn mac_text(text: &str, rtl: bool) -> String {
+    for (open, close) in [('(', ')'), ('\u{ff08}', '\u{ff09}')] {
+        for (at, _) in text.match_indices(open) {
+            let start = at + open.len_utf8();
+            let Some(len) = text[start..].find(close) else {
+                break;
+            };
+            let end = start + len;
+            if let Some((held, key)) = text[start..end].rsplit_once('+')
+                && !held.is_empty()
+                && !held.contains(char::is_whitespace)
+                && key.chars().count() == 1
+            {
+                let keys = mac_keys(&format!("Cmd+{key}"), None);
+                let keys = if rtl { crate::i18n::ltr(&keys) } else { keys };
+                return [&text[..start], &keys, &text[end..]].concat();
+            }
+        }
+    }
+    text.to_owned()
+}
+
+#[cfg(test)]
+mod key_label_tests {
+    use super::*;
+
+    /// Every shortcut MDM shows: Help's list and the menus' (app.rs `Cmd::hint`, all but one in it).
+    fn specs() -> Vec<&'static str> {
+        crate::help::shortcut_keys().chain(["Ctrl+M"]).collect()
+    }
+
+    /// `text` without the marks that keep its direction.
+    fn bare(text: &str) -> String {
+        text.replace(|c| matches!(c, '\u{2066}'..='\u{2069}'), "")
+    }
+
+    /// The same signs in all of MDM's languages, on a Mac (German wrote "Strg+N", "Umschalt+F10"
+    /// and "Eingabe"): only a word that has no sign is the language's own.
+    #[test]
+    fn a_macs_shortcuts_have_its_signs_in_every_language() {
+        let mut wrong = Vec::new();
+        for (lang, code, _) in crate::i18n::languages() {
+            let i = crate::i18n::i18n_with(lang);
+            for spec in specs() {
+                let shown = i.tc(lang, "key", spec);
+                let label = bare(&mac_label(
+                    spec,
+                    shown,
+                    matches!(code, "ar" | "fa" | "he" | "ug" | "ur"),
+                ));
+                let word = |n: usize| {
+                    let part = shown.split('/').nth(n).unwrap_or_default();
+                    part.rsplit('+').next().unwrap_or_default().trim()
+                };
+                let want = match spec {
+                    "Ctrl+N" => "⌘N".to_owned(),
+                    "Ctrl+B" => "⌘B".to_owned(),
+                    "Ctrl+F" => "⌘F".to_owned(),
+                    "Ctrl+A" => "⌘A".to_owned(),
+                    "Ctrl+M" => "⌘M".to_owned(),
+                    "Ctrl+0" => "⌘0".to_owned(),
+                    "F3" => "F3".to_owned(),
+                    "Enter" => "↩".to_owned(),
+                    "Alt+Enter" => "⌥↩".to_owned(),
+                    "Alt+P" => "⌥P".to_owned(),
+                    "Ctrl+M / F2" => "⌘M / F2".to_owned(),
+                    "Delete" => "⌫".to_owned(),
+                    "Shift+Delete" => "⇧⌫".to_owned(),
+                    "Up / Down" => "↑ / ↓".to_owned(),
+                    "Shift+Up / Shift+Down" => "⇧↑ / ⇧↓".to_owned(),
+                    "Ctrl+Up / Ctrl+Down" => "⌘↑ / ⌘↓".to_owned(),
+                    "Page Up / Page Down" => "⇞ / ⇟".to_owned(),
+                    "Home / End" => "↖ / ↘".to_owned(),
+                    "Shift+F10" => "⇧F10".to_owned(),
+                    "Tab / Shift+Tab" => "⇥ / ⇧⇥".to_owned(),
+                    "Left / Right" => "← / →".to_owned(),
+                    "Down / Alt+Down" => "↓ / ⌥↓".to_owned(),
+                    "Esc" => "⎋".to_owned(),
+                    "Ctrl++ / Ctrl+-" => "⌘+ / ⌘-".to_owned(),
+                    // The language's own word, after the signs.
+                    "Ctrl+click" => format!("⌘{}", word(0)),
+                    "Shift+click" => format!("⇧{}", word(0)),
+                    "Ctrl+Space" => format!("⌘{}", word(0)),
+                    "Enter / Space" => format!("↩ / {}", word(1)),
+                    "Shift+F10 / Menu" => format!("⇧F10 / {}", word(1)),
+                    "Drag on blank space" | "Type a name" => shown.to_owned(),
+                    other => panic!("{other}: write its signs here"),
+                };
+                if label != want {
+                    wrong.push(format!("{code}: {spec} is {label}, not {want}"));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} wrong:\n{}",
+            wrong.len(),
+            wrong.join("\n")
+        );
+    }
+
+    /// The sentences that name a shortcut, and the labels of the menu items that do.
+    #[test]
+    fn a_macs_sentences_name_its_keys_in_every_language() {
+        let mut wrong = Vec::new();
+        for (lang, code, _) in crate::i18n::languages() {
+            let i = crate::i18n::i18n_with(lang);
+            for (text, keys) in [
+                (
+                    "Paste links here (Ctrl+V), or send a page's links from the browser.",
+                    "⌘V",
+                ),
+                ("Open Safari's settings (Cmd+,).", "⌘,"),
+            ] {
+                let shown = bare(&mac_text(i.t(lang, text), true));
+                let pc = ["Ctrl+", "Strg+", "Cmd+"].iter().any(|k| shown.contains(k));
+                if pc || !shown.contains(keys) {
+                    wrong.push(format!("{code}: {shown}"));
+                }
+            }
+            for label in ["Find (Ctrl-F)", "Move/Rename (Ctrl-M)"] {
+                let shown = without_shortcut_on(i.tc(lang, "menu", label), true);
+                if shown.contains(['(', ')', '+']) {
+                    wrong.push(format!("{code}: {shown}"));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} wrong:\n{}",
+            wrong.len(),
+            wrong.join("\n")
+        );
+        // Nothing else in brackets is touched.
+        for text in [
+            "Add a download (Add URL)",
+            "1 + 1 (a + b)",
+            "(C++)",
+            "(+5)",
+            "(",
+        ] {
+            assert_eq!(mac_text(text, false), text);
+        }
+    }
+
+    /// In a right-to-left language each combination keeps its own order: ⌘N, never N⌘.
+    #[test]
+    fn a_macs_signs_stay_before_their_letter_in_arabic() {
+        assert_eq!(
+            mac_label("Ctrl+M / F2", "Ctrl+M / F2", true),
+            format!("{} / {}", crate::i18n::ltr("⌘M"), crate::i18n::ltr("F2"))
+        );
     }
 }
 
 /// A menu label without the shortcut IDM writes into some labels ("Find (Ctrl-F)"), when the
 /// menu shows the shortcut in its own column, or on a phone (phone.rs), which has no keys for it.
 pub(crate) fn without_shortcut(text: &str) -> &str {
+    without_shortcut_on(text, cfg!(target_os = "macos"))
+}
+
+/// `mac`: also where the translation has no space before the bracket (Korean's "찾기(Ctrl+F)"),
+/// whose PC shortcut would show beside the Mac's.
+fn without_shortcut_on(text: &str, mac: bool) -> &str {
     let t = text.trim_end();
-    if let Some(open) = t.rfind(" (")
+    if let Some(open) = t.rfind(if mac { "(" } else { " (" })
         && t.ends_with(')')
     {
-        let inner = &t[open + 2..t.len() - 1];
+        let inner = t[open..t.len() - 1].trim_start_matches([' ', '(']);
         let keyish = inner.len() <= 12
             && !inner.contains(' ')
             && (inner.contains('-') || inner.contains('+') || inner.starts_with('F'));
         if keyish {
-            return &t[..open];
+            return t[..open].trim_end();
         }
     }
     t
@@ -564,28 +812,24 @@ fn mirror_for_screen_readers<C>(
     }
     let anchor = list_anchor(ctx, kind, id, 0).map(|a| a.translate(at - winui::lead_bottom(a)));
     let size = level_size(ctx, anchor, entries, hint, &|_| None, icon);
+    // A list's rows where they are scrolled to, out of its view too: a screen reader reaches
+    // them all.
+    let scroll = ctx
+        .data(|d| d.get_temp::<ListScroll>(ListScroll::key(sub_key)))
+        .filter(|_| anchor.is_some())
+        .map_or(0.0, |s| s.at);
     let inset = if anchor.is_some() { LIST_INSET } else { 6.0 };
     // The same place `popup_level_in` draws the menu in (native Wayland draws it in the window,
     // kept inside the window's own rect), so the nodes it exposes are where the menu is.
-    let screen = Rect::from_min_size(
-        match anchor {
-            Some(a) if wayland_menus() => place_list_within(
-                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
-                a,
-                size,
-                winui::rtl(),
-            ),
-            Some(a) => place_list(ctx, a, size),
-            None if wayland_menus() => place_within(
-                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
-                at,
-                size,
-                None,
-            ),
-            None => place_menu(ctx, at, size, None),
-        },
-        size,
-    );
+    let (min, size) = match anchor {
+        Some(a) => list_place(ctx, a, size, menus_in_window(ctx)),
+        None if wayland_menus() => {
+            let window = Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size());
+            (place_within(window, at, size, None), size)
+        }
+        None => (place_menu(ctx, at, size, None), size),
+    };
+    let screen = Rect::from_min_size(min, size);
     let open_sub = ctx.data(|d| d.get_temp::<usize>(sub_key));
     let sub_screen = ctx.data(|d| d.get_temp::<Rect>(sub_key.with("sub-rect")));
     let mut ui = egui::Ui::new(
@@ -613,7 +857,8 @@ fn mirror_for_screen_readers<C>(
         );
         winui::expose(&menu, egui::Role::Menu, "", true, None);
         let items = level_ui.new_child(egui::UiBuilder::new().accessibility_parent(menu.id));
-        let (mut y, mut found, mut sub_node) = (rect.min.y + 3.0, None, None);
+        let scroll = if depth == 0 { scroll } else { 0.0 };
+        let (mut y, mut found, mut sub_node) = (rect.min.y + 3.0 - scroll, None, None);
         for (i, e) in here.iter().enumerate() {
             if matches!(e, MenuEntry::Sep) {
                 y += SEP;
@@ -953,6 +1198,12 @@ fn keyboard<C: Clone>(
     // A letter's key ran an item (or opened a submenu): the text it typed, next, is the same
     // press, not another.
     let mut typed_by_key = false;
+    // A key that goes to a row brings a long list to it, the row it is on already too (Home on
+    // the first row, after the wheel).
+    let to_row = keys.iter().any(|press| {
+        use egui::Key::{ArrowDown, ArrowUp, End, Home};
+        matches!(press, Press::Key(ArrowDown | ArrowUp | End | Home))
+    });
     for press in keys {
         let children: Option<&[MenuEntry<C>]> = open_sub.and_then(|i| match entries.get(i) {
             Some(MenuEntry::Sub(_, _, c)) => Some(c.as_slice()),
@@ -1046,6 +1297,10 @@ fn keyboard<C: Clone>(
     }
     ctx.data_mut(|d| {
         d.insert_temp(kb_key, (hl0, hl1));
+        if to_row && let Some(mut list) = d.get_temp::<ListScroll>(ListScroll::key(sub_key)) {
+            list.row = None;
+            d.insert_temp(ListScroll::key(sub_key), list);
+        }
         match open_sub {
             Some(i) => {
                 d.insert_temp(sub_key, i);
@@ -1196,6 +1451,7 @@ fn popup_all<C: Clone>(
         ctx.data_mut(|d| {
             d.remove::<usize>(sub_key);
             d.remove::<(Option<usize>, Option<usize>)>(sub_key.with("kb"));
+            d.remove::<ListScroll>(ListScroll::key(sub_key));
         });
         give_back(ctx);
         return r;
@@ -1244,6 +1500,7 @@ fn popup_all<C: Clone>(
         ctx.data_mut(|d| {
             d.remove::<usize>(sub_key);
             d.remove::<(Option<usize>, Option<usize>)>(sub_key.with("kb"));
+            d.remove::<ListScroll>(ListScroll::key(sub_key));
         });
         give_back(ctx);
         return PopupResult::Chosen(c);
@@ -1313,6 +1570,7 @@ fn popup_all<C: Clone>(
         ctx.data_mut(|d| {
             d.remove::<usize>(sub_key);
             d.remove::<(Option<usize>, Option<usize>)>(sub_key.with("kb"));
+            d.remove::<ListScroll>(ListScroll::key(sub_key));
             if let Some(at) = press {
                 d.insert_temp(dismissed, at);
             }
@@ -1603,18 +1861,6 @@ fn place_list_within(area: Rect, anchor: Rect, size: egui::Vec2, rtl: bool) -> P
     pos2(x, y)
 }
 
-/// [`place_list_within`] on the monitor's work area; an off-screen test copy (no work area)
-/// keeps the list under its box.
-fn place_list(ctx: &egui::Context, anchor: Rect, size: egui::Vec2) -> Pos2 {
-    // The side the caller anchored it on (winui::lead_bottom, in the same pass).
-    let rtl = winui::rtl();
-    match crate::scale::work_area(ctx, winui::lead_bottom(anchor)) {
-        Some(area) => place_list_within(area, anchor, size, rtl),
-        None if rtl => pos2(anchor.right() - size.x, anchor.bottom()),
-        None => anchor.left_bottom(),
-    }
-}
-
 /// The room a drop-down list's icons take before its labels (#2008): the 16-point icon and a gap
 /// of 6, as a list row's file-type icon has before its name.
 const ICON_COLUMN: f32 = 22.0;
@@ -1854,22 +2100,232 @@ fn menu_viewport(kind: MenuKind, id: &str, depth: usize, bar_shared: bool) -> eg
     egui::ViewportId::from_hash_of(("menu", key, depth))
 }
 
-/// The entry under `p` in a menu drawn at `o`, `w` wide: its index, none on a separator or the
-/// padding (the slots as `popup_level` lays them out).
-fn item_at<C>(entries: &[MenuEntry<C>], o: Pos2, w: f32, inset: f32, p: Pos2) -> Option<usize> {
-    let mut y = o.y + 3.0;
+/// The entry under `p` in a menu whose entries start at `top` (above the menu's edge in a list
+/// scrolled down) and span `x`: its index, none on a separator or the padding (the slots as
+/// `popup_level` lays them out).
+fn item_at<C>(entries: &[MenuEntry<C>], x: egui::Rangef, top: f32, p: Pos2) -> Option<usize> {
+    let mut y = top;
     for (i, e) in entries.iter().enumerate() {
         if matches!(e, MenuEntry::Sep) {
             y += SEP;
             continue;
         }
-        let slot = Rect::from_min_max(pos2(o.x + inset, y), pos2(o.x + w - inset, y + SLOT));
+        let slot = Rect::from_x_y_ranges(x, y..=y + SLOT);
         if slot.contains(p) {
             return Some(i);
         }
         y += SLOT;
     }
     None
+}
+
+/// The vertical span (top, bottom) of entry `i` in a menu's content, from its top.
+fn entry_span<C>(entries: &[MenuEntry<C>], i: usize) -> Option<(f32, f32)> {
+    let height = |e: &MenuEntry<C>| {
+        if matches!(e, MenuEntry::Sep) {
+            SEP
+        } else {
+            SLOT
+        }
+    };
+    let top = 3.0 + entries.get(..i)?.iter().map(height).sum::<f32>();
+    Some((top, top + height(entries.get(i)?)))
+}
+
+/// Where a drop-down list is kept: the monitor's work area around its box `anchor` (screen
+/// points), or the window when it is drawn in it ([`menus_in_window`]). None where the system
+/// doesn't say (macOS, an off-screen test copy).
+fn list_area(ctx: &egui::Context, anchor: Rect, in_window: bool) -> Option<Rect> {
+    #[cfg(test)]
+    if let Some(area) = ctx.data(|d| d.get_temp::<Rect>(egui::Id::unique("test-list-area"))) {
+        return Some(area);
+    }
+    if in_window {
+        Some(ctx.content_rect())
+    } else {
+        crate::scale::work_area(ctx, winui::lead_bottom(anchor))
+    }
+}
+
+/// Where a drop-down list whose rows need `full` goes: under its box `anchor`
+/// ([`place_list_within`]), no taller than there is room for in [`list_area`]; one that needs
+/// more scrolls ([`ListScroll`]). Its place and its size.
+fn list_place(
+    ctx: &egui::Context,
+    anchor: Rect,
+    full: egui::Vec2,
+    in_window: bool,
+) -> (Pos2, egui::Vec2) {
+    // The side the caller anchored it on (winui::lead_bottom, in the same pass).
+    let rtl = winui::rtl();
+    let Some(area) = list_area(ctx, anchor, in_window) else {
+        let left = if rtl {
+            anchor.right() - full.x
+        } else {
+            anchor.left()
+        };
+        return (pos2(left, anchor.bottom()), full);
+    };
+    let most = (area.height() - 8.0).max(SLOT * 2.0 + 6.0);
+    let size = vec2(full.x, full.y.min(most));
+    (place_list_within(area, anchor, size, rtl), size)
+}
+
+/// The rows' column of a level drawn at `view`, `inset` from its edges, and its scroll bar's when
+/// it `scrolls`: at the trailing edge, in the room after the texts ([`LIST_TRAIL`]), the rows
+/// ending before it.
+fn level_columns(view: Rect, inset: f32, scrolls: bool) -> (Rect, Rect) {
+    if !scrolls {
+        return (view.shrink2(vec2(inset, 0.0)), Rect::NOTHING);
+    }
+    let edge = view.right() - 1.0 - scrollbar::THICK;
+    let rows = Rect::from_min_max(
+        view.min + vec2(inset, 0.0),
+        pos2(edge - inset, view.bottom()),
+    );
+    let bar = Rect::from_min_size(
+        pos2(edge, view.top() + 1.0),
+        vec2(scrollbar::THICK, view.height() - 2.0),
+    );
+    (winui::rect(rows), winui::rect(bar))
+}
+
+/// An open drop-down list between its passes: how far it is scrolled, and the press on it.
+/// Forgotten when the list closes, so it opens on its chosen row again.
+#[derive(Clone, Copy, Debug)]
+struct ListScroll {
+    /// How far down the rows are scrolled, in points.
+    at: f32,
+    /// The keyboard's row the list last followed (none: a key was pressed since, [`keyboard`]).
+    /// It follows a row once, so the wheel and the bar can move the list away from it.
+    row: Option<usize>,
+    /// The press that is down, when it started on the list.
+    press: Option<ListPress>,
+    /// The last pass that drew the list: one not drawn in the pass before was closed.
+    pass: u64,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ListPress {
+    /// On the scroll bar: releasing it over a row chooses nothing.
+    Bar,
+    /// On the rows: releasing it chooses the row under it.
+    Rows,
+    /// A finger on the rows, down at `y` with the list scrolled to `at`. Moved, it drags the
+    /// list and chooses nothing.
+    Finger { y: f32, at: f32, moved: bool },
+}
+
+/// How far a finger moves before it drags the list: less is a tap (egui's own click distance).
+const FINGER_SLOP: f32 = 6.0;
+
+impl ListScroll {
+    fn key(sub_key: egui::Id) -> egui::Id {
+        sub_key.with("list-scroll")
+    }
+
+    /// The list's scroll for the pass `pass`, `view` high: kept from the last pass, on the
+    /// keyboard's row `kb` when that has changed, and on the row it opens at (the keyboard's or
+    /// the chosen one, in the middle) when it was closed.
+    fn for_pass<C>(
+        last: Option<Self>,
+        entries: &[MenuEntry<C>],
+        kb: Option<usize>,
+        view: f32,
+        content: f32,
+        pass: u64,
+    ) -> Self {
+        let kb = kb.filter(|k| *k < entries.len());
+        let mut now = match last.filter(|l| l.pass == pass || l.pass + 1 == pass) {
+            Some(last) => {
+                let mut at = last.at;
+                if kb != last.row
+                    && let Some((top, bottom)) = kb.and_then(|k| entry_span(entries, k))
+                {
+                    // The padding above the first row and below the last shows with them.
+                    at = at.min(top - 3.0).max(bottom + 3.0 - view);
+                }
+                Self { at, ..last }
+            }
+            None => {
+                let chosen = || {
+                    entries.iter().position(|e| {
+                        matches!(
+                            e,
+                            MenuEntry::Item(_, _, _, true) | MenuEntry::Radio(_, _, _, true)
+                        )
+                    })
+                };
+                let at = kb
+                    .or_else(chosen)
+                    .and_then(|i| entry_span(entries, i))
+                    .map_or(0.0, |(top, bottom)| (top + bottom - view) / 2.0);
+                Self {
+                    at,
+                    row: None,
+                    press: None,
+                    pass,
+                }
+            }
+        };
+        now.row = kb;
+        now.pass = pass;
+        now.at = now.at.clamp(0.0, (content - view).max(0.0));
+        now
+    }
+
+    /// The pass's press, release and finger moves, with the pointer at `pointer`: `view` is the
+    /// list, `bar` its scroll bar. Returns whether a release now chooses the row under it.
+    fn take_press(
+        &mut self,
+        i: &egui::InputState,
+        pointer: Option<Pos2>,
+        view: Rect,
+        bar: Rect,
+    ) -> bool {
+        let down = i.events.iter().rev().find_map(|e| match e {
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                ..
+            } => Some(*pos),
+            _ => None,
+        });
+        if let Some(p) = down {
+            self.press = if !view.contains(p) {
+                None
+            } else if bar.contains(p) {
+                Some(ListPress::Bar)
+            } else if i.any_touches()
+                || i.events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::Touch { .. }))
+            {
+                Some(ListPress::Finger {
+                    y: p.y,
+                    at: self.at,
+                    moved: false,
+                })
+            } else {
+                Some(ListPress::Rows)
+            };
+        }
+        if let (Some(ListPress::Finger { y, at, moved }), Some(p)) = (&mut self.press, pointer) {
+            *moved |= (p.y - *y).abs() > FINGER_SLOP;
+            if *moved {
+                self.at = *at + *y - p.y;
+            }
+        }
+        let chooses = matches!(
+            self.press,
+            Some(ListPress::Rows | ListPress::Finger { moved: false, .. })
+        );
+        if !i.pointer.primary_down() {
+            self.press = None;
+        }
+        chooses
+    }
 }
 
 /// Whether the pointer at `p`, having left an open submenu's entry at `from`, is on its way into
@@ -1959,36 +2415,32 @@ fn popup_level_in<C: Clone>(
     // A row's highlight: in from the edges by a menu's padding, or by a list's (its icon is
     // LIST_LEAD in, as the box's).
     let inset = if anchor.is_some() { LIST_INSET } else { 6.0 };
-    let size = level_size(ctx, anchor, entries, hint, font, icon);
+    let full = level_size(ctx, anchor, entries, hint, font, icon);
     let kb_key = sub_key.with("kb");
     let kb: Option<usize> = ctx
         .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(kb_key))
         .and_then(|(a, b)| if depth == 0 { a } else { b });
-    let screen = Rect::from_min_size(
-        match anchor {
-            Some(a) if wayland_menus() => place_list_within(
-                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
-                a,
-                size,
-                winui::rtl(),
-            ),
-            Some(a) => place_list(ctx, a, size),
-            // Drawn in the window, at a point of it: kept inside the window's own rect (Wayland
-            // tells MDM no work area, and the menu must not leave the window it is drawn in).
-            None if wayland_menus() => place_within(
-                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
-                at,
-                size,
-                parent,
-            ),
-            None => place_menu(ctx, at, size, parent),
-        },
-        size,
-    );
+    let (min, size) = match anchor {
+        Some(a) => list_place(ctx, a, full, in_window),
+        // Drawn in the window, at a point of it: kept inside the window's own rect (Wayland
+        // tells MDM no work area, and the menu must not leave the window it is drawn in).
+        None if wayland_menus() => {
+            let window = Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size());
+            (place_within(window, at, full, parent), full)
+        }
+        None => (place_menu(ctx, at, full, parent), full),
+    };
+    let screen = Rect::from_min_size(min, size);
     // Where this level is, this pass: drawn in the window (a phone, native Wayland), a press on
     // it isn't one away from it (`popup`).
     let pass = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| d.insert_temp(sub_key.with(("level-rect", depth)), (screen, pass)));
+    // A drop-down list taller than its room scrolls; a menu never does.
+    let scrolls = full.y > size.y;
+    let mut list = anchor.map(|_| {
+        let last = ctx.data(|d| d.get_temp(ListScroll::key(sub_key)));
+        ListScroll::for_pass(last, entries, kb, size.y, full.y, pass)
+    });
     if depth == 1 {
         // Where the submenu is, for its menu's next pass (`heading_into`, #579).
         ctx.data_mut(|d| d.insert_temp(sub_key.with("sub-rect"), screen));
@@ -2053,8 +2505,16 @@ fn popup_level_in<C: Clone>(
             ui.ctx().request_repaint_of(parent_vid);
         }
         let w = size.x;
-        let painter = ui.painter().clone();
         let o = ui.max_rect().min;
+        let view = Rect::from_min_size(o, size);
+        // Where the pointer is, or was on this pass: a tap on a touch screen ends with the pointer
+        // gone (egui-winit lets go of it as the finger lifts, so nothing stays lit), in the very
+        // pass that releases it, where the hover position is none and no item was chosen (#733).
+        let pointer = ui.input(|i| i.pointer.hover_pos().or(i.pointer.interact_pos()));
+        let mut painter = ui.painter().clone();
+        if scrolls {
+            painter.set_clip_rect(view.intersect(painter.clip_rect()));
+        }
         // Where the items are, for the tests that point at them.
         #[cfg(test)]
         ui.ctx()
@@ -2072,13 +2532,38 @@ fn popup_level_in<C: Clone>(
             o.y + size.y - 1.0,
             POPUP_BG(),
         );
-        // Where the pointer is, or was on this pass: a tap on a touch screen ends with the pointer
-        // gone (egui-winit lets go of it as the finger lifts, so nothing stays lit), in the very
-        // pass that releases it, where the hover position is none and no item was chosen (#733).
-        let pointer = ui.input(|i| i.pointer.hover_pos().or(i.pointer.interact_pos()));
+        let (rows, bar) = level_columns(view, inset, scrolls);
+        // Whether a release chooses the row under it. A list opens as the press on its box is
+        // released, and may cover the box: that release is not the list's.
+        let mut chooses = true;
+        let mut scroll = 0.0;
+        if let Some(list) = &mut list {
+            chooses = ui.input(|i| list.take_press(i, pointer, view, bar));
+            if scrolls {
+                if pointer.is_some_and(|p| view.contains(p)) {
+                    list.at += winui::wheel_rows(ui, SLOT, (size.y / SLOT).floor()) * SLOT;
+                }
+                list.at = list.at.clamp(0.0, full.y - size.y);
+                scrollbar::bar(
+                    ui,
+                    sub_key.with("list-bar"),
+                    bar,
+                    true,
+                    full.y,
+                    size.y,
+                    SLOT,
+                    &mut list.at,
+                );
+                // On whole pixels, so the texts stay sharp.
+                use egui::emath::GuiRounding as _;
+                scroll = list.at.round_to_pixels(ui.ctx().pixels_per_point());
+            }
+        }
         // The item under the pointer (none on a separator or the padding): one item is lit at a
         // time, so an open submenu's entry gives up its light to it (#579).
-        let under = pointer.and_then(|p| item_at(entries, o, w, inset, p));
+        let under = pointer
+            .filter(|p| !scrolls || view.contains(*p))
+            .and_then(|p| item_at(entries, rows.x_range(), o.y + 3.0 - scroll, p));
         // An open submenu stays open while the pointer is on another item only as long as it
         // heads into the submenu (#579): from where it left the submenu's entry, inside the
         // triangle to the submenu's near edge. Its screen rect, from the pass that drew it, in
@@ -2103,8 +2588,12 @@ fn popup_level_in<C: Clone>(
             egui::Sense::hover(),
         );
         winui::expose(&menu_node, egui::Role::Menu, "", true, None);
-        let items_ui = ui.new_child(egui::UiBuilder::new().accessibility_parent(menu_node.id));
-        let mut y = o.y + 3.0;
+        let mut items_ui = ui.new_child(egui::UiBuilder::new().accessibility_parent(menu_node.id));
+        if scrolls {
+            // A row out of view takes no pointer: in the window, others' controls are there.
+            items_ui.set_clip_rect(painter.clip_rect());
+        }
+        let mut y = o.y + 3.0 - scroll;
         for (i, e) in entries.iter().enumerate() {
             if matches!(e, MenuEntry::Sep) {
                 winui::fill_l(
@@ -2123,8 +2612,9 @@ fn popup_level_in<C: Clone>(
                 MenuEntry::Sub(l, en, _) => (*l, *en, false),
                 MenuEntry::Sep => unreachable!(),
             };
-            let slot = Rect::from_min_max(pos2(o.x + inset, y), pos2(o.x + w - inset, y + SLOT));
-            let hovered = pointer.is_some_and(|p| slot.contains(p));
+            let slot = Rect::from_x_y_ranges(rows.x_range(), y..=y + SLOT);
+            let hovered =
+                pointer.is_some_and(|p| slot.contains(p) && (!scrolls || view.contains(p)));
             if hovered && moving && kb.is_some() && kb != Some(i) {
                 ui.ctx().data_mut(|d| {
                     let (a, b) = d
@@ -2139,6 +2629,11 @@ fn popup_level_in<C: Clone>(
                         },
                     );
                 });
+                // The pointer's row is in view already: a row cut by the list's edge would
+                // scroll the next one under the pointer, and so on.
+                if let Some(list) = &mut list {
+                    list.row = Some(i);
+                }
             }
             let lit = match kb {
                 Some(k) => k == i,
@@ -2387,13 +2882,17 @@ fn popup_level_in<C: Clone>(
                     } else if depth == 0 {
                         ui.ctx().data_mut(|d| d.remove::<f64>(since_key));
                     }
-                    if hovered && clicked && enabled {
+                    if hovered && clicked && enabled && chooses {
                         *result = Some(c.clone());
                     }
                 }
                 MenuEntry::Sep => {}
             }
             y += SLOT;
+        }
+        if let Some(list) = list {
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(ListScroll::key(sub_key), list));
         }
         #[cfg(windows)]
         if !in_window && !crate::win32::windows_11() {
@@ -3487,7 +3986,7 @@ mod tests {
         item_at, menu_viewport, menu_windows_key, menubar_next,
     };
     use egui::vec2;
-    use egui::{Rect, pos2};
+    use egui::{Pos2, Rect, pos2};
 
     /// Regression: Linux used to return no work area, leaving a menu below the screen.
     #[cfg(target_os = "linux")]
@@ -4220,6 +4719,406 @@ mod tests {
         assert_eq!(run(&[&down, &up]), Some(1));
     }
 
+    /// A drop-down list of 60 rows ("row 0"…, row 40 chosen) under a box in a window 600 high,
+    /// drawn in it ([`super::popup_level_in`]): 1326 points of rows in 592.
+    struct LongList {
+        ctx: egui::Context,
+        entries: Vec<MenuEntry<usize>>,
+        sub_key: egui::Id,
+        t: f64,
+        chosen: Option<usize>,
+        update: Option<egui::accesskit::TreeUpdate>,
+    }
+
+    impl LongList {
+        const BOX: Rect = Rect::from_min_max(pos2(100.0, 50.0), pos2(300.0, 71.0));
+
+        fn new(chosen: usize) -> Self {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            Self {
+                ctx,
+                entries: (0..60)
+                    .map(|i| {
+                        MenuEntry::Radio(super::label(&format!("row {i}")), i, true, i == chosen)
+                    })
+                    .collect(),
+                sub_key: egui::Id::unique(("popup-sub", "t-long")),
+                t: 0.0,
+                chosen: None,
+                update: None,
+            }
+        }
+
+        /// One pass with `events`; the list drawn in it when `open`.
+        fn frame(&mut self, open: bool, events: Vec<egui::Event>) {
+            self.t += 0.016;
+            let raw = egui::RawInput {
+                time: Some(self.t),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))),
+                events,
+                ..Default::default()
+            };
+            let mut result = None;
+            let mut out = self.ctx.run_ui(raw, |ui| {
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(super::list_anchor_key("t-long"), Self::BOX));
+                if open {
+                    super::keyboard(ui.ctx(), &self.entries, self.sub_key, false);
+                    super::popup_level_in(
+                        ui.ctx(),
+                        MenuKind::List,
+                        "t-long",
+                        Self::BOX.left_bottom(),
+                        None,
+                        &self.entries,
+                        self.sub_key,
+                        &mut result,
+                        0,
+                        &|_| None,
+                        &|_| None,
+                        &|_| None,
+                        true,
+                    );
+                }
+            });
+            out.textures_delta.clear();
+            self.update = out.platform_output.accesskit_update;
+            self.chosen = result.or(self.chosen);
+        }
+
+        fn pass(&mut self, events: Vec<egui::Event>) {
+            self.frame(true, events);
+        }
+
+        /// Opened: egui only measures an area in its first pass, and shows it in the next.
+        fn open(&mut self) {
+            self.pass(vec![]);
+            self.pass(vec![]);
+        }
+
+        /// The keyboard's row, as the arrow keys leave it.
+        fn light(&self, row: usize) {
+            let kb: (Option<usize>, Option<usize>) = (Some(row), None);
+            self.ctx
+                .data_mut(|d| d.insert_temp(self.sub_key.with("kb"), kb));
+        }
+
+        fn view(&self) -> Rect {
+            self.ctx
+                .data(|d| d.get_temp::<(Rect, u64)>(self.sub_key.with(("level-rect", 0usize))))
+                .expect("drawn")
+                .0
+        }
+
+        /// The top and bottom a screen reader is told for row `i`; none when it isn't told of it.
+        fn told(&self, i: usize) -> Option<(f32, f32)> {
+            let id = egui::Id::unique(("menu-item", "t-long", 0usize, i)).accesskit_id();
+            let update = self.update.as_ref().expect("AccessKit is on");
+            let (_, node) = update.nodes.iter().find(|(n, _)| *n == id)?;
+            node.bounds().map(|b| (b.y0 as f32, b.y1 as f32))
+        }
+
+        /// The rows wholly in view.
+        fn shown(&self) -> Vec<usize> {
+            let view = self.view();
+            (0..60)
+                .filter(|i| {
+                    self.told(*i)
+                        .is_some_and(|(t, b)| t >= view.top() && b <= view.bottom())
+                })
+                .collect()
+        }
+
+        /// In the middle of the rows.
+        fn middle(&self) -> Pos2 {
+            let view = self.view();
+            pos2(view.left() + 60.0, view.center().y)
+        }
+
+        fn row_under(&self, p: Pos2) -> usize {
+            (0..60)
+                .find(|i| self.told(*i).is_some_and(|(t, b)| p.y > t && p.y < b))
+                .expect("a row")
+        }
+    }
+
+    fn button(pos: Pos2, pressed: bool) -> egui::Event {
+        egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        }
+    }
+
+    fn wheel(notches: f32) -> egui::Event {
+        egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: vec2(0.0, -notches),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Default::default(),
+        }
+    }
+
+    /// The list follows the keyboard's row when that row changes, and only then: the wheel
+    /// moved it and the next pass brought it back to the row.
+    #[test]
+    fn a_long_list_keeps_where_the_wheel_left_it_after_a_key() {
+        let mut l = LongList::new(0);
+        l.open();
+        l.light(45);
+        l.pass(vec![]);
+        assert!(l.shown().contains(&45), "row 45 in {:?}", l.shown());
+        let p = l.middle();
+        l.pass(vec![egui::Event::PointerMoved(p)]);
+        l.light(45);
+        l.pass(vec![]);
+        for _ in 0..40 {
+            l.pass(vec![wheel(-1.0)]);
+        }
+        for _ in 0..30 {
+            l.pass(vec![]);
+        }
+        assert_eq!(l.shown().first(), Some(&0), "{:?}", l.shown());
+        // The next key: the list is on its row again.
+        l.light(46);
+        l.pass(vec![]);
+        assert!(l.shown().contains(&46), "row 46 in {:?}", l.shown());
+    }
+
+    /// Every row can be reached with the keys and with the wheel.
+    #[test]
+    fn every_row_of_a_long_list_is_reached() {
+        let mut l = LongList::new(0);
+        l.open();
+        for i in (0..60).chain((0..60).rev()) {
+            l.light(i);
+            l.pass(vec![]);
+            assert!(l.shown().contains(&i), "row {i} in {:?}", l.shown());
+        }
+        let p = l.middle();
+        l.pass(vec![egui::Event::PointerMoved(p)]);
+        for _ in 0..60 {
+            l.pass(vec![wheel(1.0)]);
+        }
+        for _ in 0..30 {
+            l.pass(vec![]);
+        }
+        assert_eq!(l.shown().last(), Some(&59), "{:?}", l.shown());
+    }
+
+    /// A list opens with its chosen row in view, and again after it was scrolled and closed.
+    #[test]
+    fn a_long_list_opens_on_its_chosen_row() {
+        let mut l = LongList::new(40);
+        l.open();
+        assert!(l.shown().contains(&40), "row 40 in {:?}", l.shown());
+        let p = l.middle();
+        l.pass(vec![egui::Event::PointerMoved(p)]);
+        for _ in 0..40 {
+            l.pass(vec![wheel(-1.0)]);
+        }
+        for _ in 0..30 {
+            l.pass(vec![]);
+        }
+        assert_eq!(l.shown().first(), Some(&0), "{:?}", l.shown());
+        l.frame(false, vec![]);
+        l.frame(false, vec![]);
+        l.open();
+        assert!(l.shown().contains(&40), "row 40 in {:?}", l.shown());
+    }
+
+    /// The scroll bar is dragged and its track clicked; a press that began on it chooses no row
+    /// wherever it is released, and a click on a row of the scrolled list chooses that row.
+    #[test]
+    fn a_long_lists_scroll_bar_is_dragged_and_clicked() {
+        let mut l = LongList::new(0);
+        l.open();
+        let view = l.view();
+        let x = view.right() - 9.0;
+        // The thumb, near the top, to the bottom; let go over the rows.
+        let from = pos2(x, view.top() + 40.0);
+        l.pass(vec![egui::Event::PointerMoved(from)]);
+        l.pass(vec![button(from, true)]);
+        l.pass(vec![egui::Event::PointerMoved(pos2(x, view.bottom()))]);
+        let over = pos2(view.left() + 60.0, view.bottom() - 30.0);
+        l.pass(vec![egui::Event::PointerMoved(over)]);
+        l.pass(vec![button(over, false)]);
+        l.pass(vec![]);
+        assert_eq!(l.shown().last(), Some(&59), "dragged: {:?}", l.shown());
+        assert_eq!(l.chosen, None, "the bar's release chose a row");
+        // The track above the thumb: a page up.
+        let track = pos2(x, view.top() + 30.0);
+        l.pass(vec![egui::Event::PointerMoved(track)]);
+        l.pass(vec![button(track, true)]);
+        l.pass(vec![button(track, false)]);
+        l.pass(vec![]);
+        let last = *l.shown().last().expect("rows");
+        assert!((26..40).contains(&last), "a page up: {:?}", l.shown());
+        assert_eq!(l.chosen, None, "the track's release chose a row");
+        let p = l.middle();
+        let want = l.row_under(p);
+        l.pass(vec![egui::Event::PointerMoved(p), button(p, true)]);
+        l.pass(vec![button(p, false)]);
+        assert_eq!(l.chosen, Some(want));
+    }
+
+    /// The bar is at the trailing edge, on the left in a right-to-left interface, and the rows
+    /// end before it.
+    #[test]
+    fn a_long_lists_bar_is_at_its_trailing_edge() {
+        let view = Rect::from_min_size(pos2(100.0, 0.0), vec2(200.0, 500.0));
+        for rtl in [false, true] {
+            let _surface = crate::winui::Surface::enter_if(rtl, view.left(), view.right());
+            let (rows, bar) = super::level_columns(view, super::LIST_INSET, true);
+            assert!(view.contains_rect(bar) && view.contains_rect(rows));
+            assert!(!rows.intersects(bar), "{rows:?} {bar:?}");
+            assert_eq!(bar.center().x < view.center().x, rtl, "{bar:?}");
+            // A list that fits has its whole width.
+            let (rows, _) = super::level_columns(view, super::LIST_INSET, false);
+            assert_eq!(rows.x_range(), egui::Rangef::new(102.0, 298.0));
+        }
+    }
+
+    /// A screen reader is told of every row, those out of view too, where they are scrolled to;
+    /// it chooses one out of view. A pointer can't: beside the list is not a row.
+    #[test]
+    fn a_screen_reader_reaches_a_long_lists_rows_out_of_view() {
+        let mut l = LongList::new(40);
+        l.open();
+        let told: Vec<usize> = (0..60).filter(|i| l.told(*i).is_some()).collect();
+        assert_eq!(told, (0..60).collect::<Vec<_>>());
+        let (top, bottom) = l.told(0).expect("told");
+        assert!(bottom < l.view().top(), "row 0 is at {top}..{bottom}");
+        let below = egui::Id::unique(("menu-item", "t-long", 0usize, 59usize));
+        l.pass(vec![ask(
+            below.accesskit_id(),
+            egui::accesskit::Action::Click,
+        )]);
+        assert_eq!(l.chosen, Some(59));
+    }
+
+    /// A finger drags the list and chooses nothing; a tap chooses.
+    #[test]
+    fn a_finger_drags_a_long_list() {
+        let touch = |phase, pos| egui::Event::Touch {
+            device_id: egui::TouchDeviceId(1),
+            id: egui::TouchId(0),
+            phase,
+            pos,
+            force: None,
+        };
+        let mut l = LongList::new(0);
+        l.open();
+        let from = l.middle();
+        let row = l.row_under(from);
+        let down = |p| {
+            vec![
+                touch(egui::TouchPhase::Start, p),
+                egui::Event::PointerMoved(p),
+                button(p, true),
+            ]
+        };
+        let up = |p| {
+            vec![
+                touch(egui::TouchPhase::End, p),
+                button(p, false),
+                egui::Event::PointerGone,
+            ]
+        };
+        l.pass(down(from));
+        let mut p = from;
+        for _ in 0..10 {
+            p.y -= 11.0;
+            l.pass(vec![
+                touch(egui::TouchPhase::Move, p),
+                egui::Event::PointerMoved(p),
+            ]);
+        }
+        l.pass(up(p));
+        l.pass(vec![]);
+        assert_eq!(l.chosen, None, "a drag chose a row");
+        assert_eq!(l.row_under(p), row, "the row stays under the finger");
+        // A tap, the finger trembling a little.
+        l.pass(down(from));
+        let row = l.row_under(from);
+        l.pass(up(from + vec2(1.0, 2.0)));
+        assert_eq!(l.chosen, Some(row));
+    }
+
+    /// A list too tall to fit beside its box covers it, and opens as the press on the box is
+    /// released: that release chooses nothing.
+    #[test]
+    fn the_click_that_opens_a_long_list_chooses_nothing() {
+        let mut l = LongList::new(40);
+        let p = LongList::BOX.center();
+        l.frame(false, vec![egui::Event::PointerMoved(p), button(p, true)]);
+        l.pass(vec![button(p, false)]);
+        assert!(l.view().contains(p), "the list covers its box");
+        assert_eq!(l.chosen, None);
+    }
+
+    /// Home on the first row, the list scrolled away from it: the list is on it again.
+    #[test]
+    fn home_brings_a_long_list_back_to_the_first_row() {
+        let mut l = LongList::new(0);
+        l.open();
+        l.light(0);
+        l.pass(vec![]);
+        let p = l.middle();
+        l.pass(vec![egui::Event::PointerMoved(p)]);
+        l.light(0);
+        for _ in 0..30 {
+            l.pass(vec![wheel(1.0)]);
+        }
+        assert_eq!(l.shown().last(), Some(&59), "{:?}", l.shown());
+        l.light(0);
+        l.pass(vec![]);
+        l.pass(vec![key(egui::Key::Home, egui::Modifiers::NONE)]);
+        assert_eq!(l.shown().first(), Some(&0), "{:?}", l.shown());
+    }
+
+    /// The menu told in the window for screen readers has a long list's rows where the list
+    /// drew them, the keyboard's row in view.
+    #[test]
+    fn a_long_lists_rows_are_told_where_they_are_scrolled_to() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let area = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("test-list-area"), area));
+        let entries: Vec<MenuEntry<usize>> = (0..60)
+            .map(|i| MenuEntry::Radio(super::label(&format!("row {i}")), i, true, i == 40))
+            .collect();
+        super::start_at(&ctx, "t-told", 40);
+        let mut out = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(area),
+                ..Default::default()
+            },
+            |ui| {
+                super::popup_list(ui.ctx(), "t-told", LongList::BOX, &entries, &|_| None);
+            },
+        );
+        out.textures_delta.clear();
+        let update = out.platform_output.accesskit_update.expect("on");
+        let bounds = |id: egui::Id| {
+            let id = id.accesskit_id();
+            let node = update.nodes.iter().find(|(n, _)| *n == id);
+            node.and_then(|(_, n)| n.bounds()).expect("told")
+        };
+        let list = bounds(egui::Id::unique(("menu-mirror-node", "t-told", 0usize)));
+        assert_eq!(list.height(), 592.0);
+        let row = |i: usize| bounds(egui::Id::unique(("menu-mirror-item", "t-told", 0usize, i)));
+        let lit = row(40);
+        assert!(
+            lit.y0 >= list.y0 && lit.y1 <= list.y1,
+            "row 40 is told at {lit:?}, the list at {list:?}"
+        );
+        assert!(row(0).y1 < list.y0 && row(59).y1 > list.y1);
+    }
+
     /// #615: a menu item that opens a system dialog (View → Theme → Add a theme file) is chosen
     /// in a frame that still draws its menu; the dialog starts only once a frame has gone by
     /// without the menu (whose end closed its window): on macOS, started earlier, the menu's
@@ -4306,14 +5205,14 @@ mod tests {
             MenuEntry::Sub(b, true, vec![]),
             MenuEntry::Item(c, 1, true, false),
         ];
-        let o = pos2(0.0, 0.0);
-        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 10.0)), Some(0));
+        let (x, top) = (egui::Rangef::new(6.0, 194.0), 3.0);
+        assert_eq!(item_at(&entries, x, top, pos2(50.0, 10.0)), Some(0));
         // The separator: 25..34.
-        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 29.0)), None);
-        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 40.0)), Some(2));
-        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 60.0)), Some(3));
+        assert_eq!(item_at(&entries, x, top, pos2(50.0, 29.0)), None);
+        assert_eq!(item_at(&entries, x, top, pos2(50.0, 40.0)), Some(2));
+        assert_eq!(item_at(&entries, x, top, pos2(50.0, 60.0)), Some(3));
         // The padding at the sides.
-        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(3.0, 40.0)), None);
+        assert_eq!(item_at(&entries, x, top, pos2(3.0, 40.0)), None);
     }
 
     /// With a menu open, the pointer moves it from title to title, as in Windows' menu bars

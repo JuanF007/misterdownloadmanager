@@ -124,7 +124,7 @@ impl ResumeState {
         segments: Vec<SavedSegment>,
         part: &File,
     ) -> io::Result<()> {
-        part.sync_data()?;
+        crate::disk::flush_data(part)?;
         self.segments = segments;
         self.write(path)
     }
@@ -620,6 +620,54 @@ mod migrate_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A download of 1000 bytes with 400 of them written and none claimed yet, its progress saved
+    /// while the disk answers a flush with the system's error `code`: what saving said, what the
+    /// state in memory claims, and what the resume file on the disk claims (None: not written).
+    fn saved_when_a_flush_answers(code: i32) -> (io::Result<()>, u64, Option<u64>) {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("file.zip");
+        let part = create_part(&dest, 1000).unwrap();
+        let url = Url::parse("http://127.0.0.1/file.zip").unwrap();
+        let mut state =
+            ResumeState::new(url.clone(), url, dest.clone(), 1000, Validators::default());
+        let progress = vec![SavedSegment {
+            start: 0,
+            cursor: 400,
+            end: 1000,
+        }];
+        let path = state_path(&dest);
+        let said = crate::disk::refused::with(code, || state.save(&path, progress, &part));
+        let on_disk = path
+            .exists()
+            .then(|| ResumeState::load(&path).unwrap().downloaded());
+        (said, state.downloaded(), on_disk)
+    }
+
+    /// #3252: an SMB share on macOS answers the full flush (F_FULLFSYNC) with ENOTSUP, 45. The
+    /// share's own plain flush is used and the progress is saved, instead of the download
+    /// stopping with "Operation not supported".
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn a_share_without_the_full_flush_still_saves_progress() {
+        let (said, claimed, on_disk) = saved_when_a_flush_answers(45);
+        said.expect("the plain flush worked, so progress is saved");
+        assert_eq!((claimed, on_disk), (400, Some(400)));
+    }
+
+    /// A disk that really fails (EIO, 5) or is full (28 on Unix) still stops the download, and
+    /// nothing claims the bytes that never reached it: not the state in memory, nor its file.
+    #[test]
+    fn a_failed_flush_records_no_progress() {
+        for code in [5, 28] {
+            let (said, claimed, on_disk) = saved_when_a_flush_answers(code);
+            assert_eq!(
+                said.expect_err("the flush failed").raw_os_error(),
+                Some(code)
+            );
+            assert_eq!((claimed, on_disk), (0, None), "error {code}");
+        }
+    }
 
     /// #1577: an answer is this file by its digests when they share one and none of the same
     /// name differs; another value of the same digest is another file.

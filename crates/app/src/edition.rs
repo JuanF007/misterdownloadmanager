@@ -8,7 +8,8 @@
 //! only with the app (`mdm_tools::freeze_helpers`). Every other build is the full one.
 //!
 //! Code that differs by edition asks here, never `cfg!(feature = "play")` itself, so the next
-//! difference (part 3's self-updater, `full` only) is one more line here.
+//! difference is one more line here. One is also a `cfg` (`self_update`, build.rs): the full
+//! edition's updater on Android, whose code and texts the Play edition doesn't carry at all.
 
 /// The Google Play edition ([`self`]).
 pub const PLAY: bool = cfg!(feature = "play");
@@ -17,9 +18,14 @@ pub const PLAY: bool = cfg!(feature = "play");
 pub const SELF_UPDATE: bool = !PLAY;
 
 /// Whether MDM looks for its new versions by itself (Help → Check for updates' automatic check,
-/// which offers the desktop's installers). Not on Android yet: the full edition's own updater
-/// comes with its release build, the Play edition never has one ([`SELF_UPDATE`]).
-pub const UPDATE_CHECK: bool = SELF_UPDATE && !cfg!(target_os = "android");
+/// which offers the desktop's installers; on Android the full edition's own updater,
+/// android/selfupdate.rs). Never in the Play edition ([`SELF_UPDATE`]).
+pub const UPDATE_CHECK: bool = SELF_UPDATE;
+
+/// Whether the phone's browser takes a page's Click'n'Load links (Settings → Link grabber, off
+/// until turned on). Not in the Play edition: the link sites that offer the button are mostly ones
+/// Play's rules on other people's work would hold against the app that serves them.
+pub const CLICK_N_LOAD: bool = !PLAY;
 
 /// This build's edition, as the remote control tells a paired MDM (#2141): a computer sending
 /// the Play edition a YouTube download hands over its file instead.

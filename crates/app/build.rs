@@ -14,6 +14,12 @@ fn main() {
     // Direct3D 12 on Windows, Vulkan on Linux, Metal on macOS (Cargo.toml). Not in Windows 7's
     // builds (target vendor `win7`): no Direct3D 12 there, OpenGL only (docs/windows-7.md).
     println!("cargo::rustc-check-cfg=cfg(gpu)");
+    // `cfg(self_update)`: Android's own updater (android/selfupdate.rs, phoneupdate.rs), in the
+    // full edition's build and its tests here, never in the Google Play edition's.
+    println!("cargo::rustc-check-cfg=cfg(self_update)");
+    if (os == "android" || std::env::var_os("CARGO_FEATURE_ANDROID_CORE").is_some()) && !play() {
+        println!("cargo::rustc-cfg=self_update");
+    }
     let win7 = std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("win7");
     if matches!(os.as_str(), "windows" | "linux" | "macos") && !win7 {
         println!("cargo::rustc-cfg=gpu");
@@ -32,6 +38,15 @@ fn main() {
     #[cfg(windows)]
     mdm_version::winres::embed("assets/icons/app/mdm.ico", "Mister Download Manager");
 }
+
+/// The Google Play edition's build (edition.rs).
+fn play() -> bool {
+    std::env::var_os("CARGO_FEATURE_PLAY").is_some()
+}
+
+/// The context of Android's updater's own texts (`tc("updater", …)`): their rows are left out of
+/// the Google Play edition, which has no updater.
+const UPDATER: &str = "updater";
 
 /// Embed every translation catalog, `i18n/<locale>.tsv` at the repository root (craft-i18n's
 /// format; D-019), each language packed on its own, so MDM unpacks only the one it shows
@@ -95,6 +110,10 @@ fn catalogs() {
                     lines.push(line.to_owned());
                     continue;
                 };
+                if context == UPDATER && play() {
+                    lines.push(String::new());
+                    continue;
+                }
                 let key = format!("{context}\t{source}");
                 let n = *key_line.entry(key.clone()).or_insert_with(|| {
                     keys.push(key);

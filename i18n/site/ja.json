@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "MDM がコンピューターの起動時に開始されると、ウィンドウを開かずに通知領域で待機するようになりました。"
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Weblate を使ってブラウザー上で翻訳する:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>。サインインし、言語を選択して、まだ承認されていない文字列を確認してください。機械翻訳はレビュー待ちの <g3>Translated</g3> として表示され、人の目で確認された翻訳は <g4>Approved</g4> として表示されます。必要に応じて修正し、保存してください。機械翻訳を修正せずに承認した場合、Weblate 上には記録されますが、カタログ側にはまだ反映されません (カタログの該当行には <x5/> 行が残ります。これは今後の課題です)。<x6/> およびキーボード ショートカットの文字である 1 つの <x7/> はそのまま残してください。不足している場合は Weblate の検証機能が警告します。Weblate での作業内容は Pull Request として自動送信され、ワークフローによってカタログに統合されるため (<x8/>)、それ以外の作業は不要です。"
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "共有 Drive フォルダー、Hugging Face のモデル、GitHub のリリースの URL を貼り付けると、1 つのリストから必要なファイルを選べます。"
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "タスク → トレント設定..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "バージョン 0.6 の全更新内容を機能別に紹介します。合計 118 項目に及びます。"
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>オプション: 保存先</g2></g1> — カテゴリ、それぞれのフォルダー、すべてのファイルを 1 つのフォルダーに保存する方法、Mark of the Web。"
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "各言語にはリポジトリ内に独自のカタログファイルがあります (<x1/>。たとえばドイツ語なら <x2/>、ポルトガル語 (ブラジル) なら <x3/> です)。言語コードの一覧は <x4/> にあります。各カタログはテキストファイルで、1 行に 1 つのテキストがタブ区切りの 3 列で記述されています。"
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "独自の yt-dlp 設定を使用可能"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "編集したカタログを添えて <g1>GitHub</g1> でプルリクエストを作成するか (まず <x2/> を実行してください。Weblate 側のコピー <x3/> が更新されます)、または"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "切り出しダウンロードの途中で一時停止することはできません。一時停止すると最初からやり直されます。"
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>マウスに反応しないコントロール</g1>を修正しました。［アドレス］と［名前を付けて保存］の ▾（［URL を追加］、［ダウンロード ファイル情報］）、ドロップダウンリスト、チェックボックス、ラジオボタン、カテゴリペインの ×、スケジューラの日付ボタンとカレンダー、スクロールバー、リストの列見出しが、Windows 標準のコントロールと同様に、ポインターを重ねたときと押したときの状態を表示するようになりました。リストを開いている間は、矢印ボタンが押された状態になります。"
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "<x1/> 行のない行は、以降ユーザー翻訳として扱われます。<x2/> によって機械翻訳に再送されることはなく、CI (<x3/>) はそれを削除したり再び <x4/> とマークしたりする Pull Request を不合格にします。Weblate で変更したテキストも同様に <x5/> 行が削除されます。Weblate で <g6>Needs editing</g6> とマークした行 (機械翻訳の行を含む) には、代わりに <x7/> 行が付与され、再確認待ちの人手による翻訳行として扱われます。"
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "オプション → リモート → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "MDM が OpenGL で描画しているときに、クラッシュしたスレッドがグラフィック ドライバー内にあるクラッシュ レポートも同様です。上記のドライバー名、またはスレッドに MDM のものが何もない <x1/> のみの場合です (2 つのグラフィック チップを搭載したノート PC の NVIDIA ドライバーは、OpenGL のフレームを Direct3D 11 経由で表示します)。Windows では、MDM はそれを記憶し、次回の起動から Direct3D 12 で描画します。カードが対応していない場合は WARP で描画します。グラフィック ドライバーの更新が依然として本当の解決策です。"
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>ブラウザー上の Weblate で MDM を翻訳</g1>: UI の翻訳を Hosted Weblate 上で 1 項目ずつ修正できるようになりました。各テキストの表示箇所の説明や、<x2/> およびショートカット文字の <x3/> に対する Weblate のチェック機能も備わっています。機械翻訳はレビュー待ちとして <g4>翻訳済み</g4> と表示され、人間が確認した翻訳は <g5>承認済み</g5> と表示されるため、各言語の対応状況がひと目で分かります。Weblate 上で機械翻訳を修正すると人間の翻訳として扱われ、一度人間の手が入った翻訳が機械翻訳で上書きされることはありません (変更せずに承認した項目は当面 Weblate 上にとどまります)。Weblate での作業内容はアプリの翻訳ファイルに自動で反映されます。これまでどおりプル リクエストで翻訳ファイルを直接編集することも可能です。<g6>貢献について</g6>をご覧ください。"
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Snap や Flatpak としてインストールされたブラウザーはサンドボックス内で動作し、MDM のヘルパーを起動できるかどうかはサンドボックスの設定によって決まります:"
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "ファイルを直接編集することもできます。各言語にはリポジトリ内に独自のカタログファイルがあります (<x1/>。たとえばドイツ語なら <x2/>、ポルトガル語 (ブラジル) なら <x3/> です)。言語コードの一覧は <x4/> にあります。各カタログはテキストファイルで、1 行に 1 つのテキストがタブ区切りの 3 列で記述されています。"
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDMは開始時刻の1分前にコンピューターをスリープ解除するため、キューの開始時にはネットワークが復旧しています。"
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Firefox のアドオン ページ、Mister Download Manager の「権限とデータ」タブ: すべてのウェブサイトのデータへのアクセスがオンになっている状態"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "ブラウザー上での翻訳"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: エクスプローラーでダブルクリックした際と同様に、<g1>開く</g1> でそのファイルの種類に関連付けられた Windows のプログラムが起動するようになりました。たとえば 7-Zip が <x3/> ファイルに関連付けられている環境では、<x2/> が 7-Zip で開きます。以前はファイルを <x4/> に渡していたためエラーとなり (「Launcher \"explorer.exe\" ... failed with ExitStatus(1)」)、代わりにファイルの保存先フォルダーが表示されていました (<g5>#811</g5>。修正を提供してくださった <g6>@arifrhm</g6> 氏に感謝します: <g7>#854</g7>)。"
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "一番簡単な方法は、ブラウザーで <g1>Weblate</g1> を使うことです。言語を選択し、各テキストの表示箇所の説明を確認しながら、まだ承認されていないテキストをチェックします。機械翻訳はレビュー待ちとして <g2>Translated</g2> と表示され、人が確認した翻訳は <g3>Approved</g3> と表示されます。編集したテキストは自動的にアプリへ反映されます。機械翻訳を変更せずに承認した場合は Weblate 上に保持されますが、アプリのファイルにはまだ反映されません。後述のルールはそこでも適用され、<x4/> スロットや <x5/> の文字が欠落している場合は Weblate が警告します。"
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>統計情報</g1>: MDM がダウンロードしたデータ量、速度、ダウンロード元、信頼性を確認できます。"
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "キューの開始と停止"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "<g1>Pull Request でカタログを直接編集する場合</g1>は、次の手順に従います:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "直接キューへ"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "ブラウザーが PDF や音楽を送信せずに開く"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "すべての言語のテキストが Weblate 上に用意されています。不自然な翻訳を修正したり、適切な翻訳を承認したりすることで、その変更が MDM に反映されます。"
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "プレイリストまたはチャンネルの動画一覧。一覧の並び順どおりに、位置、再生時間、タイトル、アドレスを 1 行ずつ出力します。末尾には取得件数と、警告がある場合は yt-dlp の最後の警告を表示します (件数が途中で途切れた場合は、その理由がここに記載されます。例: yt-dlp がサイトの次ページ取得を中断したなど)。"
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "<x1/> 行のない行は、以降ユーザー翻訳として扱われます。<x2/> によって機械翻訳に再送されることはなく、CI (<x3/>) はそれを削除したり再び <x4/> とマークしたりする Pull Request を不合格にします。"
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "コンピューターおよび Android スマートフォン向けです。コンピューターでダウンロードするには、コンピューターからこのページを開いてください。"
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "MDMはなぜブラウザより速いのですか？ — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "編集したカタログを添えて <g1>GitHub</g1> でプルリクエストを作成するか、または"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>ネイティブ</g1>: システムの色を使用します。Windows のアクセント カラー（設定 → 個人用設定 → 色）と、有効になっている場合はそのコントラスト テーマ。Linux のデスクトップのアクセント カラーと高コントラスト設定（GNOME 47 以降、KDE Plasma）。macOS のアクセント カラー。これらは変更すると追従します。"
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "キャプチャを強制または抑止するキー →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>翻訳を修正するには</g1>、Pull Request でそのカタログを編集します:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "いいえ、このサイトまたは GitHub Releases から入手したものであれば、ウイルスではありません。一部のウイルス対策プログラムは、未知のプログラムを既知のウイルスではなく、推測に基づいて判断します…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "進行状況、または<g1>完了</g1>、<g2>エラー</g2>など。"
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>ブラウザー上の Weblate で MDM を翻訳</g1>: UI の翻訳を <g2>Hosted Weblate</g2> 上で 1 項目ずつ修正できるようになりました。各テキストの表示箇所の説明や、<x3/> およびショートカット文字の <x4/> に対する Weblate のチェック機能も備わっています。機械翻訳はレビュー待ちとして <g5>翻訳済み</g5> と表示され、人間が確認した翻訳は <g6>承認済み</g6> と表示されるため、各言語の対応状況がひと目で分かります。Weblate 上で機械翻訳を修正すると人間の翻訳として扱われ、一度人間の手が入った翻訳が機械翻訳で上書きされることはありません (変更せずに承認した項目は当面 Weblate 上にとどまります)。Weblate での作業内容はアプリの翻訳ファイルに自動で反映されます。これまでどおりプル リクエストで翻訳ファイルを直接編集することも可能です。<g7>貢献について</g7>をご覧ください。"
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "配達"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "バージョン 0.6 の全更新内容を機能別に紹介します。合計 119 項目に及びます。"
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "<g1>パッケージ化されていない拡張機能を読み込む</g1>をクリックし、<x2/>フォルダーを選択します。"
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "セットアップの最後の手順として、MDM がこの PC で動作するかどうかを確認します。MDM に必要な Microsoft のコンポーネント (Visual C++ 再頒布可能パッケージ) が見つからない場合はその旨を表示し、Microsoft からダウンロードしてインストールすることを提案した上で再確認します。インストールせずに続行することも可能です。MDM がウィンドウを描画する方法を見つけられない場合 (グラフィック ドライバーがない、または古すぎる場合) は、対処方法を説明します。<g1>セットアップや MDM が起動しない場合</g1>をご覧ください。"
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "<x1/> を実行します。Weblate 用のカタログのコピー (<x2/>) が生成され、CI で元のカタログとの整合性が検証されます。"
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

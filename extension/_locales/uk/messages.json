@@ -186,7 +186,25 @@
     "message": "Розширенню не дозволено читати цей сайт (доступ до сайту браузера)."
   },
   "popup_alt": {
-    "message": "Утримуйте Alt, натискаючи посилання, щоб браузер завантажив його."
+    "message": "Утримуйте $key$, натискаючи посилання, щоб браузер завантажив його.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Медіа на цій сторінці"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Лише субтитри"
+  },
+  "video_thumb_only": {
+    "message": "Лише мініатюра"
   },
   "video_failed": {
     "message": "Mister Download Manager не встановлено або не запущено"

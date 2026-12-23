@@ -194,7 +194,7 @@ pub fn decode_file(
     let out = out
         .into_inner()
         .map_err(|e| DecodeError::Io(e.into_error()))?;
-    out.sync_all().map_err(DecodeError::Io)?;
+    crate::disk::flush(&out).map_err(DecodeError::Io)?;
     Ok(Decoded {
         size,
         trailing: trailing.load(Ordering::Relaxed),

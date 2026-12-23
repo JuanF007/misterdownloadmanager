@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "MDM이 컴퓨터와 함께 시작될 때, 이제 창을 여는 대신 알림 영역에서 대기합니다."
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Weblate에서 브라우저로 번역하기:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. 로그인 후 언어를 선택하고 아직 승인되지 않은 문자열을 번역하세요. 기계 번역된 문자열은 검토 대기 상태인 <g3>Translated</g3>로 표시되고, 사람이 확인한 번역은 <g4>Approved</g4>로 표시됩니다. 수정이 필요한 텍스트를 고치고 저장하세요. 기계 번역을 변경 없이 그대로 승인하는 작업은 Weblate에만 저장되고 카탈로그에는 아직 반영되지 않으며(해당 행에 <x5/> 줄이 유지됨), 이 기능은 향후 지원될 예정입니다. <x6/> 표시와 단 하나의 <x7/>(단축키 문자)을 그대로 유지하세요. 누락되면 Weblate의 검사 기능이 경고를 표시합니다. 번역 작업 결과는 Weblate가 Pull Request로 전송하고 워크플로가 카탈로그에 반영하므로(<x8/>), 별도로 진행할 작업은 없습니다."
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "공유된 Drive 폴더나 Hugging Face 모델, GitHub 릴리스 링크를 붙여넣으면 한 목록에서 원하는 파일을 골라받을 수 있습니다."
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "작업 → 토렌트 설정..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "기능별로 정리한 버전 0.6의 모든 변경 사항입니다 (총 118개 항목)."
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>옵션: 저장 위치</g2></g1> — 카테고리, 전용 폴더, 단일 폴더 저장 및 웹 표시(Mark of the Web) 설정입니다."
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "각 언어는 저장소에 자체 카탈로그가 있습니다. 예: <x1/>(독일어의 경우 <x2/>, 포르투갈어(브라질)의 경우 <x3/>). 언어 코드는 <x4/>에 나와 있습니다. 각 카탈로그는 텍스트당 한 행씩 탭으로 구분된 세 개의 열로 이루어진 텍스트 파일입니다."
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "사용자 지정 yt-dlp 설정 적용"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "수정한 카탈로그로 <g1>GitHub</g1>에 풀 리퀘스트를 열거나(<x2/>를 먼저 실행하세요. Weblate의 복사본인 <x3/>이 업데이트됩니다.)"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "일부 구간 다운로드는 도중에 일시 중지할 수 없으며, 중지 시 처음부터 다시 시작됩니다."
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>마우스에 반응하지 않던 컨트롤</g1>: 주소 및 다른 이름으로 저장의 ▾(URL 추가, 파일 정보 다운로드), 드롭다운 목록, 확인란, 라디오 버튼, 범주 창의 ×, 예약 관리자의 날짜 버튼과 달력, 스크롤 막대, 목록의 열 제목이 이제 Windows의 기본 컨트롤처럼 포인터를 올리거나 누를 때 상태를 표시합니다. 목록이 열려 있는 동안 화살표는 눌린 상태로 유지됩니다."
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "<x1/> 줄이 없는 항목은 이후 검토가 완료된 것으로 간주됩니다. <x2/> 명령어가 이를 다시 기계 번역에 보내지 않으며, CI(<x3/>)는 해당 줄을 제거하거나 다시 <x4/> 상태로 표시하는 Pull Request를 실패로 처리합니다. Weblate에서 수정한 텍스트도 마찬가지로 <x5/> 줄이 삭제됩니다. Weblate에서 <g6>Needs editing</g6>으로 표시한 항목은(기계 번역 포함) 대신 <x7/> 줄이 추가되어, 사람이 작성하여 재검토를 기다리는 항목으로 처리됩니다."
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "옵션 → 원격 → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "MDM이 OpenGL로 그리는 동안 충돌한 스레드가 그래픽 드라이버 내부에 있는 충돌 보고서도 마찬가지입니다. 위에서 언급된 드라이버 이름이거나, 스레드에 MDM 관련 내용이 없는 <x1/> 단독인 경우입니다(두 개의 그래픽 칩이 있는 노트북의 NVIDIA 드라이버는 Direct3D 11을 통해 OpenGL 프레임을 표시합니다). Windows에서 MDM은 이를 기억하고 다음 시작부터 Direct3D 12로 그리며, 카드가 지원하지 않으면 WARP에서 그립니다. 그래픽 드라이버 업데이트가 여전히 근본적인 해결책입니다."
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>Weblate에서 브라우저로 MDM 번역하기</g1>: Hosted Weblate에서 각 문구의 표시 위치에 대한 설명과 <x2/> 및 <x3/> 바로 가기 키 확인 기능을 활용해 인터페이스 번역을 문자열 단위로 다듬을 수 있습니다. 기계 번역은 검토 대기 상태인 <g4>번역됨</g4>으로 표시되고, 사용자가 확인한 번역은 <g5>승인됨</g5>으로 표시되어 언어별 완성도를 한눈에 확인할 수 있습니다. 기계 번역을 수정하면 사용자 번역으로 전환되며, 사용자 번역은 기계 번역으로 덮어쓰이지 않습니다(수정 없이 승인한 번역은 현재 Weblate에만 유지됩니다). Weblate의 작업 내용은 앱의 번역 카탈로그에 자동으로 반영되며, 풀 리퀘스트를 통한 카탈로그 직접 편집도 계속 지원됩니다. <g6>기여 방법</g6>을 참고하세요."
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Snap이나 Flatpak으로 설치된 브라우저는 샌드박스 환경에서 실행되며, 이 환경 설정에 따라 MDM 도우미 프로그램 시작 가능 여부가 결정됩니다."
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "파일을 직접 편집할 수도 있습니다. 각 언어는 저장소에 자체 카탈로그가 있습니다. 예: <x1/>(독일어의 경우 <x2/>, 포르투갈어(브라질)의 경우 <x3/>). 언어 코드는 <x4/>에 나와 있습니다. 각 카탈로그는 텍스트당 한 행씩 탭으로 구분된 세 개의 열로 이루어진 텍스트 파일입니다."
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM은 큐가 시작될 때 네트워크가 다시 연결되도록 시작 시각 1분 전에 컴퓨터를 절전 모드에서 해제합니다."
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Firefox 부가 기능 페이지, Mister Download Manager의 권한 및 데이터 탭: 모든 웹사이트의 데이터 접근 기능 켜짐"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "브라우저에서 번역하기"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: 파일 탐색기에서 더블 클릭할 때와 마찬가지로, <g1>열기</g1>를 실행하면 Windows에 설정된 해당 파일 형식의 연결 프로그램이 실행됩니다. 예를 들어 파일 탐색기에서 7-Zip으로 <x3/> 파일을 열도록 설정된 경우 <x2/> 파일이 7-Zip으로 열립니다. 이전에는 파일을 <x4/>로 전달했으나 실패하여(\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") 파일 대신 폴더가 열렸습니다(<g5>#811</g5>; 수정을 기여해 주신 <g6>@arifrhm</g6> 님께 감사드립니다, <g7>#854</g7>)."
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "가장 쉬운 방법은 브라우저에서 <g1>Weblate</g1>를 이용하는 것입니다. 언어를 선택하고 각 텍스트가 표시되는 위치에 관한 메모를 참고하여 아직 승인되지 않은 텍스트를 검토하세요. 기계 번역은 검토 대기 상태인 <g2>Translated</g2>로 표시되며, 사람이 확인한 번역은 <g3>Approved</g3>로 표시됩니다. 수정한 텍스트는 자동으로 앱에 반영됩니다. 수정 없이 기계 번역을 승인하는 작업은 Weblate에만 저장되고 앱 파일에는 아직 반영되지 않습니다. 아래 규칙은 Weblate에서도 동일하게 적용되며, <x4/> 자리 표시자나 <x5/> 글자가 누락되면 Weblate에서 경고를 표시합니다."
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>통계</g1>: MDM이 얼마나 많이, 얼마나 빠르게, 어디서, 얼마나 안정적으로 다운로드했는지 보여줍니다."
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "대기열 시작 및 중지"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "직접 카탈로그 파일을 수정하고 싶다면 <g1>Pull Request를 통해 수정할 수도 있습니다</g1>:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "바로 대기열로"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "브라우저가 PDF 및 음악을 보내지 않고 엽니다"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "모든 언어의 번역 문구가 Weblate에 등록되어 있습니다. 어색한 번역을 수정하거나 자연스러운 번역을 승인하면 변경 사항이 MDM에 다시 반영됩니다."
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "재생목록이나 채널의 동영상이 목록 순서대로 한 줄에 하나씩 순번, 길이, 제목, 주소로 표시됩니다. 그 뒤에 나열된 총 개수와 yt-dlp의 마지막 경고가 있었을 경우 해당 경고가 표시됩니다(목록이 중간에 끊긴 경우 yt-dlp가 사이트의 다음 페이지 처리를 중단한 이유가 여기에 표시됩니다)."
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "<x1/> 줄이 없는 항목은 이후 검토가 완료된 것으로 간주됩니다. <x2/> 명령어가 이를 다시 기계 번역에 보내지 않으며, CI(<x3/>)는 해당 줄을 제거하거나 다시 <x4/> 상태로 표시하는 Pull Request를 실패로 처리합니다."
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "컴퓨터와 Android 스마트폰용 프로그램입니다. 컴퓨터에서 다운로드하려면 컴퓨터로 이 페이지를 여세요."
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "MDM이 브라우저보다 빠른 이유는 무엇인가요? — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "수정한 카탈로그로 <g1>GitHub</g1>에 풀 리퀘스트를 열거나"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>기본</g1>: 시스템 색상을 사용합니다. Windows의 강조 색상(설정 → 개인 설정 → 색)과 대비 테마가 켜져 있을 때의 대비 테마, Linux의 데스크톱 강조 색상 및 고대비 설정(GNOME 47 이상, KDE Plasma), macOS의 강조 색상을 사용합니다. 색상을 변경하면 테마에도 변경 사항이 반영됩니다."
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "가로채기를 강제하거나 방지하는 키 →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>번역을 수정하려면</g1> Pull Request로 해당 카탈로그를 편집하세요:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "아닙니다. 이 사이트나 GitHub Releases에서 다운로드했다면 바이러스가 아닙니다. 일부 백신 프로그램은 알려진 바이러스가 아니라, 알지 못하는 프로그램을 추정하여 판단합니다…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "진행 정도 또는 <g1>완료</g1>, <g2>오류</g2> 등입니다."
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>Weblate에서 브라우저로 MDM 번역하기</g1>: <g2>Hosted Weblate</g2>에서 각 문구의 표시 위치에 대한 설명과 <x3/> 및 <x4/> 바로 가기 키 확인 기능을 활용해 인터페이스 번역을 문자열 단위로 다듬을 수 있습니다. 기계 번역은 검토 대기 상태인 <g5>번역됨</g5>으로 표시되고, 사용자가 확인한 번역은 <g6>승인됨</g6>으로 표시되어 언어별 완성도를 한눈에 확인할 수 있습니다. 기계 번역을 수정하면 사용자 번역으로 전환되며, 사용자 번역은 기계 번역으로 덮어쓰이지 않습니다(수정 없이 승인한 번역은 현재 Weblate에만 유지됩니다). Weblate의 작업 내용은 앱의 번역 카탈로그에 자동으로 반영되며, 풀 리퀘스트를 통한 카탈로그 직접 편집도 계속 지원됩니다. <g7>기여 방법</g7>을 참고하세요."
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "지원"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "기능별로 정리한 버전 0.6의 모든 변경 사항입니다 (총 119개 항목)."
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "<g1>압축 해제된 확장 프로그램 로드</g1>를 클릭하고 <x2/> 폴더를 선택합니다."
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "설치 프로그램의 마지막 단계에서는 이 PC에서 MDM을 실행할 수 있는지 확인합니다. MDM에 필요한 Microsoft 구성 요소(Visual C++ Redistributable)가 없으면 이를 알리고 Microsoft에서 다운로드하여 설치할 수 있도록 안내한 뒤 다시 확인합니다. 설치하지 않고 계속 진행할 수도 있습니다. 그래픽 드라이버가 없거나 너무 오래되어 MDM 창을 표시할 수 없는 경우, 설치 프로그램이 해결 방법을 안내합니다. <g1>The setup or MDM won't start</g1>를 참고하세요."
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "<x1/> 명령어를 실행합니다: CI가 비교 검사하는 Weblate용 카탈로그 사본(<x2/>)을 생성합니다."
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

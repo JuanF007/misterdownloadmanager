@@ -12,7 +12,11 @@
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+pub mod handed;
 pub mod notices;
+// The full edition's own updater: not in the Google Play edition (build.rs, edition.rs).
+#[cfg(self_update)]
+pub mod selfupdate;
 
 /// What the window does, done without a window: while the activity is in the background
 /// (stopped, its window taken away), eframe runs no pass, and nothing would start a queue's next
@@ -28,9 +32,14 @@ mod background {
     /// Whether the activity is in front (started); false once it is stopped.
     static VISIBLE: AtomicBool = AtomicBool::new(true);
     static WAKE: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
+    /// How many times it has been started.
+    static STARTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
     /// `MainActivity.onStart` (true) and `onStop` (false).
     pub fn visible(on: bool) {
+        if on {
+            STARTS.fetch_add(1, Ordering::SeqCst);
+        }
         VISIBLE.store(on, Ordering::SeqCst);
         WAKE.1.notify_all();
     }
@@ -38,6 +47,12 @@ mod background {
     /// Whether the activity is in front.
     pub fn in_front() -> bool {
         VISIBLE.load(Ordering::SeqCst)
+    }
+
+    /// How many times the activity has been started: whether the person was away since.
+    #[cfg(self_update)]
+    pub fn starts() -> u64 {
+        STARTS.load(Ordering::SeqCst)
     }
 
     pub fn start(app: Weak<Mutex<crate::app::App>>) {
@@ -264,6 +279,24 @@ pub fn visible_changed(on: bool) {
                 lock(&app).flush_background();
             });
     }
+}
+
+/// Whether the activity is in front (always, where there is none).
+#[cfg(self_update)]
+fn in_front() -> bool {
+    #[cfg(target_os = "android")]
+    return background::in_front();
+    #[cfg(not(target_os = "android"))]
+    true
+}
+
+/// How many times the activity has been started.
+#[cfg(self_update)]
+fn starts() -> u64 {
+    #[cfg(target_os = "android")]
+    return background::starts();
+    #[cfg(not(target_os = "android"))]
+    0
 }
 
 /// What only the Android side can do, called from the core's threads.
@@ -658,6 +691,14 @@ pub fn show_tab(name: &str) {
     *SHOW_TAB
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_owned());
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The app's screen drawn once more: something waits for it.
+pub fn wake() {
     #[cfg(target_os = "android")]
     if let Some(ctx) = CONTEXT.get() {
         ctx.request_repaint();
@@ -1527,7 +1568,12 @@ fn hand(cmd: mdm_ipc::Command) {
     // browser's download, a `.torrent`, the test extras): an address this edition doesn't
     // download from (edition.rs) is said and goes no further. The app's own entries (a typed
     // or pasted address, the clipboard, a video page, a download's start) ask edition.rs too.
-    if let Some(why) = cmd.url.as_deref().and_then(crate::edition::refused) {
+    // The page it comes from counts too.
+    if let Some(why) = [cmd.url.as_deref(), cmd.page_url.as_deref()]
+        .into_iter()
+        .flatten()
+        .find_map(crate::edition::refused)
+    {
         tracing::info!("an address this edition doesn't download from, not added");
         crate::dialogs::tell("Mister Download Manager", why);
         #[cfg(target_os = "android")]

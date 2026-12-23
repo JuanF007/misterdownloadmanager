@@ -186,7 +186,25 @@
     "message": "Udvidelsen har ikke tilladelse til at læse dette websted (browserens webstedsadgang)."
   },
   "popup_alt": {
-    "message": "Hold Alt nede, mens du klikker på et link, for at lade browseren hente det."
+    "message": "Hold $key$ nede, mens du klikker på et link, for at lade browseren hente det.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Medier på denne side"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Kun undertekster"
+  },
+  "video_thumb_only": {
+    "message": "Kun miniaturebillede"
   },
   "video_failed": {
     "message": "Mister Download Manager er ikke installeret eller blev ikke startet"

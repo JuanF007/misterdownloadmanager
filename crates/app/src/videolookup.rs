@@ -557,8 +557,9 @@ impl Lookups {
         if s.context.private != private || s.store_id != store(&pick.store_id) {
             return None;
         }
-        // Subtitles only (#2731) names no place in the list (`SUBS_ONLY_CHOICE`, beyond it).
-        if !pick.subs_only && pick.choice >= CHOICES {
+        // Subtitles only (#2731) and Thumbnail only (#3524) name no place in the list
+        // (`SUBS_ONLY_CHOICE`, `THUMB_ONLY_CHOICE`, beyond it).
+        if !pick.subs_only && !pick.thumb_only && pick.choice >= CHOICES {
             return None;
         }
         let merge = s.merge.get().copied().unwrap_or(false);
@@ -566,6 +567,10 @@ impl Lookups {
             // The menu's Subtitles only (#2731): the window's choice, whatever `choice` says.
             Found::Video(v, choices) if pick.subs_only => {
                 (v.clone(), subs_only_choice(v, choices)?)
+            }
+            // Its Thumbnail only (#3524), the same way.
+            Found::Video(v, choices) if pick.thumb_only => {
+                (v.clone(), thumb_only_choice(v, choices)?)
             }
             Found::Video(v, choices) => (
                 v.clone(),
@@ -634,13 +639,12 @@ impl Menu {
         &self,
         cmd: &mdm_ipc::Command,
         rt: &tokio::runtime::Handle,
-        headless: bool,
         helpers: impl FnOnce() -> Result<Helpers, Missing>,
     ) -> Option<VideoLookupAnswer> {
         if cmd.video_lookup.is_none() && cmd.video_poll.is_none() {
             return None;
         }
-        if crate::app::menu_needs_window(cmd, headless) {
+        if crate::app::menu_needs_window(cmd) {
             return Some(VideoLookupAnswer::of(lookup::USE_WINDOW));
         }
         let now = Instant::now();
@@ -685,7 +689,7 @@ fn answer_here_with(
     if cmd.aria2.is_some() || cmd.remote {
         return None;
     }
-    menu.answer(cmd, rt, false, helpers)
+    menu.answer(cmd, rt, helpers)
         .map(|a| mdm_ipc::api::line(&a))
 }
 
@@ -763,15 +767,21 @@ pub(crate) fn merge_external_subs(v: &mut Video, subs: &[mdm_ipc::ExternalSub]) 
 }
 
 /// The Download video window's "Subtitles only" choice for video `v` (#2731,
-/// [`mdm_tools::resolve::with_subtitles_only`]), which the menu offers apart from `choices`
+/// [`mdm_tools::resolve::with_lines_alone`]), which the menu offers apart from `choices`
 /// when the video has subtitles it lists ([`menu_subtitles`]); None for one without.
 fn subs_only_choice(v: &Video, choices: &[Choice]) -> Option<Choice> {
     if mdm_tools::resolve::sub_choices(v, crate::i18n::code()).is_empty() {
         return None;
     }
-    mdm_tools::resolve::with_subtitles_only(choices.to_vec(), v)
+    mdm_tools::resolve::with_lines_alone(choices.to_vec(), v)
         .pop()
         .filter(|c| mdm_tools::resolve::subtitles_only(&c.selector))
+}
+
+/// The Download video window's "Thumbnail only" choice for video `v` (#3524), which the menu
+/// offers apart from `choices` when the page names a picture of it; None for one without.
+fn thumb_only_choice(v: &Video, choices: &[Choice]) -> Option<Choice> {
+    (v.thumbnail && !choices.is_empty()).then(mdm_tools::resolve::thumbnail_choice)
 }
 
 /// Map `v`'s manual + automatic subtitle tracks (plus any default selection) for the overlay menu.
@@ -929,6 +939,7 @@ fn answer(token: &str, s: &Search, sub_pref: &Subs) -> VideoLookupAnswer {
                 subtitles,
                 default_sub,
                 subs_only: subs_only_choice(v, choices).is_some(),
+                thumb_only: thumb_only_choice(v, choices).is_some(),
                 notice: notice(v),
                 ..VideoLookupAnswer::of(lookup::READY)
             }
@@ -2324,7 +2335,14 @@ mod tests {
         use crate::helperstatus::Found as HelperFound;
         // Kept for the look-up threads that outlive the test (yt-dlp's, below).
         let rt: &'static tokio::runtime::Runtime =
-            Box::leak(Box::new(tokio::runtime::Runtime::new().unwrap()));
+            // test-app-ok: look-up threads outlive the test; one thread each, two tests
+            Box::leak(Box::new(
+                tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1)
+                    .enable_all()
+                    .build()
+                    .unwrap(),
+            ));
         let ask = look("file:///C:/nothing-here.mp4", None, None);
         let cmd = sent(false, "");
 
@@ -2424,7 +2442,14 @@ mod tests {
     #[test]
     fn the_command_channel_answers_the_menu_with_no_window() {
         let rt: &'static tokio::runtime::Runtime =
-            Box::leak(Box::new(tokio::runtime::Runtime::new().unwrap()));
+            // test-app-ok: look-up threads outlive the test; one thread each, two tests
+            Box::leak(Box::new(
+                tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(1)
+                    .enable_all()
+                    .build()
+                    .unwrap(),
+            ));
         let menu = Menu::starting();
         let lookup_cmd = |address: &str| Command {
             video_lookup: Some(look(address, Some("A talk"), None)),
@@ -2586,6 +2611,7 @@ mod tests {
                             sub_lang: sub_lang.map(str::to_owned),
                             sub_auto,
                             subs_only: false,
+                            thumb_only: false,
                         },
                         false,
                         now,
@@ -2701,5 +2727,62 @@ mod tests {
         assert_ne!(add.selector, mdm_tools::resolve::SUBS_ONLY);
         assert!(add.subs.langs.is_empty(), "Options' subtitles: none");
         assert_eq!(add.dest.extension().unwrap(), "mp4");
+    }
+
+    /// #3524: the menu's Thumbnail only. Offered for a video whose page names a picture of it,
+    /// never for one without; picked whatever `choice` says, it adds the window's Thumbnail only
+    /// download, without the subtitles last chosen. An app that doesn't know the field refuses
+    /// the place it names.
+    #[test]
+    fn thumbnail_only_from_the_menu() {
+        let mut l = Lookups::default();
+        let now = Instant::now();
+        let mut ask = |thumbnail: &str, idx: usize, pick: serde_json::Value| {
+            let job = l
+                .begin(
+                    &look(SRC, None, None),
+                    &sent(false, &format!("t={idx}")),
+                    false,
+                    now,
+                )
+                .unwrap();
+            let mut page: serde_json::Value = serde_json::from_str(STREAM).unwrap();
+            page["thumbnail"] = thumbnail.into();
+            let v = mdm_tools::resolve::parse(page.to_string().as_bytes()).unwrap();
+            *lock(&job.found) = Found::of(Ok(Looked::Video(v)), false);
+            let polled = serde_json::to_value(l.poll(&job.token, now)).unwrap();
+            let mut pick = pick;
+            pick["token"] = job.token.into();
+            let pick: VideoPick = serde_json::from_value(pick).unwrap();
+            let german = Subs {
+                langs: vec!["de".into()],
+                automatic: false,
+                embed: false,
+            };
+            let add = l.pick(&pick, false, now).map(|p| {
+                let folder = PathBuf::from("Downloads");
+                video_add(p, &folder, None, true, &german, Default::default()).unwrap()
+            });
+            (polled, add)
+        };
+        let picked = serde_json::json!({"choice": mdm_ipc::THUMB_ONLY_CHOICE, "thumb_only": true});
+        let (polled, add) = ask("https://cdn.example/t.webp", 1, picked.clone());
+        assert_eq!(polled["thumb_only"], true);
+        assert!(
+            !polled["choices"].to_string().contains("Thumbnail"),
+            "not among the qualities"
+        );
+        let add = add.expect("picked");
+        assert_eq!(add.selector, mdm_tools::resolve::THUMB_ONLY);
+        assert_eq!(add.subs, Subs::default());
+        assert_eq!(add.dest, PathBuf::from("Downloads").join("master.jpg"));
+        let (polled, add) = ask("", 2, picked);
+        assert!(
+            polled.get("thumb_only").is_none(),
+            "no picture: not offered"
+        );
+        assert!(add.is_none(), "nor taken");
+        let unknown = serde_json::json!({"choice": mdm_ipc::THUMB_ONLY_CHOICE});
+        assert!(ask("https://cdn.example/t.webp", 3, unknown).1.is_none());
     }
 }

@@ -6,6 +6,9 @@ changes are in [CHANGELOG.md](CHANGELOG.md). Bug reports are welcome in
 [Issues](https://github.com/anefzaoui/misterdownloadmanager/issues), ideas in
 [Discussions](https://github.com/anefzaoui/misterdownloadmanager/discussions/categories/ideas).
 
+The newest lines are in [roadmap/](roadmap), one small file for each change; the next release
+moves them into this page.
+
 ✅ done · 🔄 being built · 📋 planned · 🔍 looking into it
 
 ## Version 0.5.0
@@ -3730,6 +3733,10 @@ Released on 2026-12-20: everything below is in version 0.6.1.
   passwords or sign-ins; nothing imported starts by itself or saves into a system or startup
   folder
   ([#2723](https://github.com/anefzaoui/misterdownloadmanager/issues/2723))
+- ✅ Linux: **Download File Info** and the other dialogs that can be resized float again on tiling
+  window managers (Hyprland, sway, i3), and can still be resized
+  ([#3615](https://github.com/anefzaoui/misterdownloadmanager/issues/3615),
+  [#3341](https://github.com/anefzaoui/misterdownloadmanager/issues/3341))
 - ✅ Take an unfinished download to another computer: right-click a stopped download → **Export
   unfinished download...** saves its data so far, its address, referrer and file name in one
   `.mdmpart` file, and **Tasks → Import → Unfinished download...** on the other computer goes on
@@ -3753,6 +3760,11 @@ Released on 2026-12-20: everything below is in version 0.6.1.
   bot check refuses is made once more as yt-dlp suggests, impersonating a browser
   ([#3370](https://github.com/anefzaoui/misterdownloadmanager/issues/3370), in
   [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ Chinese and Japanese: a line no longer ends early, half empty, before a word that starts in
+  Latin letters and runs into the text ("XZ；拆分压缩包…" in Options → Archives); the word starts
+  on that line, and a file type in it such as .part1.rar is kept whole
+  ([#3485](https://github.com/anefzaoui/misterdownloadmanager/discussions/3485), in
+  [#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
 - ✅ Website: every page in all 21 languages for 0.6.1, the download rows, the thanks to
   contributors and the Android page included; the pages no longer say the Android app is still
   to come, and a release now checks that every language has every text of the site (a reply
@@ -3763,27 +3775,88 @@ Released on 2026-12-20: everything below is in version 0.6.1.
 
 These ship in the next version.
 
-- ✅ The browser extension can download Facebook Stories from the player, the story on
-  screen even when the address bar names another, including shared reels on Facebook or
-  Instagram and stories played as separate picture and sound tracks
+- ✅ Files of deleted downloads no longer stay behind when MDM closes, or the computer shuts down,
+  in the middle of the delete: the next start finishes it, and keeps any file changed or replaced
+  meanwhile
+- ✅ The same for deleted torrents, and for a file being replaced by a new download of it; a file the
+  Recycle Bin refused no longer goes with a video of a similar name
+- ✅ Add URL's page files: the window stays open while the page is read, a page without files
+  adds nothing and says so there, a sign-in typed in Add URL goes with the page's files on the
+  same site, and a file linked with different `#fragment`s is listed once
+  ([#3091](https://github.com/anefzaoui/misterdownloadmanager/pull/3091))
+- ✅ Thousands of finished downloads deleted at once, with their files, no longer freeze or crash
+  MDM ([#3368](https://github.com/anefzaoui/misterdownloadmanager/issues/3368))
+- ✅ Helpers: a portable copy whose folder was moved (to another drive, for example) finds the
+  yt-dlp, ffmpeg, gallery-dl, Node.js and Mesa it brought along; before, it counted them as missing
+  and offered to download them again
+  ([#3273](https://github.com/anefzaoui/misterdownloadmanager/issues/3273), in
+  [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ Translations live in the repository only: Weblate is no longer used, its gettext copies and the
+  tools for them are gone, and a translation is fixed in `i18n/<code>.tsv` with a pull request
+  ([#3319](https://github.com/anefzaoui/misterdownloadmanager/issues/3319))
+- ✅ A very quick click beside a scroll bar's handle, on its arrows or on a number box's arrows is
+  never lost ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
 - ✅ Translations by native speakers: Arabic's word for the browser is المتصفح everywhere (it was
   المستعرض), the progress window's last tab in Turkish is **Bitiş seçenekleri**, and the Persian and
   Swedish suggestions waiting on Weblate are in the app
   ([#3319](https://github.com/anefzaoui/misterdownloadmanager/issues/3319),
   [#2594](https://github.com/anefzaoui/misterdownloadmanager/issues/2594))
 - ✅ Linux: the menu entry's search words name only MDM and "download manager"
+- ✅ Site rules: a rule's headers and User-Agent follow the rule more closely
+  ([#1778](https://github.com/anefzaoui/misterdownloadmanager/issues/1778))
+- ✅ Help → Check for updates: the release notes' full list starts under its title (**All 806
+  changes** in 0.6.0's), without the `<details>` and `<summary>` tags that fold it on GitHub's
+  page ([#3246](https://github.com/anefzaoui/misterdownloadmanager/issues/3246), in
+  [#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ macOS: downloads to a network share (SMB) save their progress and finish instead of stopping
+  after a few seconds with "Operation not supported"
+  ([#3252](https://github.com/anefzaoui/misterdownloadmanager/issues/3252))
+- ✅ Windows: **Open folder** brings the Explorer window already open on the folder to the front with
+  the file selected, instead of opening one more window each time
+  ([#3627](https://github.com/anefzaoui/misterdownloadmanager/issues/3627))
+- ✅ macOS: the Delete key (⌫) removes the selected downloads, with Shift their files too (both ask
+  first), and the menus show that key
+  ([#3562](https://github.com/anefzaoui/misterdownloadmanager/issues/3562))
+- ✅ CI: the job that runs a pull request's new tests 10 times also builds the example programs
+  those tests start, as a plain `cargo test` does (it failed a good test for the missing program)
+- ✅ The Download video button in Firefox: its ✕ is inside its frame again
+  ([#3249](https://github.com/anefzaoui/misterdownloadmanager/issues/3249))
+- ✅ Tests: the Android emulator checks no longer take a crash of Android's own screen-reading tool for
+  a phone that hangs
+- ✅ macOS: every shortcut MDM shows uses the Mac's own signs (⌘, ⇧, ⌥, ↩) in every language; in
+  German and others they read as on a PC's keyboard
 - ✅ Release: each release tag signs the Android app on GitHub's runners and puts its APKs and
   their checksums on the GitHub release by itself (the website's APK button follows), the Google
   Play bundle kept for its upload; the maintainer's computer signs only as a fallback
 - ✅ Android: one APK to download, the universal one for any phone or tablet (no more APK per
   processor; Google Play still gets its bundle with every processor), and the website rebuilds
   itself as soon as a release's APK is attached, so its Android button links it at once
+- ✅ Windows: a crash inside a graphics card's Direct3D 12 driver moves MDM to OpenGL from the next
+  start; a crash in another program's overlay or recorder doesn't. When OpenGL failed too and only
+  software drawing is left, the card is tried once more after 6 hours
+  ([#2729](https://github.com/anefzaoui/misterdownloadmanager/issues/2729))
+- ✅ Windows: a window frozen waiting for the graphics card moves MDM to OpenGL from the next start
+  too, once the crash report window has the release's symbols
+  ([#3345](https://github.com/anefzaoui/misterdownloadmanager/issues/3345))
 - ✅ Website: the new help guides, the **Is it safe?** page, installing on a Mac and the three comparisons translated into all 21 other languages
+- ✅ **A declared video that is gone (404, 410)** (a stale player or a made-up address in the page's
+  metadata) leaves the page's own find standing, so the look-up offers the video yt-dlp found on the
+  page instead of failing
 - ✅ Browser add-on: **Media on this page** lists the sounds a page played from MDM's Options →
   File types → **Don't take files smaller than**, 0 included, instead of a fixed 64 KB (short
   sound effects were missing); while MDM can't be reached it keeps 64 KB, so a page's clicks and
   chimes stay out ([#3572](https://github.com/anefzaoui/misterdownloadmanager/issues/3572),
   part of [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ HLS pieces checked as they arrive: a piece answered with only a picture (or with nothing
+  at all) is asked again instead of being saved as it is, a picture in front of a piece is
+  taken off, and a piece that stays empty is left out as a piece gone for good is, the log
+  saying which, instead of being saved as it came
+  ([#3146](https://github.com/anefzaoui/misterdownloadmanager/issues/3146))
+- ✅ Browser add-on: **Download selected links** also takes addresses written as text when the
+  selection holds no link (web, FTP and magnet addresses, in a text box or a frame too), and the
+  help page opens when there is nothing to download instead of nothing happening
+  ([#3321](https://github.com/anefzaoui/misterdownloadmanager/issues/3321), part of
+  [#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730))
 - ✅ Idle: MDM hidden in the notification area with nothing to do stops waking the computer: its
   clock looks every 10 s instead of twice a second (a queue's start time still on time), the
   freeze watchdog rests between frames, and the crash monitor waits for the app instead of
@@ -3792,16 +3865,50 @@ These ship in the next version.
 - ✅ Videos: a download whose saved file holds no picture, though a video's quality was chosen
   (only its sound came), is no longer marked Complete: it says the file has no picture and keeps
   the file as it is ([#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ **Subtitles put into the video keep their names**: each embedded subtitle track carries its name
+  (MP4's handler name, MKV's title) and a three-letter language code, so a player's subtitle menu
+  lists "Turkish", "English"… instead of `mov_text` entries
+- ✅ Windows: the mouse wheel reaches an open drop-down list under the pointer also when Windows'
+  "Scroll inactive windows when I hover over them" is off, and on Windows 7, for the long lists that scroll
+  ([#3628](https://github.com/anefzaoui/misterdownloadmanager/pull/3628))
+- ✅ Clipboard: a copied link on a site or at an address that Options → File types leaves to the
+  browser is no longer offered for download; the clipboard's check looked at the file type only
+  ([#3245](https://github.com/anefzaoui/misterdownloadmanager/issues/3245), in
+  [#3043](https://github.com/anefzaoui/misterdownloadmanager/issues/3043))
 - ✅ Videos: when yt-dlp couldn't start the ffmpeg it was given (a library of it missing or
   blocked) and left the picture and the sound apart, the download says so and keeps both for
   Resume, instead of "yt-dlp said it saved the file, but it isn't there" at 99.9 % every time;
   an ffmpeg picked in Helpers under another name than `ffmpeg` is used
   ([#3540](https://github.com/anefzaoui/misterdownloadmanager/issues/3540))
+- ✅ Android: a link site's **Click'n'Load** button works in MDM's own browser: its links open in
+  Link grabber to tick, once you allow the site. Off by default (**Settings → Link grabber**); not
+  in the Google Play version ([#2743](https://github.com/anefzaoui/misterdownloadmanager/issues/2743))
+- ✅ Android: browsers that hand their downloads to another app can hand them to MDM: **Add link**
+  opens with the address and the file name, and the page, cookies and User-Agent when the browser
+  sends them; nothing starts before you say so. MDM is now in Kiwi's list, and what
+  Kiwi and Vivaldi send no longer opens MDM's own browser ([#2173](https://github.com/anefzaoui/misterdownloadmanager/issues/2173),
+  [#2743](https://github.com/anefzaoui/misterdownloadmanager/issues/2743))
+- ✅ Click'n'Load: the last link of a package some sites encrypt no longer ends in stray characters
+  ([#2743](https://github.com/anefzaoui/misterdownloadmanager/issues/2743))
+- ✅ Videos: when MDM's own ffmpeg can't start (a file of it missing, damaged or blocked), MDM
+  installs it again by itself, checked as the first time, and the download goes on; if the new
+  copy can't start either, the download says so and which folder to allow in the security program;
+  Windows' "DLL was not found" box no longer holds the download
+  ([#3540](https://github.com/anefzaoui/misterdownloadmanager/issues/3540),
+  part of [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
 - ✅ Windows: browser integration is set up on PCs where Windows' registry tools are turned off
   (an organization's or a school's policy, some tuned copies of Windows) or stopped by security
   software: setup, **Set it up** and the repair at each start no longer go through them
   ([#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730),
   [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ aria2 RPC: a `User-Agent` or `Referer` given as a header is the one sent when the
+  `user-agent` or `referer` option is given too, as aria2 does; MDM sent the option's, and a site
+  that wanted the header's answered 403 Forbidden
+  ([#3278](https://github.com/anefzaoui/misterdownloadmanager/issues/3278), in
+  [#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730))
+- ✅ Videos: when a piece server answers 429 or 503, the connections it turned away wait out its pause
+  and go on in parallel, half of them after each new pause and never fewer than two (no more last
+  pieces crawling at 99 %); a busy moment counts as one pause, not one per connection
 - ✅ A CDN whose servers each keep their own copy of a file, each under its own ETag and date, no
   longer stops a download with "the file changed on the server" part way through or on every
   Resume: the other copy's bytes are compared with the download's, as for copies without an ETag
@@ -3811,6 +3918,31 @@ These ship in the next version.
   browsing data) no longer load the home page under them, so they no longer freeze where the
   browser's page does (clearing the data itself still starts the browser's engine); Back returns
   to Settings ([#3532](https://github.com/anefzaoui/misterdownloadmanager/issues/3532))
+- ✅ Videos: a player's **trick-play (I-frames only) preview playlist** is no longer taken for the video, and
+  a master playlist stands for its own variants and sound playlists when the browser add-on picks the
+  stream the button over a video sends or asks what the tab played (two players on a page stay two)
+- ✅ Without a window (`--headless`), the browser's **Download video** button works: the quality
+  picked in its menu downloads, and a video sent without one downloads in the best quality; it
+  said "Sent" and nothing came (https://github.com/anefzaoui/misterdownloadmanager/discussions/3513)
+- ✅ Android: the built-in browser's screen shows at once when it first opens, with a spinner until
+  the page comes, instead of a black screen and the app freezing while Android's browser engine is
+  read from a slow or busy storage; in dark mode a slow site's page area is no longer plain black
+  ([#3532](https://github.com/anefzaoui/misterdownloadmanager/issues/3532),
+  [#3266](https://github.com/anefzaoui/misterdownloadmanager/issues/3266))
+- ✅ Browser add-on, Firefox: a download answering a form over about 1 MB stays with Firefox instead of
+  being asked for with an empty form ([#2730](https://github.com/anefzaoui/misterdownloadmanager/issues/2730))
+- ✅ Browser add-on: a window a page fills or uses itself stays open when MDM takes the file its
+  form is answered with; only a tab opened just for the download closes
+  ([#3601](https://github.com/anefzaoui/misterdownloadmanager/issues/3601))
+- ✅ Windows: MDM's notification area icon no longer freezes the window while Windows Explorer is
+  busy or doesn't answer, nor does asking it whether pop-ups should wait; the icon is offered
+  again until Windows takes it, and the line under the list says when there is none; a window
+  closed, or started with Windows, meanwhile goes to the notification area once the icon is there
+  ([#3183](https://github.com/anefzaoui/misterdownloadmanager/issues/3183),
+  [#3409](https://github.com/anefzaoui/misterdownloadmanager/issues/3409))
+- ✅ Browser add-on: signing in works again on forums that send their form into a hidden frame
+  ([#3638](https://github.com/anefzaoui/misterdownloadmanager/issues/3638))
+- ✅ Videos: a site rule's headers are handled more carefully when a video's server redirects
 
 ## Being worked on
 
@@ -3825,12 +3957,14 @@ These ship in a later version, when they're ready.
   public tracker list, Own trackers); every setting kept, with the same defaults. On a phone the
   page has the same groups as sections
   ([#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
+- ✅ Large form downloads stay with the browser when encoding the fields would exceed the handoff limit.
 - ✅ Videos: a YouTube link to a video opened from a playlist (`watch?v=…&list=…`,
   `youtu.be/…?list=…`, YouTube Music's), pasted into Add URL or shared with MDM on a phone, asks
   first, before anything is looked up: **This video** downloads it as before, **The whole
   playlist** lists the playlist as a link to the playlist does; a link to the playlist alone still
   opens it at once, and a video in one of YouTube's mixes stays the one video
   ([#2737](https://github.com/anefzaoui/misterdownloadmanager/issues/2737))
+- ✅ Alt-click leaves a download in the browser even when the page drops the part after `#` from the link. ([#1494](https://github.com/anefzaoui/misterdownloadmanager/issues/1494))
 - ✅ Download video: once Download is pressed, the download's window says "Starting the video's
   download…" beside a turning ring (the list says "Starting..."), instead of 0 % in its title,
   0 bytes and 0 speed with nothing said until the first byte. The start still takes the look-up
@@ -3846,12 +3980,14 @@ These ship in a later version, when they're ready.
   would send, with its checks, are done; the crash report window's **Send automatically** and
   "See what's sent", the Options switch and sending with retries are in review; putting the relay
   online comes next ([#2707](https://github.com/anefzaoui/misterdownloadmanager/issues/2707))
+- ✅ Torrent downloads stay in the browser when requested even if the link encodes the extension and the server supplies a different name.
 - 🔄 A file name typed too long for its folder (with the files saved beside it while it
   downloads), of any file type, is caught as it is typed, instead of the download failing at 0%
   with "the file name is too long": **Download video from a page**'s File name and **Download
   File Info**'s Save As go red and hold the download, the progress window's Rename too; and a
   download that failed so takes its Rename as it is resumed
   ([#1102](https://github.com/anefzaoui/misterdownloadmanager/issues/1102)): in review
+- ✅ Sending a page's links to another MDM respects encoded extensions and an empty file type list.
 - 🔄 A site whose bot check refused a download rests, not just that file: no other download of
   that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
   row; a queue no longer runs through a site's files as fast as they are refused
@@ -3868,6 +4004,7 @@ These ship in a later version, when they're ready.
   screen readers (Orca) reading MDM's windows; browsers installed as a Flatpak (Firefox from
   Flathub may reach MDM through the desktop, as the Snap does: to check); Vulkan as the
   default renderer (below)
+- ✅ Download all links and Download selected links also collect links inside inline SVG diagrams.
 - 🔄 The Safari extension (in 0.5.2): still to check in Safari itself, signed with a Developer ID
 - 🔄 **An Android app** on MDM's own engine and interface, landing in three parts
   ([PR #1259](https://github.com/anefzaoui/misterdownloadmanager/pull/1259)): the shared crates
@@ -3966,11 +4103,16 @@ These ship in a later version, when they're ready.
   the AppImage), each with connecting the browser; which video sites work and why a video fails or
   lists a lower quality than the browser plays; downloading from Facebook and Instagram
   ([#3154](https://github.com/anefzaoui/misterdownloadmanager/issues/3154))
+- ✅ Video pieces: a site rule's headers and User-Agent reach a video's pieces and playlist on the
+  host the rule names, so a host that refuses the page's Referer takes the rule's (reported in
+  [#3285](https://github.com/anefzaoui/misterdownloadmanager/issues/3285), from
+  [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
 
 ### Bugs being looked into
 
-- 🔍 Android: the built-in browser's page stays black, and Android may say MDM isn't responding,
-  on some Android 15 and 16 phones (one with a Mali graphics chip)
+- 🔍 Android: the built-in browser's page stays black on some Android 15 and 16 phones (one with a
+  Mali graphics chip); the black screen while the browser starts and while a page is on its way is
+  fixed, and whether that was all of it is to be checked on those phones
   ([#3266](https://github.com/anefzaoui/misterdownloadmanager/issues/3266),
   [#3532](https://github.com/anefzaoui/misterdownloadmanager/issues/3532))
 - 🔍 Options: page icons that came out crumpled at 125 % and 150 % in 0.5.2, and tab names cut
@@ -4016,8 +4158,3 @@ These ship in a later version, when they're ready.
   ([#206](https://github.com/anefzaoui/misterdownloadmanager/issues/206))
 - 📋 Benchmarks against other download managers
   ([#71](https://github.com/anefzaoui/misterdownloadmanager/issues/71))
-
-### Translations
-
-- 📋 Approving a machine translation on Weblate without changing it reaches the app's catalogs
-  too, so the row counts as a person's

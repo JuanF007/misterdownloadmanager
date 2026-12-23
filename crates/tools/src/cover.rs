@@ -10,6 +10,9 @@
 //! - A WebM (the site's Opus as it comes) can't hold one: it is saved as it is.
 //!
 //! Whatever fails, the file stays as it was saved, and the caller says why in the download's log.
+//!
+//! The picture is saved as a file of its own too (Thumbnail only, #3524): the largest the site has
+//! ([`largest_first`]), a JPEG unless part of it is see-through ([`as_file`]).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -29,6 +32,11 @@ const MAX_PICTURE: usize = 8 << 20;
 
 /// How many of the page's pictures are tried, best first, before giving up.
 const TRIES: usize = 3;
+
+/// The same for a picture saved as a file ([`fetch_largest`]): a site's largest may be a big PNG,
+/// and yt-dlp names pictures YouTube may not have (two of each size, WebP and JPEG).
+const MAX_FILE: usize = 32 << 20;
+const FILE_TRIES: usize = 12;
 
 /// How long one picture may take to come.
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
@@ -67,6 +75,28 @@ pub fn candidates(info: &serde_json::Value) -> Vec<String> {
         if web(&u) && !out.contains(&u) {
             out.push(u);
         }
+    }
+    out
+}
+
+/// [`candidates`], the largest first when the page says every one's size (a page's own `thumbnail`
+/// may be a small one of a longer list); else in the site's own order, best first (YouTube says
+/// no size for its largest).
+pub fn largest_first(info: &serde_json::Value) -> Vec<String> {
+    let mut out = candidates(info);
+    let sizes: std::collections::HashMap<&str, f64> = info
+        .get("thumbnails")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|t| {
+            let side = |k: &str| t.get(k).and_then(serde_json::Value::as_f64);
+            let area = side("width")? * side("height")?;
+            (area > 0.0).then_some((t.get("url")?.as_str()?, area))
+        })
+        .collect();
+    if out.iter().all(|u| sizes.contains_key(u.as_str())) {
+        out.sort_by(|a, b| sizes[b.as_str()].total_cmp(&sizes[a.as_str()]));
     }
     out
 }
@@ -175,9 +205,24 @@ fn ffmetadata(key: &str, value: &str) -> String {
 /// The first of `urls` that brings a picture, through `opts` (the download's proxy, DNS and
 /// network adapter): its bytes. Why none did, else.
 pub async fn fetch(urls: &[String], opts: &mdm_engine::Options) -> Result<Vec<u8>, String> {
+    fetch_first(urls, opts, TRIES, MAX_PICTURE).await
+}
+
+/// [`fetch`] for a picture saved as a file (#3524), `urls` from [`largest_first`].
+pub async fn fetch_largest(urls: &[String], opts: &mdm_engine::Options) -> Result<Vec<u8>, String> {
+    fetch_first(urls, opts, FILE_TRIES, MAX_FILE).await
+}
+
+/// The first of `urls` (`tries` of them) that brings a picture of `most` bytes or fewer.
+async fn fetch_first(
+    urls: &[String],
+    opts: &mdm_engine::Options,
+    tries: usize,
+    most: usize,
+) -> Result<Vec<u8>, String> {
     let mut why = String::from("the site names no picture of the video");
-    for u in urls.iter().take(TRIES) {
-        match tokio::time::timeout(FETCH_TIMEOUT, fetch_one(u, opts)).await {
+    for u in urls.iter().take(tries) {
+        match tokio::time::timeout(FETCH_TIMEOUT, fetch_one(u, opts, most)).await {
             Ok(Ok(bytes)) => return Ok(bytes),
             Ok(Err(e)) => why = e,
             Err(_) => why = format!("{} took too long", host_of(u)),
@@ -193,7 +238,7 @@ fn host_of(u: &str) -> String {
         .unwrap_or_default()
 }
 
-async fn fetch_one(u: &str, opts: &mdm_engine::Options) -> Result<Vec<u8>, String> {
+async fn fetch_one(u: &str, opts: &mdm_engine::Options, most: usize) -> Result<Vec<u8>, String> {
     let url = url::Url::parse(u).map_err(|e| e.to_string())?;
     let client = mdm_engine::http_client(opts, &url).map_err(|e| e.to_string())?;
     let mut resp = client
@@ -206,7 +251,7 @@ async fn fetch_one(u: &str, opts: &mdm_engine::Options) -> Result<Vec<u8>, Strin
     }
     let mut body = Vec::new();
     while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
-        if body.len() + chunk.len() > MAX_PICTURE {
+        if body.len() + chunk.len() > most {
             return Err(format!("the picture at {} is too large", host_of(u)));
         }
         body.extend_from_slice(&chunk);
@@ -339,6 +384,71 @@ pub(crate) fn replace(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
+/// A site's picture as the file Thumbnail only saves (#3524): its bytes and its file type.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PictureFile {
+    pub bytes: Vec<u8>,
+    pub ext: &'static str,
+    /// Why it isn't a JPEG, for the download's log.
+    pub kept: Option<String>,
+}
+
+/// `picture` as the file to save: a JPEG as it came; a WebP, PNG or GIF made a JPEG by `ffmpeg`,
+/// as a cover's WebP is. One that is see-through somewhere keeps its own type (a JPEG would fill
+/// it in), and so does one there is no ffmpeg for, or that ffmpeg can't read.
+pub fn as_file(picture: Vec<u8>, ffmpeg: Option<&Path>) -> PictureFile {
+    let ext = own_type(&picture);
+    if ext == "jpg" {
+        return PictureFile {
+            bytes: picture,
+            ext,
+            kept: None,
+        };
+    }
+    let made = if see_through(&picture) {
+        Err("part of it is see-through, which a JPEG can't hold".to_owned())
+    } else if let Some(ffmpeg) = ffmpeg {
+        as_jpeg(&picture, ffmpeg)
+    } else {
+        Err("making it a JPEG needs ffmpeg".to_owned())
+    };
+    match made {
+        Ok(bytes) => PictureFile {
+            bytes,
+            ext: "jpg",
+            kept: None,
+        },
+        Err(why) => PictureFile {
+            bytes: picture,
+            ext,
+            kept: Some(why),
+        },
+    }
+}
+
+/// The file type of a picture [`picture_type`] knows.
+fn own_type(picture: &[u8]) -> &'static str {
+    match picture_type(picture) {
+        Some(Picture::Png) => "png",
+        Some(Picture::Other) if picture.starts_with(b"RIFF") => "webp",
+        Some(Picture::Other) if picture.starts_with(b"GIF8") => "gif",
+        Some(Picture::Other) => "bmp",
+        Some(Picture::Jpeg) | None => "jpg",
+    }
+}
+
+/// Whether a WebP or a PNG is see-through anywhere: a pixel that is, not only room for one (many
+/// PNGs have the room and never use it). One that can't be read isn't said to be.
+fn see_through(picture: &[u8]) -> bool {
+    let format = match own_type(picture) {
+        "png" => image::ImageFormat::Png,
+        "webp" => image::ImageFormat::WebP,
+        _ => return false,
+    };
+    image::load_from_memory_with_format(picture, format)
+        .is_ok_and(|i| i.color().has_alpha() && i.into_rgba8().pixels().any(|p| p.0[3] < u8::MAX))
+}
+
 /// `picture` (WebP, GIF…) made a JPEG by `ffmpeg`.
 fn as_jpeg(picture: &[u8], ffmpeg: &Path) -> Result<Vec<u8>, String> {
     let from = Scratch::new("img");
@@ -391,6 +501,69 @@ mod tests {
             ]
         );
         assert!(candidates(&serde_json::json!({})).is_empty());
+    }
+
+    /// #3524: the largest first when every size is known, whatever the page's own `thumbnail`
+    /// is; the site's order when one isn't (YouTube's largest).
+    #[test]
+    fn the_largest_picture_first() {
+        let list = |first: &str, sized: &[(&str, u32, u32)]| {
+            let thumbs: Vec<_> = sized
+                .iter()
+                .map(|(u, w, h)| match w {
+                    0 => serde_json::json!({"url": u}),
+                    _ => serde_json::json!({"url": u, "width": w, "height": h, "preference": -1}),
+                })
+                .collect();
+            largest_first(&serde_json::json!({"thumbnail": first, "thumbnails": thumbs}))
+        };
+        let (s, m, l) = (
+            "https://i.x/s.jpg",
+            "https://i.x/m.jpg",
+            "https://i.x/l.jpg",
+        );
+        assert_eq!(
+            list(s, &[(s, 320, 180), (l, 1920, 1080), (m, 1280, 720)]),
+            [l, m, s]
+        );
+        assert_eq!(
+            list(l, &[(s, 320, 180), (l, 0, 0)]),
+            [l, s],
+            "no size: as the site says"
+        );
+        assert!(largest_first(&serde_json::json!({})).is_empty());
+    }
+
+    /// #3524: a picture with nothing see-through asks for ffmpeg to be a JPEG; one that is
+    /// see-through somewhere stays as it is; a JPEG stays a JPEG.
+    #[test]
+    fn a_picture_as_the_file_saved() {
+        let made = |alpha: u8, format: image::ImageFormat| {
+            let mut img = image::RgbaImage::from_pixel(8, 8, image::Rgba([10, 20, 30, 255]));
+            img.put_pixel(3, 3, image::Rgba([10, 20, 30, alpha]));
+            let mut out = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut out, format).unwrap();
+            out.into_inner()
+        };
+        for (format, ext) in [
+            (image::ImageFormat::Png, "png"),
+            (image::ImageFormat::WebP, "webp"),
+        ] {
+            let (whole, holed) = (made(255, format), made(254, format));
+            assert!(!see_through(&whole), "{ext}: the room for it only");
+            assert!(see_through(&holed), "{ext}");
+            // No ffmpeg: as it came, said why.
+            let f = as_file(whole.clone(), None);
+            assert_eq!((f.ext, &f.bytes), (ext, &whole));
+            assert!(f.kept.unwrap().contains("ffmpeg"));
+            // See-through: never handed to ffmpeg (there is none at this path).
+            let f = as_file(holed.clone(), Some(Path::new("no-such-ffmpeg")));
+            assert_eq!((f.ext, &f.bytes), (ext, &holed));
+            assert!(f.kept.unwrap().contains("see-through"));
+        }
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xD9];
+        let f = as_file(jpeg.clone(), None);
+        assert_eq!((f.ext, f.bytes, f.kept), ("jpg", jpeg, None));
     }
 
     #[test]

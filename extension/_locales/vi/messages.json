@@ -186,7 +186,25 @@
     "message": "Tiện ích không được phép đọc trang web này (quyền truy cập trang web của trình duyệt)."
   },
   "popup_alt": {
-    "message": "Giữ phím Alt trong khi nhấp vào liên kết để trình duyệt tải xuống."
+    "message": "Giữ phím $key$ trong khi nhấp vào liên kết để trình duyệt tải xuống.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Nội dung đa phương tiện trên trang này"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Chỉ phụ đề"
+  },
+  "video_thumb_only": {
+    "message": "Chỉ hình thu nhỏ"
   },
   "video_failed": {
     "message": "Mister Download Manager chưa được cài đặt hoặc chưa khởi động"

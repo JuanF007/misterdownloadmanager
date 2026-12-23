@@ -103,7 +103,7 @@ These pages explain each part of the program. The tutorials walk through the thi
   - [Close MDM with X](guide-close-or-keep-running.md) — quit, keep running in the tray, or minimize to the taskbar.
   - [MDM doesn't catch downloads](guide-mdm-not-catching-downloads.md) — what to check, in order.
   - [The extension on every site and in private windows](guide-browser-extension-permissions.md) — Firefox's permissions, Chrome's site access, Snap and Flatpak browsers.
-  - ["This site lets only browsers through"](guide-site-lets-only-browsers-through.md) — Alt+click, or a site rule.
+  - ["This site lets only browsers through"](guide-site-lets-only-browsers-through.md) — click with the key chosen in Keys... (Alt by default), or a site rule.
   - [A whole playlist or channel](guide-video-playlist.md) — every video, one quality, numbered names.
   - [Retry failed downloads](guide-retry-failed-downloads.md) — start again by itself, and a download stuck at 99%.
   - [What a download's error means](guide-download-error-messages.md) — 403 Forbidden, 404, the link expired, a busy server, a missing drive.

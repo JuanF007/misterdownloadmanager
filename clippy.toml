@@ -1,0 +1,6 @@
+# A bare flush fails on macOS for a file on a network share (#3252): SMB refuses the full flush
+# `File::sync_*` asks for there. mdm_engine::disk's two fall back to the plain one.
+disallowed-methods = [
+    { path = "std::fs::File::sync_all", reason = "use mdm_engine::disk::flush (SMB shares on macOS, #3252)" },
+    { path = "std::fs::File::sync_data", reason = "use mdm_engine::disk::flush_data (SMB shares on macOS, #3252)" },
+]

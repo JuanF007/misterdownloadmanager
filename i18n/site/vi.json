@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "Khi MDM khởi động cùng máy tính, giờ đây nó sẽ đợi trong vùng thông báo thay vì mở cửa sổ của nó."
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Dịch trên trình duyệt qua Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Đăng nhập, chọn ngôn ngữ của bạn và duyệt qua các chuỗi chưa được phê duyệt: bản dịch máy hiển thị là <g3>Translated</g3> để chờ xem xét, còn bản dịch đã được người kiểm tra sẽ hiển thị là <g4>Approved</g4>. Chỉnh sửa nội dung nếu cần rồi lưu lại. Việc phê duyệt bản dịch máy mà không sửa đổi sẽ được lưu trên Weblate, nhưng hiện chưa được đồng bộ ngược về danh mục bản dịch (dòng tương ứng vẫn giữ thuộc tính <x5/>); tính năng này sẽ được cập nhật sau. Giữ nguyên <x6/> và một ký tự <x7/> (chữ cái phím tắt); Weblate sẽ cảnh báo nếu thiếu. Weblate tự động gửi đóng góp của bạn về đây dưới dạng pull request, và một quy trình tự động sẽ đưa nội dung vào danh mục bản dịch (<x8/>), nên bạn không cần làm gì thêm."
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "Dán thư mục Drive được chia sẻ, mô hình Hugging Face hoặc bản phát hành GitHub rồi chọn tệp bạn muốn từ một danh sách."
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "Tác vụ → Cài đặt torrent..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "Tất cả tính năng mới trong phiên bản 0.6, được phân loại theo lợi ích mang lại: tổng cộng 118 mục."
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>Tùy chọn: Lưu vào</g2></g1> — danh mục, thư mục tương ứng, một thư mục cho tất cả, và nhãn Mark of the Web."
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "Mỗi ngôn ngữ có danh mục riêng trong kho lưu trữ: <x1/>, ví dụ <x2/> cho tiếng Đức hoặc <x3/> cho tiếng Bồ Đào Nha (Brazil). Các mã được liệt kê trong <x4/>. Mỗi danh mục là một tệp văn bản với mỗi hàng là một mục dịch, gồm ba cột phân tách bằng tab:"
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "Cài đặt yt-dlp của riêng bạn"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "Mở pull request trên <g1>GitHub</g1> với danh mục đã chỉnh sửa (chạy <x2/> trước: lệnh này sẽ cập nhật bản sao của Weblate, <x3/>), hoặc"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "Không thể tạm dừng khi đang tải một phần video: quá trình tải sẽ bắt đầu lại từ đầu đoạn đó."
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>Các điều khiển không phản hồi khi dùng chuột</g1>: nút ▾ của Địa chỉ và Lưu thành (Thêm URL, Thông tin tệp tải xuống), danh sách thả xuống, hộp kiểm, nút chọn, nút × trong ngăn Danh mục, nút ngày và lịch của Bộ lập lịch, thanh cuộn và tiêu đề cột trong danh sách giờ đây đều hiển thị trạng thái khi con trỏ ở trên hoặc khi được nhấn, giống như các điều khiển của Windows; mũi tên vẫn ở trạng thái được nhấn khi danh sách mở."
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "Dòng không còn thuộc tính <x1/> sẽ thuộc về bạn kể từ lúc đó: <x2/> sẽ không bao giờ gửi dòng này đến công cụ dịch máy nữa, và CI (<x3/>) sẽ báo lỗi mọi pull request xóa bỏ dòng đó hoặc đánh dấu là <x4/> trở lại. Đoạn văn bản bạn sửa trên Weblate cũng sẽ mất thuộc tính <x5/> tương tự. Dòng bạn đánh dấu là <g6>Needs editing</g6> trên Weblate (kể cả dòng dịch máy) sẽ nhận thuộc tính <x7/>: tức là bản dịch của người dùng, đang chờ xem xét lại."
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "Tùy chọn → Điều khiển từ xa → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "Báo cáo sự cố mà luồng bị sập nằm trong trình điều khiển đồ họa khi MDM vẽ bằng OpenGL cũng tương tự: các tên trình điều khiển ở trên, hoặc <x1/> một mình mà không có gì của MDM trên luồng đó (trình điều khiển của NVIDIA trên máy tính xách tay có hai chip đồ họa hiển thị khung hình của OpenGL thông qua Direct3D 11). Trên Windows, MDM ghi nhớ điều đó và vẽ bằng Direct3D 12 từ lần khởi động tiếp theo, trên WARP nếu card không thể; cập nhật trình điều khiển đồ họa vẫn là cách khắc phục thực sự."
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>Dịch MDM trên trình duyệt qua Weblate</g1>: các bản dịch giao diện có thể được chỉnh sửa trực tiếp trên Hosted Weblate theo từng chuỗi, kèm theo ghi chú về vị trí hiển thị của từng văn bản và các kiểm tra của Weblate cho <x2/> cũng như ký tự phím tắt <x3/>. Bản dịch máy hiển thị ở trạng thái <g4>Đã dịch</g4> để chờ duyệt, còn bản dịch do người kiểm tra sẽ có trạng thái <g5>Đã duyệt</g5>, giúp tiến độ từng ngôn ngữ phản ánh chính xác mức độ hoàn thiện trong ứng dụng; việc chỉnh sửa bản dịch máy tại đó sẽ biến nó thành bản dịch của người dùng, và bản dịch của người dùng sẽ không bao giờ bị dịch máy ghi đè (việc duyệt bản dịch mà không chỉnh sửa hiện vẫn chỉ lưu trên Weblate). Các đóng góp trên Weblate sẽ tự động được cập nhật vào danh mục ngôn ngữ của ứng dụng, và việc chỉnh sửa danh mục qua pull request vẫn hoạt động bình thường. Xem <g6>Đóng góp</g6>."
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Trình duyệt được cài đặt dưới dạng Snap hoặc Flatpak sẽ chạy trong sandbox, nơi quyết định liệu trình duyệt có thể khởi chạy trình hỗ trợ của MDM hay không:"
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "Bạn cũng có thể chỉnh sửa trực tiếp các tệp. Mỗi ngôn ngữ có danh mục riêng trong kho lưu trữ: <x1/>, ví dụ <x2/> cho tiếng Đức hoặc <x3/> cho tiếng Bồ Đào Nha (Brazil). Các mã được liệt kê trong <x4/>. Mỗi danh mục là một tệp văn bản với mỗi hàng là một mục dịch, gồm ba cột phân tách bằng tab:"
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM đánh thức máy tính một phút trước thời gian bắt đầu, để mạng hoạt động trở lại khi hàng đợi bắt đầu."
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Trang tiện ích bổ sung của Firefox, thẻ Quyền và dữ liệu của Mister Download Manager: Truy cập dữ liệu của bạn cho tất cả các trang web đang được bật"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "Dịch ngay trong trình duyệt"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: <g1>Mở</g1> sẽ khởi chạy ứng dụng mặc định của Windows cho loại tệp đó, tương tự như khi nhấp đúp trong Explorer: tệp <x2/> sẽ mở bằng 7-Zip nếu 7-Zip được đặt để mở tệp <x3/>. Trước đây ứng dụng chuyển tệp cho <x4/> nhưng gặp lỗi (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") và mở thư mục chứa tệp thay thế (<g5>#811</g5>; cảm ơn <g6>@arifrhm</g6> đã khắc phục lỗi này, <g7>#854</g7>)."
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "Cách dễ nhất là dịch trên trình duyệt qua <g1>Weblate</g1>: chọn ngôn ngữ của bạn và duyệt qua các văn bản chưa được phê duyệt, kèm theo ghi chú về vị trí xuất hiện của từng mục. Bản dịch máy sẽ hiển thị là <g2>Translated</g2> để chờ xét duyệt; bản dịch đã được người kiểm tra sẽ hiển thị là <g3>Approved</g3>. Văn bản bạn chỉnh sửa sẽ tự động được cập nhật lại vào ứng dụng. Việc phê duyệt bản dịch máy mà không thay đổi nội dung sẽ được lưu trên Weblate nhưng chưa chuyển vào các tệp của ứng dụng. Các quy tắc bên dưới cũng áp dụng tại đó, và Weblate sẽ cảnh báo khi thiếu vị trí <x4/> hoặc ký tự <x5/>."
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>Thống kê</g1>: xem MDM đã tải xuống bao nhiêu, tốc độ thế nào, từ nguồn nào và mức độ tin cậy ra sao."
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "Bắt đầu và dừng hàng đợi"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "<g1>Hoặc chỉnh sửa trực tiếp danh mục bản dịch qua pull request</g1> nếu muốn:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "Trực tiếp vào hàng đợi"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "Trình duyệt mở PDF và nhạc thay vì gửi chúng"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "Toàn bộ văn bản của các ngôn ngữ đều có trên Weblate: bạn có thể sửa lại bản dịch chưa tốt hoặc duyệt bản dịch chuẩn, rồi thay đổi sẽ được đưa vào MDM."
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "Các video của một danh sách phát hoặc kênh, mỗi dòng một video theo đúng thứ tự liệt kê: vị trí, thời lượng, tiêu đề và địa chỉ. Sau đó là tổng số video được liệt kê, cùng cảnh báo cuối cùng của yt-dlp nếu có (danh sách không đầy đủ sẽ nêu lý do tại đây: yt-dlp đã bỏ qua trang tiếp theo của trang web)."
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "Dòng không còn thuộc tính <x1/> sẽ thuộc về bạn kể từ lúc đó: <x2/> sẽ không bao giờ gửi dòng này đến công cụ dịch máy nữa, và CI (<x3/>) sẽ báo lỗi mọi pull request xóa bỏ dòng đó hoặc đánh dấu là <x4/> trở lại."
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "Ứng dụng dành cho máy tính và điện thoại Android: hãy mở trang này trên máy tính để tải xuống."
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "Tại sao MDM nhanh hơn trình duyệt? — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "Mở pull request trên <g1>GitHub</g1> với danh mục đã chỉnh sửa, hoặc"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>Gốc</g1>: màu sắc của hệ thống. Màu nhấn của Windows (Cài đặt → Cá nhân hóa → Màu sắc) và, khi bật, chủ đề tương phản của nó; màu nhấn của màn hình nền và cài đặt độ tương phản cao hơn trên Linux (GNOME 47 trở lên, KDE Plasma); màu nhấn trên macOS. Nó sẽ tuân theo khi bạn thay đổi chúng."
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "Các phím để buộc bắt hoặc ngăn bắt liên kết →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>Để sửa một bản dịch</g1>, hãy chỉnh sửa danh mục của bản dịch đó trong một pull request:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "Không, nếu nó đến từ trang web này hoặc GitHub Releases. Một số chương trình diệt virus đánh giá một chương trình mà chúng không biết bằng cách phỏng đoán, chứ không phải dựa trên virus đã biết…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "Tiến độ tải xuống hoặc <g1>Hoàn tất</g1>, <g2>Lỗi</g2>, v.v."
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>Dịch MDM trên trình duyệt qua Weblate</g1>: các bản dịch giao diện có thể được chỉnh sửa trực tiếp trên <g2>Hosted Weblate</g2> theo từng chuỗi, kèm theo ghi chú về vị trí hiển thị của từng văn bản và các kiểm tra của Weblate cho <x3/> cũng như ký tự phím tắt <x4/>. Bản dịch máy hiển thị ở trạng thái <g5>Đã dịch</g5> để chờ duyệt, còn bản dịch do người kiểm tra sẽ có trạng thái <g6>Đã duyệt</g6>, giúp tiến độ từng ngôn ngữ phản ánh chính xác mức độ hoàn thiện trong ứng dụng; việc chỉnh sửa bản dịch máy tại đó sẽ biến nó thành bản dịch của người dùng, và bản dịch của người dùng sẽ không bao giờ bị dịch máy ghi đè (việc duyệt bản dịch mà không chỉnh sửa hiện vẫn chỉ lưu trên Weblate). Các đóng góp trên Weblate sẽ tự động được cập nhật vào danh mục ngôn ngữ của ứng dụng, và việc chỉnh sửa danh mục qua pull request vẫn hoạt động bình thường. Xem <g7>Đóng góp</g7>."
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "Tốc độ tải xuống"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "Tất cả tính năng mới trong phiên bản 0.6, được phân loại theo lợi ích mang lại: tổng cộng 119 mục."
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "Nhấp vào <g1>Tải tiện ích đã giải nén</g1> và chọn thư mục <x2/>."
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "Ở bước cuối cùng, trình cài đặt sẽ kiểm tra xem MDM có thể chạy trên máy tính này không. Nếu thiếu thành phần của Microsoft mà MDM cần (Visual C++ Redistributable), trình cài đặt sẽ thông báo và đề xuất tải từ Microsoft rồi cài đặt, sau đó kiểm tra lại; bạn cũng có thể tiếp tục mà không cần cài đặt. Nếu MDM không thể hiển thị cửa sổ (thiếu trình điều khiển đồ họa hoặc trình điều khiển quá cũ), trình cài đặt sẽ hướng dẫn cách xử lý. Xem <g1>Trình cài đặt hoặc MDM không khởi động</g1>."
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "Chạy <x1/>: lệnh này tạo bản sao danh mục của Weblate (<x2/>) để CI đối chiếu kiểm tra."
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

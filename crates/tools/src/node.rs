@@ -360,7 +360,7 @@ fn copy_program(archive: &Path, inside: &str, build: &Build, part: &Path) -> Res
             return Err(missing());
         }
     }
-    out.sync_all()?;
+    mdm_engine::disk::flush(&out)?;
     Ok(())
 }
 

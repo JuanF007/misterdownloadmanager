@@ -138,7 +138,8 @@ export function assembledChangelog(root = ROOT) {
 }
 // The Play edition refuses YouTube and its video hosts (crates/remote/src/edition.rs).
 // Its bundled yt-dlp changes are omitted from the store notes as well.
-const PLAY_EXCLUDED = /\b(?:youtube|youtu\.be|googlevideo\.com|(?:built[- ]in|bundled)\s+yt-dlp)\b/i;
+// Click'n'Load isn't in it (crates/app/src/edition.rs).
+const PLAY_EXCLUDED = /\b(?:youtube|youtu\.be|googlevideo\.com|click'n'load|(?:built[- ]in|bundled)\s+yt-dlp)\b/i;
 
 /** The lines of CHANGELOG.md's section for `version`, and which heading it was. */
 export function changelogSection(text, version) {

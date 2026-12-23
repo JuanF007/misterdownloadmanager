@@ -50,8 +50,7 @@ runs:
           ndk=$(sed -n 's/^NDK_REVISION=//p' tools/ffmpeg/build.sh)
           # (yes ends with SIGPIPE when sdkmanager is done: not a failure under pipefail.)
           [ -d "$ANDROID_HOME/ndk/$ndk" ] || { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends nasm meson ninja-build pkg-config zip
+          bash tools/ci/apt-install.sh --no-install-recommends nasm meson ninja-build pkg-config zip
           for abi in "${missing[@]}"; do
             ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$ndk" WORK="$RUNNER_TEMP/ffmpeg-build-$abi" \
               bash tools/ffmpeg/build.sh "android-$abi" "$dir/$abi"

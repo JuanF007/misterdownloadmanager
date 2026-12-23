@@ -1337,6 +1337,10 @@
           },
           "type": "array"
         },
+        "thumb_only": {
+          "description": "`ready`: the page names a picture of the video, so the menu may offer \"Thumbnail only\"\n(#3524, [`crate::VideoPick::thumb_only`]). False from an app older than the field.",
+          "type": "boolean"
+        },
         "title": {
           "description": "`ready`: the video's title, the file's name: the page's when yt-dlp knows the video only\nby its address, as the Download video window names it ([`crate::Command::video_title`]).",
           "type": [
@@ -1409,6 +1413,10 @@
         },
         "subs_only": {
           "description": "The menu's \"Subtitles only\" (#2731): the video's subtitles alone, as the Download video\nwindow's choice saves them, instead of a quality; in `sub_lang` when one was picked, else\nthe language the window would pick. Sent only when the look-up's answer offered it\n([`api::VideoLookupAnswer::subs_only`]), with `choice` [`SUBS_ONLY_CHOICE`].",
+          "type": "boolean"
+        },
+        "thumb_only": {
+          "description": "The menu's \"Thumbnail only\" (#3524): the video's picture alone, saved as the Download video\nwindow's choice saves it, instead of a quality. Sent only when the look-up's answer offered\nit ([`api::VideoLookupAnswer::thumb_only`]), with `choice` [`THUMB_ONLY_CHOICE`].",
           "type": "boolean"
         },
         "token": {

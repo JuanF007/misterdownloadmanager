@@ -83,7 +83,9 @@ outside its folder.
 - **Download all links** and **Download selected links** send a page's links to
   [Link grabber](/features/link-grabber.html).
 - PDFs, music and videos the browser would open itself, and downloads from forms, go to MDM
-  too. Hold **Alt** while clicking to let the browser have one.
+  too. Hold the key chosen in **Options → General → Keys...** (**Alt** by default; also
+  **Shift** or **Del/Delete**, and **Ctrl** on Windows and Linux) while clicking to let the
+  browser have one.
 - Browsers built on Firefox or Chromium, such as Zen, LibreWolf, Floorp, Waterfox and Helium,
   reach MDM. Flatpak browsers on Linux can't start MDM's helper.
 - **Test browser integration...** in **Options → General** checks MDM's side.

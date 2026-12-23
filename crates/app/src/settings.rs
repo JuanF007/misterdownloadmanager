@@ -359,6 +359,11 @@ pub struct Settings {
     /// closing quits). On by default, for existing lists too, in every copy. Only where a tray
     /// shows MDM's icon.
     pub close_to_tray: bool,
+    /// General: "Show the icon in the notification area" (View → Tray icon too). Off: MDM makes
+    /// no icon, and takes the one it has away at once; closing the window still keeps MDM running
+    /// with [`Settings::close_to_tray`] on, and starting MDM again shows the window. On by
+    /// default, for existing lists too.
+    pub tray_icon: bool,
     /// General (macOS): "Hide the Dock icon when closing the main window": hidden to the menu
     /// bar, MDM leaves the Dock too, while the menu bar shows its icon. Off by default (#1125:
     /// the Dock icon is the way back when the menu bar's icon is hidden or off).
@@ -417,8 +422,12 @@ pub struct Settings {
     /// `mdm_ipc::capture::VIDEO_PANEL_SCALES` (80, 100 or 120). The host reads it too.
     pub video_panel_scale: u16,
     /// General: also take the listed types the browser would open itself (a PDF in its viewer,
-    /// an MP3 in its player); holding Alt while clicking leaves one to the browser.
+    /// an MP3 in its player); holding the bypass key while clicking leaves one to the browser.
     pub capture_opened: bool,
+    /// General → Keys: the key held while clicking a link to leave its download to the browser
+    /// instead of MDM: one of `mdm_ipc::capture::BYPASS_KEYS` ("Alt", "Ctrl", "Shift" or
+    /// "Delete"); Alt by default. The browser extension reads it (`bypassKey`).
+    pub capture_bypass_key: String,
     /// File types: files smaller than this (KB) stay with the browser; 0 takes any size.
     pub capture_min_kb: u64,
     /// Options → Regional: how dates and times are written.
@@ -451,14 +460,16 @@ pub struct Settings {
     /// taskbar, and doesn't take the focus. Only when `show_progress` is on; a list from before
     /// has neither it nor the choice: it opens normally.
     pub show_progress_minimized: bool,
-    /// The same dialog's "Stack download windows in a corner of the screen" (#3020): progress
-    /// and Download complete windows open in a stack in the bottom corner of the main window's
-    /// screen. Off, they open over the main window as before. On.
-    pub stack_download_windows: bool,
+    /// The same dialog's "Side by side in a corner of the screen" (#3020): progress and Download
+    /// complete windows open beside each other in the bottom corner of the main window's screen.
+    /// Off, they open over each other, a step apart. Off. (Up to 0.6.1 `stack_download_windows`
+    /// said it, on unless turned off: a new name, so that everyone starts with this default
+    /// once; the old one is among [`RETIRED`].)
+    pub download_windows_side_by_side: bool,
     /// Where the user last moved each kind of download window (#2728: "progress", "complete",
     /// "group-done"): its top left corner in screen pixels. The next window of that kind opens
-    /// there (inside the screen), stacked or not, after a restart too. A kind not listed opens in
-    /// the stack (or over the main window, the stack turned off).
+    /// there (inside the screen), side by side or not, after a restart too. A kind not listed opens
+    /// over the main window, or in the corner.
     pub download_window_places: Vec<(String, [i32; 2])>,
     /// The progress window's details (connections, segments; a torrent's tabs) as Show / Hide
     /// details last left them (#2759 in #2739): the next window opens so, after a restart too.
@@ -801,9 +812,12 @@ pub struct Settings {
     /// Link grabber's window as the user last sized it (#714): its client, width and height in
     /// the layout's points (the same at any interface size). None: its least size.
     pub grabber_size: Option<[u32; 2]>,
-    /// Link grabber's Queue row (#2678): the queue (by name) its downloads went to last time;
-    /// None, or a queue no longer there: the main download queue.
-    pub grabber_queue: Option<String>,
+    /// The queue (by name) chosen last, offered first by everything that asks for one (#3611:
+    /// Download later's panel and sheet, Link grabber's Queue row #2678); None, or a queue no
+    /// longer there: the main download queue. Saved under the name it had when only Link
+    /// grabber kept it.
+    #[serde(rename = "grabber_queue")]
+    pub last_queue: Option<String>,
     /// The Scheduler's window as the user last sized it: its client, width and height in the
     /// layout's points. None: IDM's.
     pub scheduler_size: Option<[u32; 2]>,
@@ -844,7 +858,12 @@ pub struct Settings {
 
 /// Setting names no MDM reads any more (each says so where it was replaced): read into nothing,
 /// so the next save drops them and an import never carries them.
-pub const RETIRED: &[&str] = &["delete_files_too", "keep_private_downloads", "ftp_pasv"];
+pub const RETIRED: &[&str] = &[
+    "delete_files_too",
+    "keep_private_downloads",
+    "ftp_pasv",
+    "stack_download_windows",
+];
 
 fn without_retired<'de, D: serde::Deserializer<'de>>(
     d: D,
@@ -946,6 +965,7 @@ impl Default for Settings {
             minimize_to_tray: true,
             tray_panel: true,
             close_to_tray: true,
+            tray_icon: true,
             hide_dock_on_close: false,
             keep_private_downloads: true,
             private_notice_shown: false,
@@ -963,6 +983,7 @@ impl Default for Settings {
             video_panel_full: false,
             video_panel_scale: 100,
             capture_opened: true,
+            capture_bypass_key: mdm_ipc::capture::BYPASS_KEYS[0].into(),
             capture_min_kb: 0,
             regional: crate::regional::Regional::default(),
             speed_bits: false,
@@ -976,7 +997,7 @@ impl Default for Settings {
             show_start_dialog: true,
             show_progress: true,
             show_progress_minimized: false,
-            stack_download_windows: true,
+            download_windows_side_by_side: false,
             download_window_places: Vec::new(),
             progress_details: true,
             only_add_to_queue: false,
@@ -1099,7 +1120,7 @@ impl Default for Settings {
             grabber_hide_pages: true,
             add_url_page_files: false,
             grabber_size: None,
-            grabber_queue: None,
+            last_queue: None,
             scheduler_size: None,
             column_widths: Vec::new(),
             file_info_width: None,
@@ -1967,6 +1988,63 @@ pub fn share_dns(dns: mdm_engine::DnsChoice) {
 static OWN_ROUTE: std::sync::RwLock<mdm_engine::Route> =
     std::sync::RwLock::new(mdm_engine::Route::Any);
 
+/// Options → General → Keys: the key names as the Options, the errors and the Link grabber show
+/// them, in the order of `mdm_ipc::capture::BYPASS_KEYS` (the Key to hold list offers
+/// [`offered_bypass_key_labels`], without Ctrl on a Mac).
+pub const BYPASS_KEY_LABELS: [&str; 4] = [
+    // i18n: Options → General → Keys: the Alt key (Option on a Mac), held while clicking a link to leave its download to the browser
+    crate::i18n::mark("Alt"),
+    // i18n: Options → General → Keys: the Ctrl key, held while clicking a link to leave its download to the browser
+    crate::i18n::mark("Ctrl"),
+    // i18n: Options → General → Keys: the Shift key, held while clicking a link to leave its download to the browser
+    crate::i18n::mark("Shift"),
+    // i18n: Options → General → Keys: the Delete key (Del on some keyboards), held while clicking a link to leave its download to the browser
+    crate::i18n::mark("Del/Delete"),
+];
+
+/// The key's name as the interface shows it ("Alt", "Ctrl", "Shift" or "Del/Delete"), translated
+/// as the keyboard shows key names; Alt for anything else (Ctrl on a Mac too).
+pub fn bypass_key_label(key: &str) -> &'static str {
+    let at = mdm_ipc::capture::BYPASS_KEYS
+        .iter()
+        .position(|k| *k == mdm_ipc::capture::clean_bypass_key(key))
+        .unwrap_or(0);
+    crate::i18n::t(BYPASS_KEY_LABELS[at])
+}
+
+/// The keys Options → General → Keys lists on this platform, as its list shows them, in the
+/// order of `mdm_ipc::capture::OFFERED_BYPASS_KEYS` (no Ctrl on a Mac, where Ctrl+click is the
+/// context menu).
+pub fn offered_bypass_key_labels() -> Vec<&'static str> {
+    mdm_ipc::capture::OFFERED_BYPASS_KEYS
+        .iter()
+        .map(|k| bypass_key_label(k))
+        .collect()
+}
+
+/// The bypass key the errors' and the Link grabber's advice name (Options → General → Keys),
+/// kept in step by the app ([`share_bypass_key`]); Alt in a process without them.
+static OWN_BYPASS_KEY: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// Keep [`bypass_key`] on the settings' bypass key (cheap when it didn't change).
+pub fn share_bypass_key(key: &str) {
+    let key = mdm_ipc::capture::clean_bypass_key(key);
+    let mut slot = OWN_BYPASS_KEY.write().unwrap_or_else(|e| e.into_inner());
+    if slot.as_deref() != Some(key) {
+        *slot = Some(key.to_owned());
+    }
+}
+
+/// The key held while clicking a link to leave its download to the browser, as the settings
+/// saved it (Alt before the app shared it).
+pub fn bypass_key() -> String {
+    OWN_BYPASS_KEY
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_else(|| mdm_ipc::capture::BYPASS_KEYS[0].to_owned())
+}
+
 /// Keep [`own_net`], yt-dlp and the media-server checks on the chosen network adapter as it is
 /// now (#35; the adapter watch in `netwatch`).
 pub fn share_route(route: mdm_engine::Route) {
@@ -2281,21 +2359,33 @@ mod tests {
         assert!(again.show_progress && again.show_progress_minimized);
     }
 
-    /// #3020: download windows stack in a corner unless turned off; a settings file from before
-    /// has no word on it (on), and off is saved as off.
+    /// Download windows open over each other unless side by side is chosen. A settings file from
+    /// before has another name for it, on or off: everyone starts with the new default once, the
+    /// old name is gone with the next save (0.6.1, opening that file, then has its own default),
+    /// and what is chosen from then on stays.
     #[test]
-    fn download_windows_stack_until_turned_off() {
+    fn download_windows_open_over_each_other_until_side_by_side_is_chosen() {
         use super::Settings;
-        assert!(Settings::default().stack_download_windows);
-        let old: Settings =
-            serde_json::from_value(serde_json::json!({ "show_progress": true })).unwrap();
-        assert!(old.stack_download_windows);
+        assert!(!Settings::default().download_windows_side_by_side);
+        for old in [
+            serde_json::json!({ "show_progress": true }),
+            serde_json::json!({ "stack_download_windows": true }),
+            serde_json::json!({ "stack_download_windows": false }),
+        ] {
+            let read: Settings = serde_json::from_value(old.clone()).unwrap();
+            assert!(!read.download_windows_side_by_side, "{old}");
+            let saved = serde_json::to_value(&read).unwrap();
+            assert!(saved.get("stack_download_windows").is_none(), "{old}");
+        }
         let s = Settings {
-            stack_download_windows: false,
+            download_windows_side_by_side: true,
             ..Settings::default()
         };
-        let again: Settings = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
-        assert!(!again.stack_download_windows);
+        let mut saved = serde_json::to_value(&s).unwrap();
+        // Saved in between by 0.6.1, which keeps the name it doesn't know and writes its own.
+        saved["stack_download_windows"] = true.into();
+        let again: Settings = serde_json::from_value(saved).unwrap();
+        assert!(again.download_windows_side_by_side);
     }
 
     /// #668: the User-Agent for links added by hand is the default browser's unless one is set.
@@ -2667,6 +2757,31 @@ mod tests {
         assert!(r.takes_torrents());
         assert_eq!(r.auto_types, d.auto_types);
         assert_eq!(r.capture_min_kb, d.capture_min_kb);
+        // Options → General → Keys: the key held while clicking a link to leave it to the browser.
+        assert_eq!(r.bypass_key(), "Alt");
+        let ctrl = Settings {
+            capture_bypass_key: "Ctrl".into(),
+            ..Settings::default()
+        };
+        assert_eq!(
+            read(&ctrl).bypass_key(),
+            if cfg!(target_os = "macos") {
+                "Alt"
+            } else {
+                "Ctrl"
+            },
+            "Ctrl is not offered on a Mac, where Ctrl+click is the context menu"
+        );
+        let del = Settings {
+            capture_bypass_key: "Del".into(),
+            ..Settings::default()
+        };
+        assert_eq!(read(&del).bypass_key(), "Delete", "the key's other label");
+        let cmd = Settings {
+            capture_bypass_key: "Cmd".into(),
+            ..Settings::default()
+        };
+        assert_eq!(read(&cmd).bypass_key(), "Alt", "the old choice is gone");
         for on in [false, true] {
             let s = Settings {
                 torrent_associations: Some(on),
@@ -3535,6 +3650,16 @@ pub(crate) mod sealed {
             let s: crate::settings::Settings =
                 serde_json::from_value(serde_json::json!({ "close_to_tray": false })).unwrap();
             assert!(!s.close_to_tray);
+        }
+
+        #[test]
+        fn the_tray_icon_shows_unless_turned_off() {
+            let s: crate::settings::Settings =
+                serde_json::from_value(serde_json::json!({})).unwrap();
+            assert!(s.tray_icon, "a list from before the option keeps its icon");
+            let off: crate::settings::Settings =
+                serde_json::from_value(serde_json::json!({ "tray_icon": false })).unwrap();
+            assert!(!off.tray_icon);
         }
 
         #[test]

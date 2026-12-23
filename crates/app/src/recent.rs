@@ -189,17 +189,44 @@ impl OnDisk {
     }
 }
 
-/// The answer of [`MissingFiles::scan_all`]: each download's id, its file, and whether it is gone.
-pub type MissingScan = std::sync::mpsc::Receiver<Vec<(u64, PathBuf, bool)>>;
+/// What a look at the place of a finished download's file found ([`look_at`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Found {
+    /// The file; or its folder is out of reach too (an unplugged drive, an offline share), which
+    /// says nothing about the file.
+    There,
+    /// No file: an archive MDM extracted and then removed, the folder its files went to still
+    /// there. Open opens that folder (#3391), so the download isn't missing; what needs the
+    /// archive itself has nothing to work on.
+    Extracted,
+    /// No file: moved or deleted since.
+    Gone,
+}
+
+/// The answer of [`MissingFiles::scan_all`]: each download's id, its file's place, and what was
+/// found there.
+pub type MissingScan = std::sync::mpsc::Receiver<Vec<(u64, PathBuf, Found)>>;
+
+/// Look for a finished download's file at `path` (`model::finished_file_gone`). Looks at the
+/// disk: never on the window's thread.
+fn look_at(path: &Path) -> Found {
+    if !crate::model::finished_file_gone(Status::Complete, path) {
+        Found::There
+    } else if crate::extractq::extracted_to(path).is_some_and(|folder| folder.is_dir()) {
+        Found::Extracted
+    } else {
+        Found::Gone
+    }
+}
 
 /// Paths kept at most in [`MissingFiles`] before unseen/old entries are trimmed.
 const MISSING_KEPT: usize = 4096;
 
 /// Lazy, non-blocking cache of whether finished downloads' files are missing on disk
-/// (`model::finished_file_gone(Status::Complete, &path)`). No fixed-interval polling: checks run
+/// ([`look_at`]). No fixed-interval polling: checks run
 /// off the window's thread only when requested for unseen visible rows, after window focus
-/// returns, on download completion/move/rename/remove/redownload, or on an explicit full scan
-/// (#2574).
+/// returns, when a menu opens on them (#3674), on download completion/move/rename/remove/
+/// redownload, or on an explicit full scan (#2574).
 #[derive(Clone, Default)]
 pub struct MissingFiles {
     entries: Arc<Mutex<HashMap<PathBuf, MissingEntry>>>,
@@ -207,23 +234,43 @@ pub struct MissingFiles {
 
 #[derive(Clone, Copy, Default)]
 struct MissingEntry {
-    gone: Option<bool>,
+    found: Option<Found>,
     in_flight: Option<u64>,
     generation: u64,
+}
+
+/// Which paths [`MissingFiles`] looks at.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Look {
+    /// Those never seen.
+    Unseen,
+    /// All but those being looked at, what was seen of them forgotten.
+    Anew,
+    /// All, what was seen of them kept until the answer comes.
+    Again,
 }
 
 impl MissingFiles {
     /// Cached missing state for `path` (`false` while unseen or if its parent folder is missing).
     pub fn is_missing(&self, path: &Path) -> bool {
+        self.found(path) == Some(Found::Gone)
+    }
+
+    /// Whether `path` has no file, as last seen: missing, or an archive extracted and then
+    /// removed (`false` while unseen or if its parent folder is missing).
+    pub fn no_file(&self, path: &Path) -> bool {
+        matches!(self.found(path), Some(Found::Gone | Found::Extracted))
+    }
+
+    fn found(&self, path: &Path) -> Option<Found> {
         let entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
-        entries.get(path).and_then(|e| e.gone).unwrap_or(false)
+        entries.get(path).and_then(|e| e.found)
     }
 
     /// Cached check result (`None` when never checked or invalidated).
     #[cfg(test)]
     pub fn cached(&self, path: &Path) -> Option<bool> {
-        let entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
-        entries.get(path).and_then(|e| e.gone)
+        self.found(path).map(|found| found == Found::Gone)
     }
 
     /// Queue background checks for any `paths` not yet cached or already in flight.
@@ -233,7 +280,7 @@ impl MissingFiles {
         rt: &tokio::runtime::Handle,
         ctx: &egui::Context,
     ) {
-        let batch = self.collect_batch(paths, false);
+        let batch = self.collect_batch(paths, Look::Unseen);
         self.spawn_check(batch, rt, ctx);
     }
 
@@ -245,11 +292,19 @@ impl MissingFiles {
         rt: &tokio::runtime::Handle,
         ctx: &egui::Context,
     ) {
-        let batch = self.collect_batch(paths, true);
+        let batch = self.collect_batch(paths, Look::Anew);
         self.spawn_check(batch, rt, ctx);
     }
 
-    fn collect_batch(&self, paths: &[&Path], force: bool) -> Vec<(PathBuf, u64)> {
+    /// Look at `paths` again off the UI thread: a menu opens on them (#3674). What was seen of
+    /// them stays until the answer comes, so the menu's entries change once at most. A look
+    /// under way may have read the disk before now: this one's answer counts, not that one's.
+    pub fn recheck(&self, paths: &[&Path], rt: &tokio::runtime::Handle, ctx: &egui::Context) {
+        let batch = self.collect_batch(paths, Look::Again);
+        self.spawn_check(batch, rt, ctx);
+    }
+
+    fn collect_batch(&self, paths: &[&Path], look: Look) -> Vec<(PathBuf, u64)> {
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         if entries.len() > MISSING_KEPT {
             let keep: std::collections::HashSet<&Path> = paths.iter().copied().collect();
@@ -264,12 +319,14 @@ impl MissingFiles {
             let entry = entries.entry(p.to_path_buf()).or_default();
             // A look still under way answers soon enough: a second one would only wait beside
             // it (an offline share can take long to answer, and focus can come and go meanwhile).
-            if force && entry.in_flight.is_none() {
+            if look == Look::Again || (look == Look::Anew && entry.in_flight.is_none()) {
                 entry.generation = entry.generation.wrapping_add(1);
-                entry.gone = None;
+                if look == Look::Anew {
+                    entry.found = None;
+                }
                 entry.in_flight = Some(entry.generation);
                 batch.push((p.to_path_buf(), entry.generation));
-            } else if entry.gone.is_none() && entry.in_flight.is_none() {
+            } else if entry.found.is_none() && entry.in_flight.is_none() {
                 entry.in_flight = Some(entry.generation);
                 batch.push((p.to_path_buf(), entry.generation));
             }
@@ -289,11 +346,11 @@ impl MissingFiles {
         let me = self.clone();
         let ctx = ctx.clone();
         rt.spawn_blocking(move || {
-            let results: Vec<(PathBuf, u64, bool)> = batch
+            let results: Vec<(PathBuf, u64, Found)> = batch
                 .into_iter()
                 .map(|(p, generation)| {
-                    let gone = crate::model::finished_file_gone(Status::Complete, &p);
-                    (p, generation, gone)
+                    let found = look_at(&p);
+                    (p, generation, found)
                 })
                 .collect();
             me.apply_results(results);
@@ -301,13 +358,13 @@ impl MissingFiles {
         });
     }
 
-    fn apply_results(&self, results: Vec<(PathBuf, u64, bool)>) {
+    fn apply_results(&self, results: Vec<(PathBuf, u64, Found)>) {
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
-        for (path, generation, gone) in results {
+        for (path, generation, found) in results {
             if let Some(entry) = entries.get_mut(&path)
                 && entry.generation == generation
             {
-                entry.gone = Some(gone);
+                entry.found = Some(found);
                 entry.in_flight = None;
             }
         }
@@ -318,18 +375,18 @@ impl MissingFiles {
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(entry) = entries.get_mut(path) {
             entry.generation = entry.generation.wrapping_add(1);
-            entry.gone = None;
+            entry.found = None;
             entry.in_flight = None;
         }
     }
 
     /// Record fresh results from an on-demand scan.
-    pub fn set_known(&self, results: &[(PathBuf, bool)]) {
+    pub fn set_known(&self, results: &[(PathBuf, Found)]) {
         let mut entries = self.entries.lock().unwrap_or_else(|e| e.into_inner());
-        for (path, gone) in results {
+        for (path, found) in results {
             let entry = entries.entry(path.clone()).or_default();
             entry.generation = entry.generation.wrapping_add(1);
-            entry.gone = Some(*gone);
+            entry.found = Some(*found);
             entry.in_flight = None;
         }
     }
@@ -350,11 +407,11 @@ impl MissingFiles {
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         rt.spawn_blocking(move || {
-            let results: Vec<(u64, PathBuf, bool)> = items
+            let results: Vec<(u64, PathBuf, Found)> = items
                 .into_iter()
                 .map(|(id, path)| {
-                    let gone = crate::model::finished_file_gone(Status::Complete, &path);
-                    (id, path, gone)
+                    let found = look_at(&path);
+                    (id, path, found)
                 })
                 .collect();
             let _ = tx.send(results);
@@ -492,5 +549,20 @@ mod tests {
 
         cache.forget(&gone);
         assert_eq!(cache.cached(&gone), None);
+    }
+
+    /// #3391: an archive MDM extracted and then removed isn't missing (the list's grey row and its
+    /// tip, Delete Missing) while the folder its files went to is there; without it, it is.
+    #[test]
+    fn an_extracted_and_removed_archive_is_not_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let archive = dir.path().join("not-missing-3391.zip");
+        let folder = dir.path().join("not-missing-3391");
+        std::fs::create_dir(&folder).unwrap();
+        assert_eq!(look_at(&archive), Found::Gone, "nothing extracted");
+        crate::extractq::remember_gone(std::slice::from_ref(&archive), &folder);
+        assert_eq!(look_at(&archive), Found::Extracted, "its folder is there");
+        std::fs::remove_dir(&folder).unwrap();
+        assert_eq!(look_at(&archive), Found::Gone, "its folder is gone too");
     }
 }

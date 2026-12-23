@@ -7,13 +7,16 @@ Run: python3 -m unittest discover -s tools/ci/tests -v
 from __future__ import annotations
 
 import contextlib
+import io
 import os
 import re
 import signal
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
@@ -232,6 +235,55 @@ class Repeat(unittest.TestCase):
         self.assertEqual(out.runs_made, len(calls))
         self.assertLess(len(calls), 4)
         self.assertEqual(out.failures, [])
+
+
+class Examples(unittest.TestCase):
+    """main() on a small workspace, cargo replaced: what is run, in which order."""
+
+    TEST = "#[test]\nfn adds() {\n}\n"
+    MANIFEST = '[package]\nname = "mdm-a"\n'
+    INTEGRATION = {"crates/a/Cargo.toml": MANIFEST, "crates/a/tests/e2e.rs": TEST}
+    EXAMPLE = {"crates/a/examples/crashy.rs": "fn main() {}\n"}
+
+    def commands(self, files: dict[str, str], examples_code: int = 0) -> tuple[int, list[str]]:
+        calls: list[str] = []
+
+        def runner(cmd: list[str], cwd: Path, timeout: float) -> tuple[int, str]:
+            calls.append(" ".join(cmd))
+            if "--examples" in cmd:
+                return examples_code, "error: no such module\n" if examples_code else ""
+            return 0, "adds: test\nx::adds: test\n" if "--list" in cmd else ""
+
+        with tempfile.TemporaryDirectory() as d:
+            for path, text in files.items():
+                at = Path(d, path)
+                at.parent.mkdir(parents=True, exist_ok=True)
+                at.write_text(text, encoding="utf-8")
+            with (mock.patch.object(C, "diff_of", lambda base, root: {p: {2} for p in files}),
+                  mock.patch.object(C, "run_cmd", runner),
+                  contextlib.redirect_stdout(io.StringIO())):
+                code = C.main(["--base", "x", "--runs", "2", "--root", d])
+        return code, calls
+
+    def test_built_once_before_an_integration_test_that_may_start_one(self):
+        code, calls = self.commands(self.INTEGRATION | self.EXAMPLE)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[0], "cargo build -p mdm-a --examples")
+        self.assertEqual(["--examples" in c for c in calls], [True, False, False, False])
+
+    def test_not_built_without_examples_or_for_unit_tests(self):
+        unit = {"crates/a/Cargo.toml": self.MANIFEST, "crates/a/src/lib.rs": "",
+                "crates/a/src/x.rs": self.TEST}
+        for files in (self.INTEGRATION, unit | self.EXAMPLE):
+            code, calls = self.commands(files)
+            self.assertEqual(code, 0)
+            self.assertEqual(["--examples" in c for c in calls], [False, False, False], files)
+
+    def test_an_example_that_does_not_build_is_named(self):
+        with self.assertRaises(RuntimeError) as e:
+            self.commands(self.INTEGRATION | self.EXAMPLE, examples_code=101)
+        self.assertIn("mdm-a's examples don't build", str(e.exception))
+        self.assertIn("no such module", str(e.exception))
 
 
 if __name__ == "__main__":

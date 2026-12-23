@@ -114,8 +114,9 @@ val verifierVersion: String = repoRoot.resolve("Cargo.lock").readLines().let { l
  * - `play`, for Google Play: libmdm.so built with the `play` feature (no YouTube, no updating
  *   itself or its helpers from outside Play), with yt-dlp in the APK, frozen at the version
  *   pinned below (`bundleYtDlp`) and updated only with the app.
- * Both carry the helper programs (Python, QuickJS, MDM's own ffmpeg). Part 3's self-updater goes in
- * `full` only, as one more field here.
+ * Both carry the helper programs (Python, QuickJS, MDM's own ffmpeg). `full` updates itself from
+ * GitHub: its code is in src/full (SelfUpdate.kt), and libmdm.so leaves its part and its texts out
+ * with the `play` feature.
  */
 data class Edition(val cargoFeatures: List<String>, val bundledYtDlp: Boolean)
 
@@ -238,8 +239,9 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.core:core-ktx:1.17.0")
     // The phone's browser (BrowserActivity): WebView's newer calls where the phone's WebView has
-    // them (private tabs' own profile, the cosmetic filter's document-start script, dark pages).
-    implementation("androidx.webkit:webkit:1.12.1")
+    // them (private tabs' own profile, the cosmetic filter's document-start script, dark pages),
+    // and WebView's start out of the main thread's way (BrowserStart: startUpWebView, 1.18).
+    implementation("androidx.webkit:webkit:1.18.0")
     implementation("org.rustls:rustls-platform-verifier:$verifierVersion")
     // The launch's state machine (StartupMachine) on the JVM, with no phone: StartupMachineTest.
     testImplementation("junit:junit:4.13.2")

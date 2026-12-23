@@ -54,7 +54,7 @@ themed! {
 /// downloading time) and "Average speed" (#2433: what came in over that time) are the last slots:
 /// a saved layout is indexed by slot, so a new column must not take a slot an older build already
 /// meant something else by.
-pub const COLS: usize = 16;
+pub const COLS: usize = 17;
 pub const TITLES: [&str; COLS] = [
     "File Name",
     // i18n: column title: one letter for Queue (the column is narrow)
@@ -84,6 +84,8 @@ pub const TITLES: [&str; COLS] = [
     "Download duration",
     // i18n: column title: the download's average speed over the time it was active (what came in, divided by its Download duration)
     "Average speed",
+    // i18n: column title: the short form of the word Number (never the negative No): it counts the rows shown, 1, 2, 3...; use your language's usual short form (German: Nr., Russian: №)
+    "No.",
 ];
 /// The "Status" column's data slot.
 pub const STATUS: usize = 3;
@@ -148,6 +150,10 @@ pub const DURATION: usize = 14;
 /// The "Average speed" column's data slot (#2433): what came in over the download's active time
 /// (Download duration). Last slot, hidden by default after Download duration.
 pub const AVG_SPEED: usize = 15;
+/// The "No." column's data slot: the row's place in the list as it is shown now, from 1. It
+/// belongs to the place, not to the download, so it can't be sorted or filtered by. Hidden by
+/// default, before every other column.
+pub const NUMBER: usize = 16;
 
 /// IDM's default column widths (and ours for Added, room for a 12-hour clock's
 /// `Oct 28 9:05:01 AM 2026`, Source, Peers, Share ratio and Upload speed). Status is wider than
@@ -160,25 +166,37 @@ pub const AVG_SPEED: usize = 15;
 /// to "Average spe…" on Linux).
 pub const DEFAULT_WIDTHS: [f32; COLS] = [
     150.0, 20.0, 75.0, 148.0, 75.0, 95.0, 65.0, 200.0, 145.0, 62.0, 64.0, 92.0, 100.0, 220.0,
-    150.0, 125.0,
+    150.0, 125.0, 52.0,
 ];
-/// Default display order: Source first, then IDM's (Download duration and Average speed after
+/// Default display order: No. and Source first, then IDM's (Download duration and Average speed after
 /// Time left), a
 /// torrent's three columns after its rate, and Added after Last Try Date.
 const DEFAULT_ORDER: [usize; COLS] = [
-    SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO,
+    NUMBER, SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
+    SAVE_TO,
 ];
-/// Default visibility by data slot: every column shown except Download duration (#2116) and
-/// Average speed (#2433).
+/// Default visibility by data slot: every column shown except Download duration (#2116),
+/// Average speed (#2433) and No.
 const DEFAULT_VISIBLE: [bool; COLS] = [
     true, true, true, true, true, true, true, true, true, true, true, true, true, true, false,
-    false,
+    false, false,
 ];
 
 use crate::columns::MIN_WIDTH;
 /// Pointer travel before a header press becomes a column drag, and a press on a row a drag of its
 /// files out of the list.
 const DRAG_START: f32 = 5.0;
+
+/// Can the list be sorted and filtered by this column? Not by No. (#3577): it counts whatever
+/// rows are shown, in whatever order.
+pub fn sortable(col: usize) -> bool {
+    col != NUMBER
+}
+
+/// No.'s text in the list's row `idx` (from 0).
+fn number_text(idx: usize) -> String {
+    crate::i18n::integer(idx as u64 + 1)
+}
 
 /// A column filter (beyond IDM, user 2026-10-29): a few fixed values to keep, or text the cell
 /// must contain (case-insensitive).
@@ -204,7 +222,7 @@ pub fn filter_values(col: usize) -> Option<&'static [&'static str]> {
 /// (nothing on screen would say why rows are missing).
 #[cfg(test)]
 pub fn matches(st: &ListState, row: &Row) -> bool {
-    matches_by(st, row.queued, row.status_group, |c| {
+    matches_by(st, row.queue.is_some(), row.status_group, |c| {
         std::borrow::Cow::Borrowed(&row.cells[c])
     })
 }
@@ -336,6 +354,20 @@ pub struct Layout {
     /// in a layout saved before #736, where a Status at IDM's 65 px means it was never resized.
     #[serde(default)]
     pub status_fits: Option<bool>,
+    /// No.'s place, width and visibility, kept beside the lists above, which leave it out:
+    /// MDM 0.6.1 drops a layout that names a column it doesn't know, and the user's columns
+    /// would go back to their first order there. `None` in a layout saved before it existed.
+    #[serde(default)]
+    pub number: Option<NumberColumn>,
+}
+
+/// No. in a saved [`Layout`].
+#[derive(Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct NumberColumn {
+    /// Its place among all the columns, hidden ones too.
+    pub at: usize,
+    pub width: f32,
+    pub visible: bool,
 }
 
 impl ListState {
@@ -361,12 +393,24 @@ impl ListState {
     }
 
     pub fn layout(&self) -> Layout {
+        // The last slot, so the lists without it are the slots before it.
+        const { assert!(NUMBER == COLS - 1) };
         Layout {
-            order: self.order.clone(),
-            widths: self.widths.to_vec(),
-            visible: self.visible.to_vec(),
+            order: self
+                .order
+                .iter()
+                .copied()
+                .filter(|c| *c != NUMBER)
+                .collect(),
+            widths: self.widths[..NUMBER].to_vec(),
+            visible: self.visible[..NUMBER].to_vec(),
             sort: self.sort,
             status_fits: Some(self.status_fits),
+            number: Some(NumberColumn {
+                at: self.order.iter().position(|c| *c == NUMBER).unwrap_or(0),
+                width: self.widths[NUMBER],
+                visible: self.visible[NUMBER],
+            }),
         }
     }
 
@@ -436,6 +480,15 @@ impl ListState {
                 .map_or(l.order.len(), |p| p + 1);
             l.order.insert(at, AVG_SPEED);
         }
+        // No. (#3577) where it was saved, beside the lists; first and hidden before that.
+        let number = l.number.unwrap_or(NumberColumn {
+            at: 0,
+            width: DEFAULT_WIDTHS[NUMBER],
+            visible: DEFAULT_VISIBLE[NUMBER],
+        });
+        if !l.order.contains(&NUMBER) {
+            l.order.insert(number.at.min(l.order.len()), NUMBER);
+        }
         let mut seen = l.order.clone();
         seen.sort_unstable();
         if seen != (0..COLS).collect::<Vec<_>>() {
@@ -446,6 +499,8 @@ impl ListState {
             self.widths[c] = l.widths.get(c).copied().unwrap_or(*default).max(MIN_WIDTH);
             self.visible[c] = l.visible.get(c).copied().unwrap_or(DEFAULT_VISIBLE[c]);
         }
+        self.widths[NUMBER] = number.width.max(MIN_WIDTH);
+        self.visible[NUMBER] = number.visible;
         // Status at IDM's 65 px, as every list was saved before it widened (#736), was never
         // made wider or narrower: the new default, fitted to the font when the list is drawn. A
         // width someone chose stays.
@@ -456,7 +511,7 @@ impl ListState {
             self.widths[STATUS] = DEFAULT_WIDTHS[STATUS].max(self.widths[STATUS]);
         }
         self.visible[0] = true;
-        self.sort = l.sort.filter(|(c, _)| *c < COLS);
+        self.sort = l.sort.filter(|(c, _)| *c < COLS && sortable(*c));
     }
 
     /// Set the order and which columns show (the Columns dialog). An order that doesn't name
@@ -495,8 +550,9 @@ pub struct Row {
     /// streams chosen): a turning ring stands in for its status icon.
     pub busy: bool,
     pub icon: IconKey,
-    /// In a queue: the Q column shows a queue icon (IDM: stacked files).
-    pub queued: bool,
+    /// The queue it is in: the Q column shows that queue's own icon (#3611), its name in the
+    /// cell's tip and for a screen reader.
+    pub queue: Option<(crate::queue::QueueMark, String)>,
     pub cells: [String; COLS],
     /// The Status cell's whole text when the cell shows it short ("Checking 45%" for
     /// "Verifying... (45%)", #736): the cell's tip starts with it, and a screen reader says it.
@@ -527,7 +583,7 @@ pub trait Rows {
     fn row(&self, i: usize) -> Row;
     /// Row `i`'s File Name (typing a name looks through every row's).
     fn name(&self, i: usize) -> std::borrow::Cow<'_, str>;
-    /// Row `i`'s text in data slot `col` (fitting a column to its widest text measures every
+    /// Row `i`'s text in data slot `col`, blank for [`NUMBER`], which the list writes itself (fitting a column to its widest text measures every
     /// row's).
     fn cell(&self, i: usize, col: usize) -> String {
         std::mem::take(&mut self.row(i).cells[col])
@@ -856,6 +912,7 @@ pub fn show(
     // A click on a header's funnel opens its filter box instead of sorting.
     let funnel_hit = |st: &ListState, pp: Pos2| {
         cols.iter()
+            .filter(|(c, ..)| sortable(*c))
             .find(|(c, x0, x1)| funnel_rect(st, *c, *x0, *x1, ct).contains(pp))
             .map(|(c, x0, x1)| (*c, funnel_rect(st, *c, *x0, *x1, ct).left_bottom(), *x1))
     };
@@ -879,6 +936,7 @@ pub fn show(
         && let Some(pp) = pointer
         && columns::border_at(&cols, pp.x).is_none()
         && let Some((col, ..)) = cols.iter().find(|(_, x0, x1)| pp.x >= *x0 && pp.x <= *x1)
+        && sortable(*col)
     {
         // Ascending → descending → unsorted (order of addition).
         st.sort = match st.sort {
@@ -905,7 +963,8 @@ pub fn show(
             .is_some_and(|h| h.x >= *x0 && h.x <= *x1 && st.drag.is_none() && st.resize.is_none());
         // The column under the pointer, and pressed while the mouse button is held on it (as
         // Windows' headers); the shared tint (winui::subtle_fill).
-        let state = match (hovered, hresp.is_pointer_button_down_on()) {
+        // No. does nothing on a click, and doesn't look as if it did.
+        let state = match (hovered && sortable(*c), hresp.is_pointer_button_down_on()) {
             (false, _) => winui::State::Normal,
             (true, false) => winui::State::Hot,
             (true, true) => winui::State::Pressed,
@@ -951,7 +1010,7 @@ pub fn show(
         let filtered = st.filters[*c].is_some();
         let open = st.filter_open.is_some_and(|(fc, _)| fc == *c);
         let roomy = x1 - x0 >= 44.0;
-        if roomy || filtered || hovered || open {
+        if sortable(*c) && (roomy || filtered || hovered || open) {
             let fr = funnel_rect(st, *c, *x0, *x1, ct);
             let color = if filtered {
                 FILTER_ON()
@@ -1082,7 +1141,7 @@ pub fn show(
     let last_right = cols.last().map_or(cl, |s| s.2);
     let mut cut_under_pointer = None;
     let keys_in_use = winui::keyboard_in_use(ui.ctx());
-    // A screen reader's row: the name, then Status and Size, selected or not, its place among all
+    // A screen reader's row: the name, then Status, Size and its queue, selected or not, its place among all
     // the rows, where it is (out of view: above or below the list).
     let ppp = ui.ctx().pixels_per_point();
     // The rows are the list's children (UI Automation reads "12 of 40" from the list, and finds
@@ -1111,6 +1170,7 @@ pub fn show(
                 _ if *c == 3 || *c == 2 => row.cells[*c].replacen("  ", " ", 1),
                 _ => row.cells[*c].clone(),
             })
+            .chain(row.queue.as_ref().map(|(_, name)| name.clone()))
             .chain(row.private.clone())
             .chain(
                 row.missing
@@ -1254,13 +1314,10 @@ pub fn show(
                 } else {
                     x0 + 6.0
                 };
-                if *c == 1 && row.queued {
-                    icons.paint_in(
-                        ui,
-                        &bp,
-                        IconKey::Silk("page_white_stack"),
-                        pos2(x0 + 2.0, top),
-                    );
+                if *c == 1
+                    && let Some((mark, _)) = &row.queue
+                {
+                    icons.paint_in(ui, &bp, IconKey::Queue(*mark), pos2(x0 + 2.0, top));
                 }
                 let cell = Rect::from_min_max(pos2(*x0, top), pos2(*x1 - 1.0, top + row_h()));
                 if *c == SOURCE {
@@ -1280,7 +1337,9 @@ pub fn show(
                     }
                     continue;
                 }
-                let value = cell_text(*c, &row.cells[*c]);
+                let number = (*c == NUMBER).then(|| number_text(idx));
+                let text = number.as_ref().unwrap_or(&row.cells[*c]);
+                let value = cell_text(*c, text);
                 let s = winui::ellipsize(&bp, &font, &value, x1 - tx - 3.0);
                 // A cut cell shows its whole text on hover (Windows' list label tip); the
                 // Status cell shows the download's recent events.
@@ -1311,6 +1370,8 @@ pub fn show(
                         } else {
                             note.to_owned()
                         }
+                    } else if *c == 1 {
+                        row.queue.as_ref().map_or(String::new(), |(_, q)| q.clone())
                     } else if *c == RATE && !row.cells[*c].is_empty() {
                         row.rate_tip.clone().unwrap_or_default()
                     } else {
@@ -1319,7 +1380,7 @@ pub fn show(
                     if !tip.is_empty() {
                         cut_under_pointer = Some(tip);
                     } else if s != value {
-                        cut_under_pointer = Some(row.cells[*c].clone());
+                        cut_under_pointer = Some(text.clone());
                     }
                 }
                 let clip = bp.with_clip_rect(screen(cell.intersect(body)));
@@ -1593,6 +1654,15 @@ fn fit_width(p: &egui::Painter, font: &egui::FontId, col: usize, rows: &dyn Rows
     let measure = |s: &str| winui::text_width_font(p, font.clone(), s);
     // The title, with room for the sort arrow and the filter funnel.
     let title = measure(crate::i18n::tc("column", TITLES[col])) + 6.0 + 24.0;
+    if col == NUMBER {
+        // No funnel or arrow; and the widest number is one with as many digits as the last.
+        let digits = rows.len().max(1).ilog10() + 1;
+        let widest = (1..=9u64)
+            .map(|d| d * (10u64.pow(digits) - 1) / 9)
+            .map(|n| measure(&crate::i18n::integer(n)))
+            .fold(measure(crate::i18n::tc("column", TITLES[col])), f32::max);
+        return (6.0 + widest + 8.0).ceil().max(MIN_WIDTH);
+    }
     let lead = if col == 0 { 22.0 } else { 6.0 };
     let cells = (0..rows.len())
         .map(|i| lead + measure(&cell_text(col, crate::i18n::t(&rows.cell(i, col)))) + 8.0)
@@ -1627,7 +1697,7 @@ fn widen_cjk_headers(
         // The title's pen is 6 px in and it ends 4 px before the column's inclusive right edge,
         // one px left of the separator (11 px together); the funnel reserves 14 px (as the
         // header painter does for a roomy column), the sort arrow another 14.
-        let arrow_room = 14.0
+        let arrow_room = if sortable(c) { 14.0 } else { 0.0 }
             + if sort.is_some_and(|(col, _)| col == c) {
                 14.0
             } else {
@@ -2131,7 +2201,7 @@ mod tests {
             warned: false,
             busy: false,
             icon: IconKey::Silk("page_white"),
-            queued,
+            queue: queued.then(|| (crate::queue::QueueMark::Main, "Main".to_owned())),
             cells,
             status_whole: None,
             private: None,
@@ -2214,6 +2284,7 @@ mod tests {
             visible: vec![true; SAVE_TO],
             sort: None,
             status_fits: None,
+            number: None,
         });
         assert_eq!(st.order.last(), Some(&SAVE_TO));
         assert!(st.visible[SAVE_TO]);
@@ -2235,6 +2306,7 @@ mod tests {
             visible: vec![true; AVG_SPEED],
             sort: Some((DURATION, true)),
             status_fits: None,
+            number: None,
         });
         assert_eq!(st.order, DEFAULT_ORDER.to_vec());
         assert!(
@@ -2265,12 +2337,13 @@ mod tests {
             visible: vis,
             sort: Some((2, false)),
             status_fits: Some(false),
+            number: None,
         });
         assert_eq!(
             st.order,
             [
-                0, SOURCE, 2, 1, 3, 5, 4, DURATION, AVG_SPEED, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
-                SAVE_TO
+                NUMBER, 0, SOURCE, 2, 1, 3, 5, 4, DURATION, AVG_SPEED, UPLOAD, PEERS, RATIO, 6,
+                ADDED, 7, SAVE_TO
             ]
         );
         assert_eq!(st.widths[0], 240.0);
@@ -2302,6 +2375,7 @@ mod tests {
             visible: vec![true; 8],
             sort: Some((2, false)),
             status_fits: None,
+            number: None,
         };
         let mut st = ListState::default();
         st.apply(old);
@@ -2310,8 +2384,8 @@ mod tests {
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 2, 1, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
-                SAVE_TO
+                NUMBER, SOURCE, 0, 2, 1, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6,
+                ADDED, 7, SAVE_TO
             ]
         );
         assert_eq!(st.widths[0], 200.0, "the saved widths stay");
@@ -2339,6 +2413,7 @@ mod tests {
             visible: vec![true; COLS],
             sort: None,
             status_fits: None,
+            number: None,
         };
         let mut st = ListState::default();
         st.apply(saved(65.0));
@@ -2412,14 +2487,15 @@ mod tests {
             visible: vec![true; 10],
             sort: None,
             status_fits: None,
+            number: None,
         };
         let mut st = ListState::default();
         st.apply(old);
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
-                SAVE_TO
+                NUMBER, SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6,
+                ADDED, 7, SAVE_TO
             ]
         );
         assert!(st.widths[UPLOAD] > 0.0 && st.widths[PEERS] > 0.0 && st.widths[RATIO] > 0.0);
@@ -2433,6 +2509,7 @@ mod tests {
             visible: vec![true; 12],
             sort: None,
             status_fits: None,
+            number: None,
         };
         let mut st = ListState::default();
         st.apply(bad);
@@ -2452,14 +2529,15 @@ mod tests {
             visible: vec![true; 12],
             sort: Some((PEERS, true)),
             status_fits: None,
+            number: None,
         };
         let mut st = ListState::default();
         st.apply(old);
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
-                SAVE_TO
+                NUMBER, SOURCE, 0, 1, 2, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6,
+                ADDED, 7, SAVE_TO
             ]
         );
         assert_eq!(
@@ -2499,7 +2577,7 @@ mod tests {
                 warned: false,
                 busy: false,
                 icon: IconKey::Silk("page_white"),
-                queued: false,
+                queue: None,
                 cells: std::array::from_fn(|c| match c {
                     0 => format!("file-{i}.zip"),
                     2 => "1.00  MB".to_owned(),
@@ -2652,7 +2730,7 @@ mod tests {
                     warned: false,
                     busy: false,
                     icon: IconKey::Silk("page_white"),
-                    queued: false,
+                    queue: None,
                     cells: std::array::from_fn(|c| match c {
                         0 => format!("file-{i:05}.zip"),
                         STATUS => "Complete".to_owned(),
@@ -2725,6 +2803,210 @@ mod tests {
                 visible.end, 10_000,
                 "scrolled to the end, the last row shows"
             );
+        }
+    }
+
+    /// A layout as 0.6.1 saved it: 16 columns, moved, resized, hidden and sorted.
+    fn saved_by_061() -> Layout {
+        let mut widths = DEFAULT_WIDTHS[..NUMBER].to_vec();
+        widths[0] = 240.0;
+        let mut visible = vec![true; NUMBER];
+        visible[PEERS] = false;
+        Layout {
+            order: vec![
+                0, SOURCE, 2, 1, 3, 4, DURATION, AVG_SPEED, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7,
+                SAVE_TO,
+            ],
+            widths,
+            visible,
+            sort: Some((2, false)),
+            status_fits: Some(true),
+            number: None,
+        }
+    }
+
+    /// A list saved by 0.6.1 keeps everything it had; No. comes first in it, hidden.
+    #[test]
+    fn a_layout_saved_by_061_keeps_its_columns_and_gets_no_hidden() {
+        let old = saved_by_061();
+        let mut st = ListState::default();
+        st.apply(old.clone());
+        assert_eq!(st.order[0], NUMBER);
+        assert_eq!(st.order[1..], old.order);
+        assert_eq!(st.widths[..NUMBER], old.widths);
+        assert_eq!(st.visible[..NUMBER], old.visible);
+        assert!(!st.visible[NUMBER], "off until someone turns it on");
+        assert_eq!(st.widths[NUMBER], DEFAULT_WIDTHS[NUMBER]);
+        assert_eq!(st.sort, old.sort);
+    }
+
+    /// 0.6.1 throws a saved layout away unless it names its 16 columns, each once: a layout saved
+    /// now passes that wherever No. stands, and comes back here as it was.
+    #[test]
+    fn a_layout_saved_now_opens_in_061_and_comes_back_whole() {
+        for at in [0, 1, 7, COLS - 1] {
+            for on in [false, true] {
+                let mut st = ListState::default();
+                st.apply(saved_by_061());
+                st.order.retain(|c| *c != NUMBER);
+                st.order.insert(at, NUMBER);
+                st.visible[NUMBER] = on;
+                st.widths[NUMBER] = 77.0;
+                let json = serde_json::to_string(&st.layout()).unwrap();
+
+                // What 0.6.1 reads: the fields it knows, and its own check of the order.
+                #[derive(serde::Deserialize)]
+                struct Layout061 {
+                    order: Vec<usize>,
+                    widths: Vec<f32>,
+                    visible: Vec<bool>,
+                    sort: Option<(usize, bool)>,
+                    status_fits: Option<bool>,
+                }
+                let then: Layout061 = serde_json::from_str(&json).unwrap();
+                let was = saved_by_061();
+                assert_eq!(then.order, was.order, "No. at {at}");
+                assert_eq!(then.widths, was.widths);
+                assert_eq!(then.visible, was.visible);
+                assert_eq!(then.sort, was.sort);
+                assert_eq!(then.status_fits, was.status_fits);
+
+                let mut back = ListState::default();
+                back.apply(serde_json::from_str(&json).unwrap());
+                assert_eq!(back.order, st.order);
+                assert_eq!(back.widths, st.widths);
+                assert_eq!(back.visible, st.visible);
+            }
+        }
+    }
+
+    /// No. shows each row's place, from 1 at the top, in a list of 10,000 too, and only for the
+    /// rows on screen. A click on its title doesn't sort, and it has no filter to open; File
+    /// Name's title beside it has both.
+    #[test]
+    fn no_counts_the_rows_and_takes_no_sort_or_filter() {
+        let rows: Vec<Row> = (0..10_000)
+            .map(|i| row("Web", "Complete", &format!("file-{i:05}.zip"), false))
+            .collect();
+        let mut st = ListState::default();
+        st.set_columns(st.order.clone(), {
+            let mut v = [false; COLS];
+            v[NUMBER] = true;
+            v
+        });
+        let screen = test_draw::Screen::new();
+        let (_, drawn) = screen.list_frame(&mut st, &rows, vec![]);
+        assert!(drawn.len() > 5, "{drawn:?}");
+        for (i, (number, name)) in drawn.iter().enumerate() {
+            assert_eq!(number, &(i + 1).to_string());
+            assert_eq!(name, &format!("file-{i:05}.zip"));
+        }
+        st.scroll = f32::MAX;
+        let (_, drawn) = screen.list_frame(&mut st, &rows, vec![]);
+        assert_eq!(
+            drawn.last(),
+            Some(&("10000".to_owned(), "file-09999.zip".to_owned()))
+        );
+
+        // The titles: No.'s middle and its funnel's place, then File Name's.
+        let (w, y) = (st.widths[NUMBER], 12.0 + header_h() / 2.0);
+        for x in [12.0 + w / 2.0, 12.0 + w - 9.0] {
+            let r = screen.click(&mut st, &rows, pos2(x, y));
+            assert!(!r.sort_changed, "No. at {x}");
+            assert_eq!(st.sort, None);
+            assert!(st.filter_open.is_none(), "No. at {x}");
+        }
+        let r = screen.click(&mut st, &rows, pos2(12.0 + w + 40.0, y));
+        assert!(r.sort_changed);
+        assert_eq!(st.sort, Some((0, true)));
+        // A saved sort by it is not taken either.
+        st.apply(Layout {
+            sort: Some((NUMBER, true)),
+            ..st.layout()
+        });
+        assert_eq!(st.sort, None);
+    }
+}
+
+/// The list drawn without a window, for tests of what it shows.
+#[cfg(test)]
+pub(crate) mod test_draw {
+    use super::*;
+
+    pub(crate) struct Screen(egui::Context);
+
+    impl Screen {
+        pub(crate) fn new() -> Self {
+            let ctx = egui::Context::default();
+            let mut defs = egui::FontDefinitions::default();
+            winui::install_fonts(&mut defs, None);
+            ctx.set_fonts(defs);
+            Screen(ctx)
+        }
+
+        /// One frame of the list: its answer, and each row's No. and File Name as drawn, from
+        /// the top (No. before File Name, no other column shown).
+        pub(crate) fn list_frame(
+            &self,
+            st: &mut ListState,
+            rows: &dyn Rows,
+            events: Vec<egui::Event>,
+        ) -> (ListResponse, Vec<(String, String)>) {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 400.0))),
+                events,
+                ..Default::default()
+            };
+            let mut r = ListResponse::default();
+            let selected = vec![false; rows.len()];
+            let mut out = self.0.run_ui(input, |ui| {
+                let outer = Rect::from_min_size(pos2(10.0, 10.0), egui::vec2(860.0, 300.0));
+                r = show(
+                    ui,
+                    outer,
+                    st,
+                    rows,
+                    &selected,
+                    None,
+                    &mut ShellIcons,
+                    &|_| String::new(),
+                );
+            });
+            out.textures_delta.clear();
+            let body = r.body.unwrap();
+            let mut texts: Vec<(i32, f32, String)> = Vec::new();
+            for s in &out.shapes {
+                if let egui::Shape::Text(t) = &s.shape
+                    && body.contains(t.pos)
+                {
+                    let text = t.galley.text();
+                    let text = text.trim_matches(|c| ('\u{2066}'..='\u{2069}').contains(&c));
+                    let line = ((t.pos.y - body.top()) / row_h()).floor() as i32;
+                    texts.push((line, t.pos.x, text.to_owned()));
+                }
+            }
+            texts.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+            let drawn = texts
+                .chunk_by(|a, b| a.0 == b.0)
+                .map(|line| match line {
+                    [number, name] => (number.2.clone(), name.2.clone()),
+                    other => (String::new(), format!("{other:?}")),
+                })
+                .collect();
+            (r, drawn)
+        }
+
+        /// A click at `at`: the answer of the frame the button came up in.
+        pub(crate) fn click(&self, st: &mut ListState, rows: &dyn Rows, at: Pos2) -> ListResponse {
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            self.list_frame(st, rows, vec![egui::Event::PointerMoved(at)]);
+            self.list_frame(st, rows, vec![button(true)]);
+            self.list_frame(st, rows, vec![button(false)]).0
         }
     }
 }

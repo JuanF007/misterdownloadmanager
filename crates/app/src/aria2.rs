@@ -466,14 +466,15 @@ impl App {
         else {
             return fail("not an address MDM downloads");
         };
-        // Its own request: a Referer or User-Agent given as a header goes where those go.
+        // Its own request: a Referer or User-Agent given as a header goes where those go, in the
+        // option's place when both are given, as aria2 sends them (#3278).
         let mut headers = Vec::new();
         let (mut referer, mut user_agent) = (a.referer.clone(), a.user_agent.clone());
         for (k, v) in &a.headers {
             if k.eq_ignore_ascii_case("referer") {
-                referer.get_or_insert_with(|| v.clone());
+                referer = Some(v.clone());
             } else if k.eq_ignore_ascii_case("user-agent") {
-                user_agent.get_or_insert_with(|| v.clone());
+                user_agent = Some(v.clone());
             } else {
                 headers.push((k.clone(), v.clone()));
             }

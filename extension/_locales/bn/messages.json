@@ -186,7 +186,25 @@
     "message": "এই সাইটটি পড়ার অনুমতি এক্সটেনশনের নেই (ব্রাউজারের সাইট অ্যাক্সেস)।"
   },
   "popup_alt": {
-    "message": "ব্রাউজারকে ডাউনলোড করতে দিতে একটি লিংকে ক্লিক করার সময় Alt ধরে রাখুন।"
+    "message": "ব্রাউজারকে ডাউনলোড করতে দিতে একটি লিংকে ক্লিক করার সময় $key$ ধরে রাখুন।",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "এই পেজের মিডিয়া"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "শুধুমাত্র সাবটাইটেল"
+  },
+  "video_thumb_only": {
+    "message": "শুধুমাত্র থাম্বনেইল"
   },
   "video_failed": {
     "message": "Mister Download Manager ইনস্টল করা নেই বা চালু হয়নি"

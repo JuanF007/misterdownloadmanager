@@ -70,7 +70,6 @@ pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> 
 /// [`keeps_file_ids`] lets through there (ReFS came with Windows 8), the index is the file's
 /// 64-bit reference number, `FileIdInfo`'s first 8 bytes on later Windows; the volume is the
 /// 32-bit serial number.
-#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
 fn file_index(
     file: &std::fs::File,
 ) -> std::io::Result<windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO> {
@@ -690,7 +689,9 @@ mod event_target_tests {
             "the hook is installed"
         );
         // The only event loop of this test program (winit makes one per process).
-        let event_loop = EventLoop::builder().with_any_thread(true).build().unwrap();
+        let mut builder = EventLoop::<eframe::UserEvent>::with_user_event();
+        event_loop_hook()(&mut builder);
+        let event_loop = builder.with_any_thread(true).build().unwrap();
         assert!(
             CBT_HOOK.with(|h| h.get()).is_null(),
             "the hook goes once winit's window is made"
@@ -732,7 +733,30 @@ mod event_target_tests {
                 "still painted where it is"
             );
         }
-        drop(event_loop);
+        the_wheel_reaches_a_popup_through_winit(event_loop);
+    }
+
+    /// [`event_loop_hook`] in winit's own loop (here, as a test program has only one): the wheel
+    /// queued for a dialog while a popup is under the pointer is the popup's, once, and one
+    /// queued for the popup itself too.
+    fn the_wheel_reaches_a_popup_through_winit(
+        mut event_loop: egui_winit::winit::event_loop::EventLoop<eframe::UserEvent>,
+    ) {
+        use super::wheel_to_popup_tests::{Off, at, got};
+        use egui_winit::winit::platform::pump_events::EventLoopExtPumpEvents;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_MOUSEWHEEL};
+        let (x, y) = (-24000, -24000);
+        let dialog = Off::new("winit's dialog", x, y, false);
+        let popup = Off::new("winit's list", x + 200, y, true);
+        let (turn, over) = ((120 << 16) as WPARAM, at(x + 210, y + 10));
+        for to in [&dialog, &popup] {
+            // SAFETY: a message posted to a window of this thread.
+            assert_ne!(unsafe { PostMessageW(to.0, WM_MOUSEWHEEL, turn, over) }, 0);
+        }
+        #[allow(deprecated)] // the closure form: no application to make for one look
+        event_loop.pump_events(Some(std::time::Duration::ZERO), |_, _| {});
+        let once = (popup.0 as isize, WM_MOUSEWHEEL, turn, over);
+        assert_eq!(got(), [once, once]);
     }
 }
 
@@ -1184,6 +1208,89 @@ unsafe fn above_others(hwnd: HWND) {
     }
 }
 
+/// The app icon's sizes for a window at `dpi`: its title bar's (`SM_CXSMICON`) and the taskbar's
+/// and Alt+Tab's (`SM_CXICON`).
+fn window_icon_sizes(dpi: u32) -> [u32; 2] {
+    use windows_sys::Win32::UI::WindowsAndMessaging::SM_CXICON;
+    let small = small_icon_px_for_dpi(dpi).unwrap_or_else(|| (16 * dpi + 48) / 96);
+    let big = dpi_fns()
+        .get_system_metrics_for_dpi
+        // SAFETY: a plain query.
+        .and_then(|f| u32::try_from(unsafe { f(SM_CXICON, dpi) }).ok())
+        .filter(|&px| px > 0)
+        .unwrap_or((32 * dpi + 48) / 96);
+    [small, big]
+}
+
+/// The app icon at `px` px (crate::logo) as Windows takes it, made once a size and kept: windows
+/// hold it until they close.
+fn logo_icon(px: u32) -> Option<isize> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, LR_DEFAULTCOLOR};
+    static MADE: std::sync::Mutex<Vec<(u32, isize)>> = std::sync::Mutex::new(Vec::new());
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, icon)) = made.iter().find(|m| m.0 == px) {
+        return Some(*icon);
+    }
+    let p = crate::logo::at(px).ok()?;
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::write_buffer_with_format(
+        &mut png,
+        &p.rgba,
+        p.size,
+        p.size,
+        image::ExtendedColorType::Rgba8,
+        image::ImageFormat::Png,
+    )
+    .ok()?;
+    let png = png.into_inner();
+    let side = p.size as i32;
+    // SAFETY: the bytes are a whole PNG of the size said, only read during the call.
+    let icon = unsafe {
+        CreateIconFromResourceEx(
+            png.as_ptr(),
+            png.len() as u32,
+            1,
+            0x0003_0000,
+            side,
+            side,
+            LR_DEFAULTCOLOR,
+        )
+    } as isize;
+    if icon == 0 {
+        tracing::warn!("the app icon at {px} px wasn't made");
+        return None;
+    }
+    made.push((px, icon));
+    Some(icon)
+}
+
+/// Give `hwnd` the app icon in the sizes Windows draws at the window's own scale, from the
+/// hand-made pictures: given one 256 px picture, Windows shrank it to the title bar's 16 to 32 px
+/// blocky (#3294). Every frame function below calls it (a new scale frames the window again).
+fn give_icons(hwnd: HWND) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        ICON_BIG, ICON_SMALL, SendMessageW, WM_GETICON, WM_SETICON,
+    };
+    let [small, big] = window_icon_sizes(window_dpi(hwnd));
+    for (kind, px) in [(ICON_BIG, big), (ICON_SMALL, small)] {
+        let Some(icon) = logo_icon(px) else { continue };
+        // SAFETY: our own window, on its thread; the icon lives as long as the program.
+        unsafe {
+            if SendMessageW(hwnd, WM_GETICON, kind as usize, 0) != icon {
+                SendMessageW(hwnd, WM_SETICON, kind as usize, icon);
+            }
+        }
+    }
+}
+
+/// [`give_icons`] for our window titled `title`, which no frame function frames again at a new
+/// scale (the main window, the crash report's): called every frame, it only sets what changed.
+pub fn keep_window_icons(title: &str) {
+    if let Some(hwnd) = find_own_window(title) {
+        give_icons(hwnd);
+    }
+}
+
 /// Give our window titled `title` IDM's modal-dialog frame (WS_EX_DLGMODALFRAME, no sizing
 /// frame: 3 px borders, 26 px caption) and resize it so the client stays `client` points, at
 /// `scale` pixels per point (the display's scaling times any zoom), with the frame measured for
@@ -1203,6 +1310,7 @@ pub fn dialog_frame(
     let Some(hwnd) = find_own_window(title) else {
         return false;
     };
+    give_icons(hwnd);
     unsafe {
         // IDM's light dialogs keep a light caption even in dark mode.
         let dark: i32 = (!light).into();
@@ -1674,6 +1782,7 @@ pub fn thin_frame(
 /// again when the scale changes; not when the user resized it. Returns the window, once applied.
 pub fn sizable_thin_frame(title: &str, client: [f32; 2], scale: f32) -> Option<isize> {
     let hwnd = find_own_window(title)?;
+    give_icons(hwnd);
     // SAFETY: our own window, on its thread.
     unsafe {
         caption_less(hwnd, Drawn::Sizable);
@@ -1705,6 +1814,7 @@ pub fn thin_frame_on(
     {
         return None;
     }
+    give_icons(hwnd);
     // Windows 11 draws its 1 px border round a window without a caption style; Windows 10 draws
     // none, so there it has the system's own (WS_BORDER).
     let kind = if windows_11() {
@@ -4224,6 +4334,58 @@ mod find_own_window_tests {
         }
     }
 
+    /// #3294: a framed dialog has the app icon in the sizes its title bar and the taskbar draw,
+    /// not one big picture for Windows to shrink; each display scale has its own.
+    #[test]
+    fn a_framed_dialog_has_icons_of_the_sizes_drawn() {
+        use windows_sys::Win32::Graphics::Gdi::{BITMAP, DeleteObject, GetObjectW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetIconInfo, ICON_BIG, ICON_SMALL, ICONINFO, SendMessageW, WM_GETICON,
+        };
+        let title = format!("mdm icon sizes {}", std::process::id());
+        let window = test_window(&title);
+        assert!(dialog_frame(
+            &title,
+            [200.0, 100.0],
+            true,
+            1.0,
+            false,
+            false
+        ));
+        let dpi = window_dpi(window);
+        let wide = |kind: u32| {
+            // SAFETY: the test's own window and icon; the bitmaps GetIconInfo makes are freed.
+            unsafe {
+                let icon = SendMessageW(window, WM_GETICON, kind as usize, 0);
+                let mut info: ICONINFO = zeroed();
+                if icon == 0 || GetIconInfo(icon as _, &mut info) == 0 {
+                    return 0;
+                }
+                let mut b: BITMAP = zeroed();
+                GetObjectW(
+                    info.hbmColor as _,
+                    size_of::<BITMAP>() as i32,
+                    (&raw mut b).cast(),
+                );
+                DeleteObject(info.hbmColor as _);
+                DeleteObject(info.hbmMask as _);
+                b.bmWidth as u32
+            }
+        };
+        let got = [wide(ICON_SMALL), wide(ICON_BIG)];
+        // SAFETY: the test's own window, made on this thread.
+        unsafe { DestroyWindow(window) };
+        assert_eq!(got, window_icon_sizes(dpi), "at {dpi} DPI");
+        for (dpi, sizes) in [
+            (96, [16, 32]),
+            (120, [20, 40]),
+            (144, [24, 48]),
+            (192, [32, 64]),
+        ] {
+            assert_eq!(window_icon_sizes(dpi), sizes, "{dpi} DPI");
+        }
+    }
+
     /// #583: looking for our window doesn't wait for another thread of this process whose window
     /// isn't answering (busy, on a stalled disk): the titles are read without a message.
     #[test]
@@ -4629,6 +4791,156 @@ pub fn tray_icon_tip(hwnd: isize, id: u32, tip: &str) -> bool {
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) != 0 }
 }
 
+/// How long [`tray_icon_add`] waits for the tray's thread: longer than a busy Explorer holds it
+/// (8 s in #3183), and not for ever.
+const TRAY_ADD_WAIT_MS: u32 = 15_000;
+
+/// Have the notification-area icon of `hwnd` (the tray's own hidden window) added again, as when a
+/// new taskbar starts: tray-icon answers that message, `TaskbarCreated`, by taking its icon out
+/// and adding it, with its picture and menu, and never adds one the shell refused by itself
+/// (#3409). Only that window is told. It waits for the tray's thread, which waits for Explorer, so
+/// it runs on the tray's watcher thread, as [`tray_icon_ask`] does.
+pub fn tray_icon_add(hwnd: isize) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        RegisterWindowMessageW, SMTO_NORMAL, SendMessageTimeoutW,
+    };
+    let name: Vec<u16> = "TaskbarCreated\0".encode_utf16().collect();
+    // SAFETY: a NUL-ended name; then a message without pointers to a window of this program, which
+    // may be gone by now (the call then fails); no answer is read.
+    unsafe {
+        let created = RegisterWindowMessageW(name.as_ptr());
+        if created != 0 {
+            SendMessageTimeoutW(
+                hwnd as HWND,
+                created,
+                0,
+                0,
+                SMTO_NORMAL,
+                TRAY_ADD_WAIT_MS,
+                std::ptr::null_mut(),
+            );
+        }
+    }
+}
+
+/// The wait of a thread that keeps windows: for their messages, which it hands to them (the
+/// tray's thread, `tray/beside.rs`). Holds that thread's id once it can be woken.
+#[derive(Default)]
+pub struct MessageTurn(std::sync::atomic::AtomicU32);
+
+impl crate::tray::Turn for MessageTurn {
+    fn begin(&self) {
+        use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MSG, PM_NOREMOVE, PeekMessageW};
+        // SAFETY: a local for the message; looking for one gives the thread its queue, without
+        // which a wake would be lost.
+        unsafe {
+            let mut msg: MSG = zeroed();
+            PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
+            self.0
+                .store(GetCurrentThreadId(), std::sync::atomic::Ordering::Release);
+        }
+    }
+
+    fn wait(&self) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            DispatchMessageW, GetMessageW, MSG, TranslateMessage,
+        };
+        // SAFETY: a local for the message, which goes to the window it is for, on this thread.
+        unsafe {
+            let mut msg: MSG = zeroed();
+            if GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+    }
+
+    fn wake(&self) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_NULL};
+        let thread = self.0.load(std::sync::atomic::Ordering::Acquire);
+        if thread != 0 {
+            // SAFETY: a message that means nothing, to a thread's queue; it fails harmlessly once
+            // the thread is gone.
+            unsafe { PostThreadMessageW(thread, WM_NULL, 0, 0) };
+        }
+    }
+}
+
+#[cfg(test)]
+mod message_turn_tests {
+    use super::*;
+    use crate::tray::Turn;
+
+    /// A window on the thread gets its messages while the thread waits, and a wake ends the wait
+    /// whether it comes before it or during it.
+    #[test]
+    fn a_wake_ends_the_wait_and_a_window_gets_its_messages() {
+        use std::sync::mpsc::channel;
+        use std::time::Duration;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, GetWindowTextLengthW, HWND_MESSAGE, SMTO_NORMAL,
+            SendMessageTimeoutW, WM_SETTEXT,
+        };
+        let turn = std::sync::Arc::new(MessageTurn::default());
+        turn.wake(); // No thread yet: nothing to wake, nothing fails.
+        let (tell, told) = channel();
+        let on = turn.clone();
+        let thread = std::thread::spawn(move || {
+            on.begin();
+            let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+            // SAFETY: a system class, a message-only window: it shows nowhere.
+            let hwnd = unsafe {
+                CreateWindowExW(
+                    0,
+                    class.as_ptr(),
+                    std::ptr::null(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    HWND_MESSAGE,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null(),
+                )
+            };
+            tell.send(hwnd as isize).unwrap();
+            on.wait();
+            // SAFETY: this thread's own window.
+            let len = unsafe { GetWindowTextLengthW(hwnd) };
+            tell.send(len as isize).unwrap();
+            on.wait();
+            tell.send(-1).unwrap();
+            // SAFETY: as above.
+            unsafe { DestroyWindow(hwnd) };
+        });
+        let wait = Duration::from_secs(10);
+        let hwnd = told.recv_timeout(wait).unwrap() as HWND;
+        assert!(!hwnd.is_null());
+        let text: Vec<u16> = "tray\0".encode_utf16().collect();
+        // SAFETY: the text lives for the call, which waits for the window's answer.
+        let answered = unsafe {
+            SendMessageTimeoutW(
+                hwnd,
+                WM_SETTEXT,
+                0,
+                text.as_ptr() as LPARAM,
+                SMTO_NORMAL,
+                10_000,
+                std::ptr::null_mut(),
+            )
+        };
+        assert_ne!(answered, 0, "the window answered while its thread waited");
+        turn.wake();
+        assert_eq!(told.recv_timeout(wait), Ok(4), "the text the window got");
+        turn.wake();
+        assert_eq!(told.recv_timeout(wait), Ok(-1));
+        thread.join().unwrap();
+    }
+}
+
 /// Windows 10 1607+ HiDPI functions resolved from `user32.dll` at run time so builds start on
 /// older Windows versions (such as Windows 10 1507 / build 10240) without static import errors.
 #[derive(Clone, Copy)]
@@ -4731,6 +5043,17 @@ fn system_dpi_with(f: Option<unsafe extern "system" fn() -> u32>) -> u32 {
     }
 }
 
+/// The DPI `hwnd` is drawn at, the system's where Windows doesn't say (before Windows 10 1607).
+fn window_dpi(hwnd: HWND) -> u32 {
+    let fns = dpi_fns();
+    fns.get_dpi_for_window
+        // SAFETY: a plain query taking any handle; 0 on failure.
+        .map(|f| unsafe { f(hwnd) })
+        .filter(|&dpi| dpi > 0)
+        .unwrap_or_else(|| system_dpi_with(fns.get_dpi_for_system))
+        .max(96)
+}
+
 /// Adjusts `rect` for `hwnd`'s window styles using `AdjustWindowRectExForDpi` when present,
 /// falling back to `AdjustWindowRectEx` on Windows releases prior to Windows 10 1607.
 ///
@@ -4738,13 +5061,7 @@ fn system_dpi_with(f: Option<unsafe extern "system" fn() -> u32>) -> u32 {
 /// `hwnd` is a valid window on this thread and `rect` is writable.
 unsafe fn adjust_window_rect_for_window(hwnd: HWND, rect: &mut RECT, style: u32, ex: u32) {
     let fns = dpi_fns();
-    // SAFETY: `hwnd` is valid per caller; `GetDpiForWindow` returns 0 on failure.
-    let window_dpi = fns
-        .get_dpi_for_window
-        .map(|f| unsafe { f(hwnd) })
-        .filter(|&dpi| dpi > 0)
-        .unwrap_or_else(|| system_dpi_with(fns.get_dpi_for_system))
-        .max(96);
+    let window_dpi = window_dpi(hwnd);
     // SAFETY: `rect` is a valid mutable local RECT.
     unsafe {
         adjust_window_rect_with(
@@ -5402,7 +5719,7 @@ pub fn popup_window(title: &str, kind: Popup) -> bool {
     // the DWM attributes are read from locals during the calls.
     unsafe {
         // Done once (comctl32 5.8, which MDM links, has no GetWindowSubclass to ask by).
-        let done: Vec<u16> = "MDM.popup\0".encode_utf16().collect();
+        let done = popup_mark();
         if !GetPropW(hwnd, done.as_ptr()).is_null() {
             return false;
         }
@@ -5454,6 +5771,262 @@ pub fn popup_window(title: &str, kind: Popup) -> bool {
         }
     }
     true
+}
+
+/// A message winit took from the queue, before it goes to its window: a turn of the wheel that
+/// Windows sent to a window of ours while one of our borderless windows (a menu, a drop-down
+/// list) is under the pointer goes to that one instead. True when it was handed over: it must
+/// not go to its first window too.
+///
+/// Windows sends the wheel to the window under the pointer only while its setting "Scroll
+/// inactive windows when I hover over them" is on. With it off, and always on Windows 7, the
+/// wheel goes to the window with the keyboard focus. A menu's window never takes the focus
+/// ([`Popup::Menu`]), so its rows couldn't be scrolled: the dialog under it got the wheel and
+/// left it alone, the pointer not being over the dialog. Only these windows are handed the
+/// wheel: the user turned the setting off for every other one. The sideways wheel stays where
+/// Windows sends it (nothing in these windows scrolls sideways).
+///
+/// # Safety
+/// `msg` was taken from this thread's queue.
+unsafe fn wheel_to_popup(msg: &windows_sys::Win32::UI::WindowsAndMessaging::MSG) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, WM_MOUSEWHEEL};
+    if msg.message != WM_MOUSEWHEEL {
+        return false;
+    }
+    // The pointer's place on the screen, two signed halves.
+    let (x, y) = (msg.lParam as i16, (msg.lParam >> 16) as i16);
+    let Some(popup) = popup_at(x.into(), y.into()) else {
+        return false;
+    };
+    if popup == msg.hwnd {
+        return false;
+    }
+    // SAFETY: the message as it came, to another window of this thread; now, not posted, so that
+    // the keys held (Ctrl, Shift) are still those of this turn.
+    unsafe {
+        DispatchMessageW(&MSG {
+            hwnd: popup,
+            ..*msg
+        })
+    };
+    true
+}
+
+/// The borderless window of ours ([`popup_window`]) at this point of the screen, when it is the
+/// topmost window there and belongs to this thread.
+fn popup_at(x: i32, y: i32) -> Option<HWND> {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetPropW, WindowFromPoint};
+    // SAFETY: plain queries; the window may be gone or another program's, which they allow.
+    unsafe {
+        let hwnd = WindowFromPoint(POINT { x, y });
+        let ours = !hwnd.is_null()
+            && GetWindowThreadProcessId(hwnd, std::ptr::null_mut()) == GetCurrentThreadId()
+            && !GetPropW(hwnd, popup_mark().as_ptr()).is_null();
+        ours.then_some(hwnd)
+    }
+}
+
+/// The property that marks a window [`popup_window`] made a popup.
+fn popup_mark() -> Vec<u16> {
+    "MDM.popup\0".encode_utf16().collect()
+}
+
+/// The hook for `NativeOptions::event_loop_builder`: every message winit takes from the queue
+/// goes through [`wheel_to_popup`] first.
+pub fn event_loop_hook() -> eframe::EventLoopBuilderHook {
+    use egui_winit::winit::platform::windows::EventLoopBuilderExtWindows;
+    use windows_sys::Win32::UI::WindowsAndMessaging::MSG;
+    Box::new(|builder| {
+        builder.with_msg_hook(|msg| {
+            // SAFETY: winit passes the MSG it just took from this thread's queue.
+            unsafe {
+                msg.cast::<MSG>()
+                    .as_ref()
+                    .is_some_and(|m| wheel_to_popup(m))
+            }
+        });
+    })
+}
+
+#[cfg(test)]
+mod wheel_to_popup_tests {
+    use super::*;
+    use std::cell::RefCell;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, SW_SHOWNOACTIVATE, ShowWindow,
+        WM_MOUSEHWHEEL, WM_MOUSEWHEEL, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    };
+
+    const SIZE: i32 = 60;
+    /// A notch down with Shift held, and a touchpad's fine step up.
+    const NOTCH: WPARAM = ((-120i16 as u16 as usize) << 16) | 0x0004;
+    const FINE: WPARAM = 7 << 16;
+
+    thread_local! {
+        /// The wheel messages this thread's test windows got: window, message, wParam, lParam.
+        static GOT: RefCell<Vec<(isize, u32, WPARAM, LPARAM)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    unsafe extern "system" fn record(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        const HTCLIENT: LRESULT = 1;
+        match msg {
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
+                GOT.with(|g| g.borrow_mut().push((hwnd as isize, msg, wparam, lparam)));
+                0
+            }
+            // A STATIC window lets the pointer through; winit's don't.
+            WM_NCHITTEST => HTCLIENT,
+            // SAFETY: the subclass's own arguments, passed on.
+            _ => unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) },
+        }
+    }
+
+    /// A shown window far off every screen, never activated, gone with the guard.
+    pub(super) struct Off(pub HWND);
+
+    impl Off {
+        pub(super) fn new(name: &str, x: i32, y: i32, popup: bool) -> Off {
+            let title = format!("mdm wheel test {name} {}", std::process::id());
+            let wide: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
+            let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+            // SAFETY: a window of the system's STATIC class on this thread, destroyed by the
+            // guard; the strings are NUL-terminated.
+            let hwnd = unsafe {
+                CreateWindowExW(
+                    WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                    class.as_ptr(),
+                    wide.as_ptr(),
+                    WS_POPUP,
+                    x,
+                    y,
+                    SIZE,
+                    SIZE,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null(),
+                )
+            };
+            assert!(!hwnd.is_null());
+            if popup {
+                assert!(popup_window(&title, Popup::Menu { border: 0 }));
+            }
+            // SAFETY: our own window, on its thread; the proc lives as long as the program.
+            unsafe {
+                SetWindowSubclass(hwnd, Some(record), 1, 0);
+                ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            }
+            Off(hwnd)
+        }
+    }
+
+    impl Drop for Off {
+        fn drop(&mut self) {
+            // SAFETY: the guard's own window, on its thread.
+            unsafe { DestroyWindow(self.0) };
+        }
+    }
+
+    /// The pointer's place as a wheel message carries it.
+    pub(super) fn at(x: i32, y: i32) -> LPARAM {
+        ((x as i16 as u16 as u32) | ((y as i16 as u16 as u32) << 16)) as i32 as LPARAM
+    }
+
+    pub(super) fn got() -> Vec<(isize, u32, WPARAM, LPARAM)> {
+        GOT.with(|g| std::mem::take(&mut *g.borrow_mut()))
+    }
+
+    /// One message as winit's loop handles it: the hook, then its own window.
+    fn deliver(to: &Off, message: u32, wparam: WPARAM, lparam: LPARAM) {
+        // SAFETY: a plain C struct; all zero is its empty value.
+        let mut msg: MSG = unsafe { zeroed() };
+        (msg.hwnd, msg.message, msg.wParam, msg.lParam) = (to.0, message, wparam, lparam);
+        // SAFETY: a message for a window of this thread, as if taken from its queue.
+        unsafe {
+            if !wheel_to_popup(&msg) {
+                DispatchMessageW(&msg);
+            }
+        }
+    }
+
+    #[test]
+    fn the_wheel_sent_to_a_dialog_scrolls_the_popup_under_the_pointer() {
+        let (x, y) = (-21000, -21000);
+        let dialog = Off::new("dialog", x, y, false);
+        let popup = Off::new("list", x + 200, y, true);
+        let over = at(x + 210, y + 10);
+        // With "Scroll inactive windows" off (and on Windows 7) the dialog gets the wheel: the
+        // list has it, once, a touchpad's fine step and the keys held unchanged.
+        for turn in [NOTCH, FINE] {
+            deliver(&dialog, WM_MOUSEWHEEL, turn, over);
+            assert_eq!(got(), [(popup.0 as isize, WM_MOUSEWHEEL, turn, over)]);
+        }
+        // With it on, Windows sends it to the list itself: once too.
+        deliver(&popup, WM_MOUSEWHEEL, NOTCH, over);
+        assert_eq!(got(), [(popup.0 as isize, WM_MOUSEWHEEL, NOTCH, over)]);
+    }
+
+    #[test]
+    fn the_wheel_stays_with_its_window_everywhere_else() {
+        let (x, y) = (-22000, -22000);
+        let dialog = Off::new("dialog 2", x, y, false);
+        let _other = Off::new("other", x + 200, y, false);
+        let _popup = Off::new("list 2", x + 400, y, true);
+        for (what, place) in [
+            ("the dialog", at(x + 10, y + 10)),
+            ("a window of ours that isn't a popup", at(x + 210, y + 10)),
+            ("no window", at(x, y + 500)),
+        ] {
+            deliver(&dialog, WM_MOUSEWHEEL, NOTCH, place);
+            assert_eq!(
+                got(),
+                [(dialog.0 as isize, WM_MOUSEWHEEL, NOTCH, place)],
+                "over {what}"
+            );
+        }
+        // The sideways wheel, over the popup.
+        let over = at(x + 410, y + 10);
+        deliver(&dialog, WM_MOUSEHWHEEL, NOTCH, over);
+        assert_eq!(got(), [(dialog.0 as isize, WM_MOUSEHWHEEL, NOTCH, over)]);
+    }
+
+    /// A popup that isn't this thread's (another program's, for one) is left alone.
+    #[test]
+    fn the_wheel_never_goes_to_another_thread_s_window() {
+        let (x, y) = (-23000, -23000);
+        let dialog = Off::new("dialog 3", x, y, false);
+        let (made, is_made) = std::sync::mpsc::channel();
+        let (done, is_done) = std::sync::mpsc::channel::<()>();
+        let other = std::thread::spawn(move || {
+            let popup = Off::new("list 3", x + 200, y, true);
+            made.send(popup.0 as isize).unwrap();
+            let _ = is_done.recv();
+            drop(popup);
+            got()
+        });
+        let popup = is_made.recv().unwrap();
+        let over = at(x + 210, y + 10);
+        let point = windows_sys::Win32::Foundation::POINT {
+            x: x + 210,
+            y: y + 10,
+        };
+        // SAFETY: a plain query.
+        let under = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::WindowFromPoint(point) };
+        deliver(&dialog, WM_MOUSEWHEEL, NOTCH, over);
+        drop(done);
+        assert_eq!(other.join().unwrap(), []);
+        assert_eq!(under as isize, popup, "the other thread's popup is there");
+        assert_eq!(got(), [(dialog.0 as isize, WM_MOUSEWHEEL, NOTCH, over)]);
+    }
 }
 
 /// Width of `text` in Segoe UI 12 px as GDI measures it (whole-pixel hinted advances) — the
@@ -7342,18 +7915,29 @@ static SESSION_LOCKED: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 
 /// Why MDM's pop-ups wait now: the session locked, what the shell says of the user (the state
 /// Windows holds its own notifications by: `SHQueryUserNotificationState`), or a frameless
-/// window in front filling its monitor (any monitor: [`foreground_full_screen`]). None when
-/// notifications are welcome, or when the shell can't say.
-pub fn pop_ups_wait() -> Option<crate::hold::Busy> {
-    use windows_sys::Win32::UI::Shell::SHQueryUserNotificationState;
+/// window in front filling its monitor (any monitor: [`foreground_full_screen`]). Free when
+/// notifications are welcome, or when the shell can't say. Never waits: only the shell can take
+/// long to answer, and it is asked beside the window ([`crate::hold::Question`]).
+pub fn pop_ups_wait() -> crate::hold::Says {
+    use crate::hold::{Busy, Question, Says};
+    static SHELL: Question<fn() -> Option<Busy>> = Question::new(shell_says);
     if SESSION_LOCKED.load(std::sync::atomic::Ordering::Relaxed) {
-        return Some(crate::hold::Busy::Away);
+        return Says::Busy(Busy::Away);
     }
+    match SHELL.look(std::time::Instant::now()) {
+        Says::Free | Says::NotYet if foreground_full_screen() => Says::Busy(Busy::FullScreen),
+        says => says,
+    }
+}
+
+/// What the shell says of the user. Waits for Explorer: 7 s when it doesn't answer (measured on
+/// Windows 7, 10 and 11), and then says "busy" (Windows 11). Never on the window's thread.
+fn shell_says() -> Option<crate::hold::Busy> {
+    use windows_sys::Win32::UI::Shell::SHQueryUserNotificationState;
     let mut state = 0;
     // SAFETY: a plain query writing one i32 we own.
     let hr = unsafe { SHQueryUserNotificationState(&mut state) };
-    let busy = if hr < 0 { None } else { busy_of(state) };
-    busy.or_else(|| foreground_full_screen().then_some(crate::hold::Busy::FullScreen))
+    if hr < 0 { None } else { busy_of(state) }
 }
 
 /// Whether the window in front fills its whole monitor without a frame: a game, a video or a
@@ -7621,7 +8205,7 @@ mod pop_ups_wait_tests {
             ON_LOCK.with(|c| *c.borrow_mut() = Some(Box::new(move || seen.set(seen.get() + 1))));
             SetWindowSubclass(hwnd, Some(lock_proc), LOCK_SUBCLASS, 0);
             SendMessageW(hwnd, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK as WPARAM, 0);
-            assert_eq!(pop_ups_wait(), Some(Busy::Away));
+            assert_eq!(pop_ups_wait(), crate::hold::Says::Busy(Busy::Away));
             assert_eq!(woke.get(), 1);
             SendMessageW(hwnd, WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK as WPARAM, 0);
             assert!(!SESSION_LOCKED.load(std::sync::atomic::Ordering::Relaxed));
@@ -10379,6 +10963,30 @@ pub fn watch_power(power: fn(bool)) -> bool {
     }
 }
 
+/// How many threads this program has now.
+#[cfg(test)]
+pub fn thread_count() -> usize {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
+    // SAFETY: the snapshot is checked and closed; the entry is a local with its size set.
+    unsafe {
+        let all = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        assert_ne!(all, INVALID_HANDLE_VALUE, "no snapshot of the threads");
+        let mut entry: THREADENTRY32 = std::mem::zeroed();
+        entry.dwSize = size_of::<THREADENTRY32>() as u32;
+        let mut count = 0;
+        let mut more = Thread32First(all, &mut entry);
+        while more != 0 {
+            count += usize::from(entry.th32OwnerProcessID == std::process::id());
+            more = Thread32Next(all, &mut entry);
+        }
+        CloseHandle(all);
+        count
+    }
+}
+
 /// Give this process's working set back to the system while every window is out of sight
 /// (#72, #2446: hidden to the tray or minimized): the pages go to the standby list, still in
 /// RAM, and come back on first touch (soft faults, no disk). What Task Manager's "Memory" column
@@ -11570,6 +12178,191 @@ pub fn repair_browsers() {
     if let Err(e) = started {
         tracing::warn!("browser integration: not repaired, no thread for it: {e}");
     }
+}
+
+/// The helper program Chrome (or, without an entry of its own, another Chromium browser) starts:
+/// what its registry entry's manifest names, when it is there.
+pub fn chromium_host() -> Option<std::path::PathBuf> {
+    use mdm_ipc::browsers::{Family, Holder, WINDOWS_HOST_KEYS};
+    host_holders()
+        .into_iter()
+        .zip(WINDOWS_HOST_KEYS)
+        .filter(|(_, (_, family))| *family == Family::Chromium)
+        .find_map(|((_, entries), _)| match entries.read() {
+            Some(Holder::Alive(program)) => Some(program.clone()),
+            _ => None,
+        })
+}
+
+/// Windows' own Command Prompt, as the ComSpec variable names it on a computer nobody changed.
+pub fn command_prompt() -> std::path::PathBuf {
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    std::path::PathBuf::from(windows)
+        .join("System32")
+        .join("cmd.exe")
+}
+
+/// The native host `program` started the way Chrome and Edge start it (#3620), asked one question
+/// and heard: Ok once it answered, else what went wrong, in a line for the log and Test browser
+/// integration.
+///
+/// Chromium doesn't start it directly, as Firefox does: it runs `comspec` (the ComSpec variable's
+/// program) with `/d /s /c "<the helper> <the extension's origin> --parent-window=0" < <pipe> >
+/// <pipe>`, in the helper's folder and with no window (`launch_context_win.cc`). A ComSpec that
+/// isn't Command Prompt, a policy or security software that stops it then keeps Chrome and Edge
+/// out while Firefox connects. The question is [`mdm_ipc::extension::HOST_CHECK`]: nothing is
+/// noted or started for it.
+#[allow(unsafe_code)]
+pub fn try_host_as_chromium(
+    comspec: Option<&std::ffi::OsStr>,
+    program: &std::path::Path,
+    origin: &str,
+    limit: std::time::Duration,
+) -> Result<(), String> {
+    use std::io::{ErrorKind, Read, Write};
+    use std::os::windows::io::{AsRawHandle, FromRawHandle};
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use windows_sys::Win32::Foundation::{
+        ERROR_NO_DATA, ERROR_PIPE_CONNECTED, ERROR_PIPE_LISTENING, INVALID_HANDLE_VALUE,
+    };
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
+    };
+    use windows_sys::Win32::System::Pipes::{
+        ConnectNamedPipe, CreateNamedPipeW, PIPE_NOWAIT, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE,
+    };
+
+    static TRIES: AtomicU32 = AtomicU32::new(0);
+    let id = format!(
+        "{}.{}",
+        std::process::id(),
+        TRIES.fetch_add(1, Ordering::Relaxed)
+    );
+    // A pipe of this try's own, which never makes its reader or writer wait.
+    let pipe = |name: &str, access: u32| -> Result<std::fs::File, String> {
+        let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
+        // SAFETY: `wide` is null-terminated and outlives the call; default security (this user's).
+        let handle = unsafe {
+            CreateNamedPipeW(
+                wide.as_ptr(),
+                access | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_TYPE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                1,
+                4096,
+                4096,
+                0,
+                std::ptr::null(),
+            )
+        };
+        if handle == INVALID_HANDLE_VALUE {
+            return Err(format!("{name}: {}", std::io::Error::last_os_error()));
+        }
+        // SAFETY: a handle just opened, owned by nothing else: the File closes it.
+        Ok(unsafe { std::fs::File::from_raw_handle(handle as _) })
+    };
+    // Whether the other end was opened (it may have been closed again since).
+    let opened = |pipe: &std::fs::File| -> bool {
+        // SAFETY: the handle of an open pipe; without waiting (PIPE_NOWAIT), no OVERLAPPED.
+        if unsafe { ConnectNamedPipe(pipe.as_raw_handle() as _, std::ptr::null_mut()) } != 0 {
+            return false;
+        }
+        match std::io::Error::last_os_error().raw_os_error() {
+            Some(e) if e == ERROR_PIPE_LISTENING as i32 => false,
+            Some(e) => e == ERROR_PIPE_CONNECTED as i32 || e == ERROR_NO_DATA as i32,
+            None => false,
+        }
+    };
+
+    let comspec = comspec
+        .filter(|c| !c.is_empty())
+        .ok_or("ComSpec is not set")?;
+    let answers_at = format!(r"\\.\pipe\mdm.hosttry.out.{id}");
+    let questions_at = format!(r"\\.\pipe\mdm.hosttry.in.{id}");
+    let mut answers = pipe(&answers_at, PIPE_ACCESS_INBOUND)?;
+    let mut questions = pipe(&questions_at, PIPE_ACCESS_OUTBOUND)?;
+    let mut cmd = Command::new(comspec);
+    cmd.raw_arg(format!(
+        r#"/d /s /c ""{}" {origin} --parent-window=0" < {questions_at} > {answers_at}"#,
+        program.display()
+    ))
+    .stdin(Stdio::null())
+    .stdout(Stdio::null())
+    .stderr(Stdio::null());
+    if let Some(folder) = program.parent() {
+        cmd.current_dir(folder);
+    }
+    no_console(&mut cmd);
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("{}: {e}", comspec.to_string_lossy()))?;
+
+    let until = std::time::Instant::now() + limit;
+    let question = mdm_ipc::extension::HOST_CHECK.as_bytes();
+    let mut to_send = Some([&(question.len() as u32).to_le_bytes()[..], question].concat());
+    let (mut listening, mut talking) = (false, false);
+    let mut heard: Vec<u8> = Vec::new();
+    let result = loop {
+        // Whether it has ended is read first: what it said before that is still in the pipe.
+        let ended = child.try_wait().ok().flatten();
+        listening = listening || opened(&questions);
+        talking = talking || opened(&answers);
+        if listening && let Some(q) = to_send.take() {
+            // Its reader may be gone already: the answer's pipe says so below.
+            let _ = questions.write_all(&q);
+        }
+        let mut closed = false;
+        if talking {
+            let mut some = [0u8; 4096];
+            match answers.read(&mut some) {
+                Ok(0) => closed = true,
+                Ok(n) => {
+                    heard.extend_from_slice(&some[..n]);
+                    if let Some(answered) = host_answer(&heard) {
+                        break answered;
+                    }
+                    continue;
+                }
+                Err(e) if e.raw_os_error() == Some(ERROR_NO_DATA as i32) => {}
+                Err(e) if e.kind() == ErrorKind::BrokenPipe => closed = true,
+                Err(e) => break Err(e.to_string()),
+            }
+        }
+        if let Some(status) = ended
+            && (closed || !talking)
+        {
+            break Err(format!("the helper ended without an answer ({status})"));
+        }
+        if std::time::Instant::now() >= until {
+            break Err(format!("no answer in {} s", limit.as_secs()));
+        }
+        // sleep-ok: the pause between two looks at the pipes and the helper, until `until`.
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    // Its input closed, the helper ends; a program that doesn't is stopped.
+    drop(questions);
+    drop(answers);
+    if crate::launch::wait_within(&mut child, std::time::Duration::from_secs(2)).is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    result
+}
+
+/// What `heard`, the native host's output so far, amounts to: None while its first message isn't
+/// whole, Ok for one, an error for anything else (words another program printed first, which
+/// Chromium takes for a message's length and gives up).
+fn host_answer(heard: &[u8]) -> Option<Result<(), String>> {
+    // Chromium's limit for a message from a host.
+    const LARGEST: usize = 1024 * 1024;
+    let (len, message) = heard.split_first_chunk::<4>()?;
+    let len = u32::from_le_bytes(*len) as usize;
+    if len > LARGEST {
+        let words = String::from_utf8_lossy(&heard[..heard.len().min(80)]);
+        return Some(Err(format!("not an answer: {}", words.trim())));
+    }
+    (message.len() >= len).then_some(Ok(()))
 }
 
 /// `cmd` runs without a console window of its own (the native host is a console program).
@@ -13172,6 +13965,617 @@ impl Drop for GlobalHotKeyOs {
 
 // ---- a downloaded file handed to other programs (#1496, fileclip.rs) ---------------------------
 
+/// Show `folder` in the Explorer window already open on it, in front (out of the taskbar when it
+/// was minimized), with `file` selected (#3627). False when no window shows it or one can't be
+/// used; nothing was changed then, and the caller opens a new window.
+///
+/// Not `SHOpenFolderAndSelectItems`: Microsoft doesn't say that it uses an open window, on
+/// Windows 11 it selects in a tab that stays behind another one, and opening a window it can
+/// leave the file unselected and still say it worked. Explorer's own list of its windows
+/// (`IShellWindows`) says which window shows what, and the window's view selects the file.
+///
+/// Waits for Explorer: called on a thread of its own, never the window's.
+pub fn show_in_open_window(folder: &std::path::Path, file: Option<&std::ffi::OsStr>) -> bool {
+    use crate::launch::folders::{ACT, LOOK, in_time};
+    let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.to_owned());
+    let file = file.map(std::ffi::OsStr::to_owned);
+    in_time(LOOK, ACT, move |go| {
+        open_folders::show(&folder, file.as_deref(), go)
+    })
+}
+
+/// Explorer's open windows, and what each shows.
+mod open_folders {
+    use std::ffi::{OsStr, OsString};
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use std::path::Path;
+
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::System::Com::{
+        CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        CoTaskMemFree, CoUninitialize, IServiceProvider,
+    };
+    use windows::Win32::System::Variant::VARIANT;
+    use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+    use windows::Win32::UI::Shell::{
+        GPFIDL_DEFAULT, IFolderView, IPersistFolder2, IShellBrowser, IShellFolder, IShellView,
+        IShellWindows, SHBindToObject, SHGetPathFromIDListEx, SID_STopLevelBrowser,
+        SVGIO_SELECTION, SVSI_DESELECTOTHERS, SVSI_ENSUREVISIBLE, SVSI_FOCUSED, SVSI_SELECT,
+        ShellWindows,
+    };
+    use windows::core::{Interface, PCWSTR, Result, w};
+
+    /// COM on this thread, until dropped.
+    struct Apartment;
+
+    impl Apartment {
+        fn enter() -> Result<Apartment> {
+            // SAFETY: this thread is ours alone (`in_time`); paired with the drop.
+            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok()?;
+            Ok(Apartment)
+        }
+    }
+
+    impl Drop for Apartment {
+        fn drop(&mut self) {
+            // SAFETY: pairs the successful CoInitializeEx of `enter`, on the same thread.
+            unsafe { CoUninitialize() };
+        }
+    }
+
+    /// An item list the shell gave us, freed once.
+    pub(super) struct Items(pub(super) *mut ITEMIDLIST);
+
+    impl Drop for Items {
+        fn drop(&mut self) {
+            // SAFETY: allocated by the shell with COM's allocator, and ours; null is allowed.
+            unsafe { CoTaskMemFree(Some(self.0 as *const _)) };
+        }
+    }
+
+    /// A window showing the folder.
+    struct Window {
+        hwnd: windows_sys::Win32::Foundation::HWND,
+        shell_view: IShellView,
+        view: IFolderView,
+        /// The file to select, as its folder names it.
+        file: Option<(IShellFolder, Items)>,
+    }
+
+    /// `super::show_in_open_window`, on its thread; `go` is asked before anything is changed.
+    pub(super) fn show(folder: &Path, file: Option<&OsStr>, go: &dyn Fn() -> bool) -> bool {
+        let _com = match Apartment::enter() {
+            Ok(com) => com,
+            Err(e) => {
+                tracing::warn!("open folder: no COM: {e}");
+                return false;
+            }
+        };
+        match find(folder, file) {
+            Ok(Some(window)) => go() && window.show(),
+            Ok(None) => false,
+            Err(e) => {
+                tracing::warn!("open folder: Explorer's windows can't be read: {e}");
+                false
+            }
+        }
+    }
+
+    /// The window showing `folder`. By its path first, which asks no disk; then by the folder
+    /// itself, for one written another way (a short name, a junction).
+    fn find(folder: &Path, file: Option<&OsStr>) -> Result<Option<Window>> {
+        let written = find_where(file, |shown| same_folder(shown, folder))?;
+        if written.is_some() {
+            return Ok(written);
+        }
+        let Some(ours) = Place::of(folder) else {
+            return Ok(None);
+        };
+        find_where(file, |shown| {
+            Place::of(Path::new(shown)).is_some_and(|theirs| theirs == ours)
+        })
+    }
+
+    /// The window whose folder `wanted` accepts: one that isn't minimized if there is one.
+    fn find_where(file: Option<&OsStr>, wanted: impl Fn(&OsStr) -> bool) -> Result<Option<Window>> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::IsIconic;
+        let mut minimized = None;
+        // SAFETY: COM objects made and used on this thread only, inside its apartment.
+        unsafe {
+            let all: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
+            for i in 0..all.Count()? {
+                // A window closing meanwhile, or another program's in the list, is passed over.
+                let browser = all
+                    .Item(&VARIANT::from(i))
+                    .and_then(|w| w.cast::<IServiceProvider>())
+                    .and_then(|w| w.QueryService::<IShellBrowser>(&SID_STopLevelBrowser));
+                let Ok(browser) = browser else { continue };
+                let Ok(Some(window)) = showing(&browser, file, &wanted) else {
+                    continue;
+                };
+                if IsIconic(window.hwnd) == 0 {
+                    return Ok(Some(window));
+                }
+                minimized.get_or_insert(window);
+            }
+        }
+        Ok(minimized)
+    }
+
+    /// The window of `browser` (a window, or a tab of one) when `wanted` accepts the
+    /// folder it shows now.
+    ///
+    /// # Safety
+    /// On the thread, and inside the apartment, `browser` was made in.
+    unsafe fn showing(
+        browser: &IShellBrowser,
+        file: Option<&OsStr>,
+        wanted: &impl Fn(&OsStr) -> bool,
+    ) -> Result<Option<Window>> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GA_ROOT, GetAncestor, IsHungAppWindow, IsWindowVisible,
+        };
+        // SAFETY: as this function's; the window handles are only asked about.
+        unsafe {
+            let own = browser.GetWindow()?;
+            let hwnd = GetAncestor(own.0, GA_ROOT);
+            // Explorer keeps windows ready that nobody has seen yet.
+            if hwnd.is_null() || IsWindowVisible(hwnd) == 0 || IsHungAppWindow(hwnd) != 0 {
+                return Ok(None);
+            }
+            let shell_view = browser.QueryActiveShellView()?;
+            let view: IFolderView = shell_view.cast()?;
+            let place = Items(view.GetFolder::<IPersistFolder2>()?.GetCurFolder()?);
+            if !path_of(&place).is_some_and(|p| wanted(&p)) {
+                return Ok(None);
+            }
+            if !in_front_tab(HWND(hwnd), own) {
+                tracing::info!("open folder: open in a tab behind another one, not used");
+                return Ok(None);
+            }
+            let file = match file {
+                Some(name) => Some(item_in(&place, name)?),
+                None => None,
+            };
+            Ok(Some(Window {
+                hwnd,
+                shell_view,
+                view,
+                file,
+            }))
+        }
+    }
+
+    /// Whether the tab `tab` is the one the window `window` shows. Windows 11's tabs are child
+    /// windows, the one shown above the others; there is no call to bring another one up, and a
+    /// window in front on another folder would be worse than a new one. Windows without tabs have
+    /// no such child.
+    fn in_front_tab(window: HWND, tab: HWND) -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowExW;
+        let class = w!("ShellTabWindowClass");
+        // SAFETY: a query; the class name is a NUL-ended constant, and no title is asked for.
+        let first = unsafe {
+            FindWindowExW(
+                window.0,
+                std::ptr::null_mut(),
+                class.as_ptr(),
+                std::ptr::null(),
+            )
+        };
+        first.is_null() || first == tab.0
+    }
+
+    /// The path an item list stands for: the same for a folder reached through This PC or Quick
+    /// access. None for a place that is no folder of a disk (a library, a search).
+    pub(super) fn path_of(items: &Items) -> Option<OsString> {
+        // The longest path Windows has.
+        let mut path = vec![0u16; 32_768];
+        // SAFETY: a list the shell made, alive for the call, which writes at most `path`'s length.
+        let known = unsafe { SHGetPathFromIDListEx(items.0, &mut path, GPFIDL_DEFAULT) };
+        let end = path.iter().position(|&c| c == 0)?;
+        (known.as_bool() && end > 0).then(|| OsString::from_wide(&path[..end]))
+    }
+
+    /// Whether two paths are the same folder's as they are written: in any case, as Windows
+    /// compares names, with or without a last `\` and the long paths' `\\?\`, a drive letter given
+    /// by `subst` or to a network folder read as what it stands for. No disk or network is asked.
+    pub(super) fn same_folder(a: &OsStr, b: &Path) -> bool {
+        use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
+        let (a, b) = (written(a), written(b.as_os_str()));
+        let a: Vec<u16> = a.encode_wide().collect();
+        let b: Vec<u16> = b.encode_wide().collect();
+        // SAFETY: both buffers are read for the lengths given with them.
+        let order = unsafe {
+            CompareStringOrdinal(a.as_ptr(), a.len() as i32, b.as_ptr(), b.len() as i32, 1)
+        };
+        !a.is_empty() && order == CSTR_EQUAL
+    }
+
+    /// `path` in one way of writing it (see [`same_folder`]).
+    fn written(path: &OsStr) -> OsString {
+        let mut path = plain(path);
+        // `subst` may stand on another `subst`: a few steps, never round in circles.
+        for _ in 0..4 {
+            let Some(letter) = drive_letter(&path) else {
+                break;
+            };
+            let Some(place) = device_of(letter).and_then(|d| stands_for(&d)) else {
+                break;
+            };
+            let rest = path.encode_wide().skip(2);
+            path = OsString::from_wide(&place.encode_wide().chain(rest).collect::<Vec<u16>>());
+        }
+        path
+    }
+
+    /// `path` with `\` only, none at its end, and without the long paths' `\\?\`.
+    fn plain(path: &OsStr) -> OsString {
+        let slash = u16::from(b'\\');
+        let mut p: Vec<u16> = path
+            .encode_wide()
+            .map(|c| if c == u16::from(b'/') { slash } else { c })
+            .collect();
+        let long: Vec<u16> = r"\\?\".encode_utf16().collect();
+        let long_share: Vec<u16> = r"\\?\UNC\".encode_utf16().collect();
+        if p.starts_with(&long_share) {
+            // `\\?\UNC\server` is `\\server`.
+            p.drain(2..long_share.len());
+        } else if p.starts_with(&long) {
+            p.drain(..long.len());
+        }
+        while p.last() == Some(&slash) {
+            p.pop();
+        }
+        OsString::from_wide(&p)
+    }
+
+    /// The letter `path` starts with, `C:` and what follows.
+    fn drive_letter(path: &OsStr) -> Option<u8> {
+        let mut c = path.encode_wide();
+        let letter = u8::try_from(c.next()?).ok()?;
+        (letter.is_ascii_alphabetic() && c.next() == Some(u16::from(b':'))).then_some(letter)
+    }
+
+    /// What Windows has the drive `letter` stand for, from its own table: neither the disk nor a
+    /// server is asked.
+    fn device_of(letter: u8) -> Option<String> {
+        use windows_sys::Win32::Storage::FileSystem::QueryDosDeviceW;
+        let drive = [u16::from(letter), u16::from(b':'), 0];
+        let mut device = vec![0u16; 32_768];
+        // SAFETY: a NUL-ended name, and a writable buffer of the length given.
+        let n =
+            unsafe { QueryDosDeviceW(drive.as_ptr(), device.as_mut_ptr(), device.len() as u32) };
+        let end = device.iter().position(|&c| c == 0)?;
+        (n > 0 && end > 0).then(|| String::from_utf16_lossy(&device[..end]))
+    }
+
+    /// The folder a drive's `device` stands for: `\??\C:\a b` after `subst`, and for a network
+    /// folder's letter its server and share after the letter
+    /// (`\Device\LanmanRedirector\;Z:0000000000012345\server\share`). None for a disk of its own.
+    pub(super) fn stands_for(device: &str) -> Option<OsString> {
+        if let Some(folder) = device.strip_prefix(r"\??\") {
+            return Some(plain(OsStr::new(&format!(r"\\?\{folder}"))));
+        }
+        let (_, mut share) = device.split_once(r"\;")?;
+        // The network's own name can come before the letter, after a `;` too.
+        while let Some((_, rest)) = share.split_once('\\') {
+            share = rest;
+            if !share.starts_with(';') {
+                break;
+            }
+        }
+        Some(plain(OsStr::new(&format!(r"\\{share}"))))
+    }
+
+    /// Whether `path` is on a drive of this computer, so that opening it asks no server, which
+    /// may never answer.
+    pub(super) fn on_this_computer(path: &Path) -> bool {
+        drive_letter(&written(path.as_os_str())).is_some()
+    }
+
+    /// A folder itself, however its path is written: its volume and its number there, and where
+    /// Windows says it is (a copied disk keeps the numbers of the first).
+    pub(super) struct Place {
+        volume: u64,
+        number: [u8; 16],
+        path: Option<std::path::PathBuf>,
+        /// Held open while it is compared: a number is a folder's only as long as it is there.
+        _open: std::fs::File,
+    }
+
+    impl Place {
+        /// None for a folder on the network, one that is gone, or a disk that gives no numbers.
+        pub(super) fn of(folder: &Path) -> Option<Place> {
+            use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_FLAG_BACKUP_SEMANTICS, FILE_ID_INFO, FILE_READ_ATTRIBUTES, FileIdInfo,
+                GetFileInformationByHandleEx,
+            };
+            if !on_this_computer(folder) {
+                return None;
+            }
+            // Links are followed: what they lead to is what a window shows.
+            let open = std::fs::OpenOptions::new()
+                .access_mode(FILE_READ_ATTRIBUTES)
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+                .open(folder)
+                .ok()?;
+            // SAFETY: every field of this output structure admits zero.
+            let mut id: FILE_ID_INFO = unsafe { std::mem::zeroed() };
+            // SAFETY: a live handle, and a writable structure of the size given.
+            let known = unsafe {
+                GetFileInformationByHandleEx(
+                    open.as_raw_handle(),
+                    FileIdInfo,
+                    (&mut id as *mut FILE_ID_INFO).cast(),
+                    size_of::<FILE_ID_INFO>() as u32,
+                )
+            };
+            if known == 0 {
+                // Windows 7, and disks that only know the older question.
+                id = super::file_index(&open).ok()?;
+            }
+            (id.FileId.Identifier != [0; 16]).then(|| Place {
+                volume: id.VolumeSerialNumber,
+                number: id.FileId.Identifier,
+                path: super::torrent_file_path(&open).ok(),
+                _open: open,
+            })
+        }
+    }
+
+    impl PartialEq for Place {
+        fn eq(&self, other: &Place) -> bool {
+            let elsewhere = match (&self.path, &other.path) {
+                (Some(a), Some(b)) => a != b,
+                _ => false,
+            };
+            self.volume == other.volume && self.number == other.number && !elsewhere
+        }
+    }
+
+    /// The file `name` as the folder `place` names it; an error when it isn't there.
+    pub(super) fn item_in(place: &Items, name: &OsStr) -> Result<(IShellFolder, Items)> {
+        let name: Vec<u16> = name.encode_wide().chain(Some(0)).collect();
+        let mut item = std::ptr::null_mut();
+        // SAFETY: a list the shell made and a NUL-ended name, alive for the calls; `item` receives
+        // a list that is ours to free.
+        unsafe {
+            let folder: IShellFolder = SHBindToObject(None, place.0, None)?;
+            folder.ParseDisplayName(
+                HWND::default(),
+                None,
+                PCWSTR(name.as_ptr()),
+                None,
+                &mut item,
+                std::ptr::null_mut(),
+            )?;
+            Ok((folder, Items(item)))
+        }
+    }
+
+    impl Window {
+        /// Bring it in front and select its file. False when it refused the file, so a new window
+        /// is needed after all.
+        fn show(self) -> bool {
+            // MDM's own right to the foreground: it is in front as its button is pressed, or was
+            // handed the browser's (`super::pass_foreground`).
+            let front = super::bring_forward(self.hwnd);
+            let selected = match &self.file {
+                None => true,
+                Some((folder, item)) => match self.select(folder, item) {
+                    Ok(selected) => selected,
+                    Err(e) => {
+                        tracing::warn!("open folder: the open window refused the file: {e}");
+                        return false;
+                    }
+                },
+            };
+            tracing::info!("open folder: already open (in front {front}, selected {selected})");
+            true
+        }
+
+        /// Select `item` alone, and look that it is. The view learns of a new file a moment after
+        /// it is there, so it is asked again for 2 s.
+        fn select(&self, folder: &IShellFolder, item: &Items) -> Result<bool> {
+            let how = SVSI_SELECT.0 | SVSI_DESELECTOTHERS.0 | SVSI_ENSUREVISIBLE.0 | SVSI_FOCUSED.0;
+            for _ in 0..20 {
+                // SAFETY: the view and the item are this thread's, alive for the call.
+                unsafe { self.shell_view.SelectItem(item.0, how as u32)? };
+                if self.selected(folder, item).unwrap_or(false) {
+                    return Ok(true);
+                }
+                // sleep-ok: a pause between two looks at the view, on this thread of its own.
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            Ok(false)
+        }
+
+        /// Whether `item` is the one selected.
+        fn selected(&self, folder: &IShellFolder, item: &Items) -> Result<bool> {
+            // SAFETY: the view, the folder and the lists are this thread's, alive for the calls.
+            unsafe {
+                if self.view.ItemCount(SVGIO_SELECTION)? != 1 {
+                    return Ok(false);
+                }
+                let focused = Items(self.view.Item(self.view.GetFocusedItem()?)?);
+                let order = folder.CompareIDs(LPARAM(0), focused.0, item.0);
+                // The order is the result's low word; 0, the same item.
+                Ok(order.is_ok() && order.0 & 0xFFFF == 0)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod open_folders_tests {
+    use super::open_folders::{
+        Items, Place, item_in, on_this_computer, path_of, same_folder, stands_for,
+    };
+    use std::ffi::OsStr;
+    use std::path::{Path, PathBuf};
+
+    fn same_place(a: &Path, b: &Path) -> bool {
+        Place::of(a).unwrap() == Place::of(b).unwrap()
+    }
+
+    #[test]
+    fn a_folder_is_known_however_its_path_is_written() {
+        let same = |a: &str, b: &str| same_folder(OsStr::new(a), Path::new(b));
+        for (a, b) in [
+            (r"C:\Users\Me\Downloads", r"c:\users\me\downloads\"),
+            (r"C:\Ünï\تنزيلات", r"C:\ÜNÏ\تنزيلات"),
+            (r"D:\", r"D:\"),
+            (r"C:\a b", r"C:/a b"),
+            (r"C:\long", r"\\?\C:\long"),
+            (r"\\nas\share\new", r"\\?\UNC\NAS\share\new"),
+        ] {
+            assert!(same(a, b), "{a} and {b}");
+            assert!(same(b, a), "{b} and {a}");
+        }
+        for (a, b) in [
+            (r"C:\Downloads", r"C:\Downloads\Video"),
+            (r"C:\Downloads", r"D:\Downloads"),
+            (r"C:\Downloads", r"C:\Downloads 2"),
+            ("", ""),
+        ] {
+            assert!(!same(a, b), "{a} and {b}");
+        }
+    }
+
+    /// Drives that stand for a folder: `subst`'s, and network folders' letters.
+    #[test]
+    fn a_drive_that_stands_for_a_folder_is_that_folder() {
+        let stands = |d: &str| stands_for(d).map(|p| p.to_string_lossy().into_owned());
+        for (device, folder) in [
+            (r"\??\C:\Users\a b\تنزيلات", Some(r"C:\Users\a b\تنزيلات")),
+            (r"\??\UNC\nas\share", Some(r"\\nas\share")),
+            (
+                r"\Device\LanmanRedirector\;Z:0000000000012345\nas\share\new",
+                Some(r"\\nas\share\new"),
+            ),
+            (
+                r"\Device\Mup\;LanmanRedirector\;Z:0000000000012345\nas\share",
+                Some(r"\\nas\share"),
+            ),
+            (r"\Device\HarddiskVolume3", None),
+            (r"\Device\CdRom0", None),
+        ] {
+            assert_eq!(stands(device).as_deref(), folder, "{device}");
+        }
+    }
+
+    /// A folder on the network is never opened to be compared: a server that is gone would hold
+    /// the look.
+    #[test]
+    fn a_network_folder_is_compared_by_its_path_only() {
+        for share in [r"\\nas\share\new", r"\\?\UNC\nas\share\new", "//nas/share"] {
+            assert!(!on_this_computer(Path::new(share)), "{share}");
+            assert!(Place::of(Path::new(share)).is_none(), "{share}");
+        }
+        assert!(on_this_computer(&std::env::temp_dir()));
+    }
+
+    /// The 8.3 name Windows keeps for `path`, where the disk keeps them.
+    fn short_name(path: &Path) -> Option<PathBuf> {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
+        let long = super::open_with_file(path);
+        let mut short = [0u16; 1024];
+        // SAFETY: a NUL-ended path, and a writable buffer of the length given.
+        let n = unsafe { GetShortPathNameW(long.as_ptr(), short.as_mut_ptr(), short.len() as u32) };
+        assert!(
+            (1..1024).contains(&n),
+            "{}",
+            std::io::Error::last_os_error()
+        );
+        let short = PathBuf::from(std::ffi::OsString::from_wide(&short[..n as usize]));
+        (short.file_name() != path.file_name()).then_some(short)
+    }
+
+    /// The same folder by its short name and through a junction; two folders side by side are two.
+    #[test]
+    fn a_folder_is_itself_by_any_name() {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("A long download folder");
+        let other = root.path().join("A long download folder 2");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::create_dir(&other).unwrap();
+        assert!(same_place(&folder, &folder));
+        assert!(!same_place(&folder, &other));
+
+        let junction = root.path().join("junction");
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .args([&junction, &folder])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+        assert!(!same_folder(junction.as_os_str(), &folder));
+        assert!(same_place(&junction, &folder));
+        assert!(!same_place(&junction, &other));
+
+        match short_name(&folder) {
+            Some(short) => {
+                assert!(!same_folder(short.as_os_str(), &folder), "{short:?}");
+                assert!(same_place(&short, &folder), "{short:?}");
+                assert!(!same_place(&short, &other), "{short:?}");
+            }
+            None => eprintln!("this disk keeps no short names: not tried"),
+        }
+        // The junction alone, before the folder it leads to.
+        std::fs::remove_dir(&junction).unwrap();
+        assert!(folder.is_dir());
+        assert!(Place::of(&root.path().join("gone")).is_none());
+    }
+
+    /// The shell's own calls the look rests on, with names of several scripts and spaces; no
+    /// window is opened.
+    #[test]
+    fn a_folder_s_item_list_gives_its_path_and_its_files() {
+        use windows::Win32::UI::Shell::SHParseDisplayName;
+        super::com_on_this_thread();
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("تنزيلات 日本語 a b");
+        std::fs::create_dir(&dir).unwrap();
+        let name = OsStr::new("ملف 第1話 (1).tar.gz");
+        std::fs::write(dir.join(name), b"x").unwrap();
+        let wide = super::open_with_file(&dir);
+        let mut items = std::ptr::null_mut();
+        // SAFETY: a NUL-ended path alive for the call; the list it gives is freed by `Items`.
+        unsafe {
+            SHParseDisplayName(
+                windows::core::PCWSTR(wide.as_ptr()),
+                None,
+                &mut items,
+                0,
+                None,
+            )
+        }
+        .unwrap();
+        let items = Items(items);
+        let path = path_of(&items).unwrap();
+        // The path itself may be written another way: the test's folder can hold a short name.
+        assert!(same_place(Path::new(&path), &dir), "{path:?} for {dir:?}");
+        assert!(item_in(&items, name).is_ok());
+        assert!(item_in(&items, OsStr::new("gone.zip")).is_err());
+    }
+
+    /// Explorer's list is read (or can't be, where Explorer doesn't run) and nothing changes: no
+    /// window shows a folder made just now.
+    #[test]
+    fn a_folder_no_window_shows_is_not_open() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("a.zip"), b"x").unwrap();
+        let file = Some(OsStr::new("a.zip"));
+        assert!(!super::show_in_open_window(dir.path(), file));
+        assert!(!super::show_in_open_window(dir.path(), None));
+    }
+}
+
 /// Let the program MDM starts now come to the front (#1496): the right the browser's native
 /// host passed to MDM (`AllowSetForegroundWindow` on MDM's process) is passed on to any, so a
 /// file opened, Explorer's window or the share sheet asked for from the browser popup's list
@@ -14468,4 +15872,87 @@ pub fn network_state() -> Option<crate::metered::NetState> {
 #[cfg(target_vendor = "win7")]
 pub fn network_state() -> Option<crate::metered::NetState> {
     None
+}
+
+/// Run `start` (a helper's start, `mdm_tools::proc::set_quiet_start`) with Windows' critical error
+/// dialogs off, as the program it starts takes this process' error mode. Put back after: a program
+/// the user opens from MDM keeps Windows' own message about a missing DLL.
+pub fn without_error_dialogs(start: &mut dyn FnMut()) {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        GetErrorMode, SEM_FAILCRITICALERRORS, SetErrorMode,
+    };
+    // SAFETY: both calls take and give plain flags of this process.
+    let before = unsafe { GetErrorMode() };
+    // SAFETY: as above.
+    unsafe { SetErrorMode(before | SEM_FAILCRITICALERRORS) };
+    start();
+    // SAFETY: as above.
+    unsafe { SetErrorMode(before) };
+}
+
+#[cfg(test)]
+mod error_dialog_tests {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        GetErrorMode, SEM_FAILCRITICALERRORS, SetErrorMode,
+    };
+
+    const SAY: &str = "MDM_TEST_SAY_ERROR_MODE";
+    const ALONE: &str = "MDM_TEST_ERROR_MODE_ALONE";
+
+    /// The helper of the test below: this test program again, saying the mode it was given.
+    #[test]
+    fn says_its_error_mode() {
+        if std::env::var_os(SAY).is_some() {
+            // SAFETY: gives plain flags.
+            println!("error mode {}.", unsafe { GetErrorMode() });
+        }
+    }
+
+    /// A helper is started with Windows' error dialogs off, and MDM's own mode is as it was. In a
+    /// process of its own: the mode is the whole process', and other tests start helpers too.
+    #[test]
+    fn a_helper_that_cannot_start_shows_no_dialog() {
+        use std::io::Read;
+        if std::env::var_os(ALONE).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "win32::error_dialog_tests::a_helper_that_cannot_start_shows_no_dialog",
+                    "--nocapture",
+                ])
+                .env(ALONE, "1")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                out.status.success() && said.contains("1 passed"),
+                "{said}{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            return;
+        }
+        // A shell (Git's) may have started the tests with the dialogs off already.
+        // SAFETY: plain flags.
+        unsafe { SetErrorMode(0) };
+        mdm_tools::proc::set_quiet_start(super::without_error_dialogs);
+        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+        cmd.args([
+            "--exact",
+            "win32::error_dialog_tests::says_its_error_mode",
+            "--nocapture",
+        ])
+        .env(SAY, "1");
+        let mut helper = mdm_tools::proc::spawn(cmd, "the test").unwrap();
+        let mut said = String::new();
+        let mut out = helper.child.stdout.take().unwrap();
+        out.read_to_string(&mut said).unwrap();
+        let mode: u32 = said
+            .split_once("error mode ")
+            .and_then(|(_, rest)| rest.split_once('.'))
+            .and_then(|(mode, _)| mode.parse().ok())
+            .unwrap_or_else(|| panic!("no mode in {said:?}"));
+        assert_eq!(mode & SEM_FAILCRITICALERRORS, SEM_FAILCRITICALERRORS);
+        // SAFETY: gives plain flags.
+        assert_eq!(unsafe { GetErrorMode() }, 0, "MDM's own mode is put back");
+    }
 }

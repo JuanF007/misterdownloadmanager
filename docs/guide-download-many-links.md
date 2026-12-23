@@ -24,7 +24,7 @@ MDM reads the clipboard only when you choose the command. If what you copied hol
 
 ## Every link on a web page
 
-With the [browser add-on](browser-integration.md), right-click the page and choose **Download all links with Mister Download Manager**. To take only some of them, select the part of the page that holds them, right-click the selection and choose **Download selected links with Mister Download Manager**. The links go to **Link grabber**, to tick there.
+With the [browser add-on](browser-integration.md), right-click the page and choose **Download all links with Mister Download Manager**. To take only some of them, select the part of the page that holds them, right-click the selection and choose **Download selected links with Mister Download Manager**. The links go to **Link grabber**, to tick there. A selection without a link works too, when addresses are written in it as text.
 
 ## Numbered files
 

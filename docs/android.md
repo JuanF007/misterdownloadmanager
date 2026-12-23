@@ -14,9 +14,28 @@ one.)
 
 Open the file on the phone and let Android install it. The APK is the **full edition**. A
 **Google Play edition** is coming to Google Play; it never downloads from YouTube or its video
-servers, and never updates its helper programs by itself (the store updates the app). Everything
+servers, and never updates itself or its helper programs (the store updates the app). Everything
 else is the same. How the computer treats the two editions when you send a download:
 [Control MDM from your phone](remote-control.md#editions).
+
+## Update it
+
+After 0.6.1, the APK from GitHub updates itself in the app. When a newer version is out, a notice
+over your downloads says so, and **Settings → About → Check for updates** looks at any time.
+**Update now** downloads the new version from GitHub, checks it and hands it to Android, which asks
+you before it installs anything. Your list, settings and downloads stay.
+
+- The first time, MDM asks whether it may update from GitHub, and Android asks you to allow MDM to
+  install apps: turn on **Allow from this source**, then come back.
+- On mobile data MDM asks first, and says the size.
+- With downloads running, the update waits for them, or pauses them and resumes them after.
+- MDM refuses a file that isn't signed by the same publisher as the copy you have.
+- **Later** asks again another time; **Skip this version** waits for the next one. To stop the
+  look at every start, turn off **Check for updates at every start** on the same page.
+
+A copy from an app store such as F-Droid is best updated there: Android can't update it with
+GitHub's file when the store signed it with its own key. The Google Play edition updates through
+Google Play only.
 
 ## What is there
 
@@ -53,6 +72,45 @@ the screens.
 
 In any app, **Share** a link and choose MDM: its **Add link** sheet opens with the address filled in.
 MDM can also be the phone's browser (see [The browser on Android](android-browser.md)).
+
+## Downloads from your browser
+
+Some Android browsers can hand their downloads to another app. After version 0.6.1, MDM takes them
+with what the browser sends: the address, and when it gives them the file name, the page it came
+from (the Referer), the browser's User-Agent and its cookies, for that one download. **Add link**
+opens filled in, and nothing downloads until you tap **Start download**, even with **Ask before each
+download** off.
+
+- **Kiwi Browser**: in its **Settings → Downloads**, turn on **External download manager** and pick
+  MDM.
+- **Vivaldi**: **Settings → Content Settings → Downloads → External download manager**, then pick MDM.
+- **Firefox**: turn on its external download manager setting, then pick MDM when it asks what to
+  download a file with.
+
+These browsers send the address, and Kiwi and Vivaldi the file name, but no cookies: a file only
+signed-in people get may be refused. For those, use MDM's own [browser](android-browser.md).
+
+Other browsers build their list in their own way. X Browser lists only the apps it knows, and so
+does Via: only their makers can add MDM. Where MDM isn't offered, **Share** the link to MDM.
+
+### For browser makers
+
+Start MDM with an `ACTION_VIEW` intent: the file's `http` or `https` address as its data, and its
+type (`application/octet-stream` when you don't know it). Android lists MDM for it
+(`com.misterdownloadmanager.android`, activity `com.misterdownloadmanager.android.DownloadLink`).
+With an app list of your own, that package and activity are the ones to add. All of these extras
+are optional:
+
+| What | Extra |
+|---|---|
+| File name | `filename`, `com.android.extra.filename` or `extra_filename`: a text |
+| Request headers | `android.media.intent.extra.HTTP_HEADERS`, `com.android.browser.headers`, `headers` or `extra_headers`: a `Bundle` of texts, or a `String[]` of names and values in turn. MDM reads `Cookie`, `Referer` and `User-Agent`, and no other header |
+| The same, one by one | `extra_cookies`, `extra_referer`, `extra_useragent`: a text each |
+| The page it came from | Android's own `Intent.EXTRA_REFERRER`, when there is no Referer above |
+
+An address with no type opens as a web page, unless a file name comes with it. An address over
+32 KB isn't taken; a name over 1 KB, a User-Agent over 1 KB, a Referer over 8 KB, cookies over
+32 KB and any header value with a line break are left out.
 
 ## Build it yourself
 

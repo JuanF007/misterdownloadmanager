@@ -186,7 +186,25 @@
     "message": "אין הרשאה להרחבה לקרוא אתר זה (גישת האתר של הדפדפן)."
   },
   "popup_alt": {
-    "message": "החזק את Alt תוך כדי לחיצה על קישור כדי לאפשר לדפדפן להוריד אותו."
+    "message": "החזק את $key$ תוך כדי לחיצה על קישור כדי לאפשר לדפדפן להוריד אותו.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "מדיה בדף זה"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "כתוביות בלבד"
+  },
+  "video_thumb_only": {
+    "message": "תמונה ממוזערת בלבד"
   },
   "video_failed": {
     "message": "Mister Download Manager אינו מותקן או לא הופעל"

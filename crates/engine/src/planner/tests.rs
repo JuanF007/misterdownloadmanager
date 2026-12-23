@@ -942,3 +942,20 @@ fn a_free_connection_helps_the_slowest_part_by_its_speed() {
     assert!((0.85..0.95).contains(&share), "nine times as fast: {share}");
     check_invariants(&p);
 }
+
+/// A part that has shown no speed yet counts as fast as the others, also before any connection
+/// has finished one (no `pace`): worker 1 has just begun the smaller part, worker 0's is helped.
+#[test]
+fn a_part_with_no_speed_yet_is_not_taken_for_the_slowest() {
+    let mut p = Planner::new(80 * MB, 16 * 1024);
+    p.assign(0, None).unwrap();
+    p.assign(1, None).unwrap();
+    // Worker 0 brought 10 MB over the last second (30 left); worker 1's 10 MB part is new.
+    assert_eq!(p.claim(0, 0, 10 * MB), Claim::Granted(10 * MB));
+    p.segs[0].since = Some(std::time::Instant::now() - std::time::Duration::from_secs(1));
+    p.segs[1].end = 50 * MB;
+    p.size = 50 * MB;
+    let a = p.assign(2, None).unwrap();
+    assert_eq!((a.from, a.to), (25 * MB, 40 * MB), "half of the 30 MB left");
+    check_invariants(&p);
+}

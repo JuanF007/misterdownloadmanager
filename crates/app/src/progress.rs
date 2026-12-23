@@ -22,8 +22,19 @@ const TITLE_H: f32 = if cfg!(windows) {
     0.0
 };
 
-/// Extra height added to the top tab pane for the deferred Rename row on Download status.
-const RENAME_DROP: f32 = 28.0;
+/// Extra height added to the top tab pane, for all the rows of Download status ([`row`]).
+const RENAME_DROP: f32 = 48.0;
+
+/// The distance between two rows of Download status. 20 points are whole pixels at every display
+/// scale in steps of 5 %, so the rows stay evenly spaced on the screen too (#3646), and the
+/// Rename box has room under the row above it.
+const ROW: f32 = 20.0;
+
+/// The baseline of Download status' row `n`: 0 the address, then Status, File size, Downloaded,
+/// Transfer rate, Time left, Resume capability, Server and Rename.
+const fn row(n: u8) -> f32 {
+    44.0 + ROW * n as f32
+}
 
 /// The frame applied to a progress window (Windows): its client size, pixels per point × 1000
 /// and its system menu's "Hide to the notification area" (translated, when there is one).
@@ -88,12 +99,107 @@ fn disabled() -> Color32 {
     crate::theme::colors().progress_label_disabled
 }
 
-/// The segment / piece bar's 13 rows, top to bottom: (not here yet, here, a connection's
-/// start), from the theme (IDM's gradients in the classic look; its dark variant dims the
-/// "not here yet" rows, a bright white strip in the dark window).
-fn seg_rows() -> impl Iterator<Item = (Color32, Color32, Color32)> {
-    let s = &crate::theme::colors().segments;
-    (0..13).map(|i| (s.missing[i], s.done[i], s.start[i]))
+/// The inside of the segment bar or of a torrent's piece bar, painted in the screen's own pixels
+/// (#3646: in points, each step covered two pixels at 200 %): all its runs in one mesh, each box
+/// on whole pixels. Counted left to right in every language, as a file is.
+struct Strip {
+    left: f32,
+    top: f32,
+    /// How many pixels wide it is.
+    cols: usize,
+    /// Its first column is the right one (a right-to-left interface).
+    rtl: bool,
+    ppp: f32,
+    /// Each row of pixels' colours: not here yet, here, a connection's start.
+    rows: Vec<[Color32; 3]>,
+    mesh: egui::Mesh,
+}
+
+/// What a run of a [`Strip`]'s columns shows.
+#[derive(Clone, Copy)]
+enum Part {
+    Missing,
+    Done,
+    Start,
+}
+
+impl Strip {
+    /// The bar's frame painted at `o`, and its inside, nothing here yet.
+    fn new(p: &egui::Painter, o: Pos2) -> Strip {
+        let (x0, y0) = (o.x + 17.0, o.y + 249.0);
+        let border = crate::theme::colors().segment_border;
+        fill(p, x0, y0, x0 + 512.0, y0, border);
+        fill(p, x0, y0 + 14.0, x0 + 512.0, y0 + 14.0, border);
+        fill(p, x0, y0, x0, y0 + 14.0, border);
+        fill(p, x0 + 512.0, y0, x0 + 512.0, y0 + 14.0, border);
+        let ppp = p.pixels_per_point();
+        let px = |v: f32| (v * ppp).round();
+        let inside = winui::rect(Rect::from_min_max(
+            pos2(x0 + 1.0, y0 + 1.0),
+            pos2(x0 + 512.0, y0 + 14.0),
+        ));
+        let (left, top) = (px(inside.left()), px(inside.top()));
+        let cols = (px(inside.right()) - left).max(1.0) as usize;
+        let rows = (px(inside.bottom()) - top).max(1.0) as usize;
+        let s = &crate::theme::colors().segments;
+        let mut strip = Strip {
+            left,
+            top,
+            cols,
+            rtl: winui::rtl(),
+            ppp,
+            rows: (0..rows)
+                .map(|y| [&s.missing, &s.done, &s.start].map(|c| shade(c, y, rows)))
+                .collect(),
+            mesh: egui::Mesh::default(),
+        };
+        strip.run(0, cols - 1, Part::Missing);
+        strip
+    }
+
+    /// A connection's start marker, in pixels: a point wide.
+    fn marker(&self) -> usize {
+        (self.ppp.round() as usize).max(1)
+    }
+
+    /// The columns `a` to `b` (inclusive) showing `part`.
+    fn run(&mut self, a: usize, b: usize, part: Part) {
+        let b = b.min(self.cols - 1);
+        if b < a {
+            return;
+        }
+        let (a, b) = if self.rtl {
+            (self.cols - 1 - b, self.cols - 1 - a)
+        } else {
+            (a, b)
+        };
+        let at =
+            |x: usize, y: usize| egui::pos2(self.left + x as f32, self.top + y as f32) / self.ppp;
+        for (y, colours) in self.rows.iter().enumerate() {
+            self.mesh.add_colored_rect(
+                egui::Rect::from_min_max(at(a, y), at(b + 1, y + 1)),
+                colours[part as usize],
+            );
+        }
+    }
+
+    fn paint(self, p: &egui::Painter) {
+        p.add(egui::Shape::mesh(self.mesh));
+    }
+}
+
+/// The colour of the row of pixels `y` of `rows` in a gradient of 13 (the theme's: IDM's in the
+/// classic look), blended between the two rows it falls between; a gradient's sharp change
+/// (the classic one's darker lower half) stays sharp.
+fn shade(gradient: &[Color32; 13], y: usize, rows: usize) -> Color32 {
+    let at = ((y as f32 + 0.5) * 13.0 / rows as f32 - 0.5).clamp(0.0, 12.0);
+    let (above, below) = (gradient[at.floor() as usize], gradient[at.ceil() as usize]);
+    let sharp = (0..3).any(|i| above[i].abs_diff(below[i]) > 48);
+    if sharp {
+        gradient[at.round() as usize]
+    } else {
+        above.lerp_to_gamma(below, at.fract())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1776,8 +1882,8 @@ fn hide_tab(ui: &mut Ui, o: Pos2) -> bool {
 const PAGE_TEXT_RIGHT: f32 = 520.0;
 
 impl Progress {
-    // The rows sit 7 px inside the page's frame at the top and at the bottom (with Rename right
-    // below Server), with a slightly wider break after Status, as before.
+    // The rows sit 7 px inside the page's frame at the top and at the bottom, one distance apart
+    // ([`ROW`]).
     fn status_page(
         &mut self,
         ui: &mut Ui,
@@ -1841,7 +1947,7 @@ impl Progress {
             ui,
             "url",
             33.0,
-            44.0,
+            row(0),
             // A video's stream, not its page (#795).
             item.file_address().as_str(),
             winui::TEXT(),
@@ -1850,12 +1956,12 @@ impl Progress {
         let (figures, explained) = self.figures(item, snap, frac, false);
         // Where each row sits on the page: its baseline and its value's column.
         const AT: [(f32, f32); 6] = [
-            (61.0, 102.0),
-            (80.0, 135.0),
-            (96.0, 135.0),
-            (112.0, 135.0),
-            (128.0, 135.0),
-            (145.0, 135.0),
+            (row(1), 102.0),
+            (row(2), 135.0),
+            (row(3), 135.0),
+            (row(4), 135.0),
+            (row(5), 135.0),
+            (row(6), 135.0),
         ];
         let rows: Vec<(&str, f32, f32, String)> = figures
             .into_iter()
@@ -1913,13 +2019,16 @@ impl Progress {
             }
         }
         if explained {
-            winui::paragraph(
+            // Above the Server row: a longer reason is cut there, whole on hover.
+            winui::paragraph_until(
+                ui,
                 p,
                 o.x + 33.0,
-                o.y + 80.0,
+                o.y + row(2),
                 &crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()),
                 winui::TEXT(),
                 o.x + PAGE_TEXT_RIGHT,
+                o.y + row(7) - 12.0,
                 16.0,
             );
         }
@@ -1938,7 +2047,7 @@ impl Progress {
                 ui,
                 "helper",
                 33.0,
-                161.0,
+                row(7),
                 &helper_line(&why),
                 winui::TEXT(),
                 false,
@@ -1949,11 +2058,11 @@ impl Progress {
         {
             // i18n: label before where a download's server is (its country and round trip)
             let label = crate::i18n::t("Server");
-            text(p, o.x + 33.0, o.y + 161.0, label, winui::TEXT());
+            text(p, o.x + 33.0, o.y + row(7), label, winui::TEXT());
             crate::whereis::line(
                 ui,
                 o.x + column.max(33.0 + winui::text_width(p, label).ceil() + 6.0),
-                o.y + 161.0,
+                o.y + row(7),
                 o.x + PAGE_TEXT_RIGHT,
                 seen.as_ref(),
                 &format!("progress-{}", item.id),
@@ -2131,8 +2240,11 @@ impl Progress {
     }
 
     fn rename_row(&mut self, ui: &mut Ui, p: &egui::Painter, o: Pos2, column: f32, item: &Item) {
-        let top = 171.0;
-        let base = top + 13.0;
+        // Right below the last row there is: a torrent and a gallery have no Server row.
+        let no_server =
+            (item.torrent.is_some() || item.gallery.is_some()) && item.video_helper().is_none();
+        let base = row(if no_server { 7 } else { 8 });
+        let top = base - 13.0;
         // i18n: noun: label before the deferred new file or folder name in the progress window
         let rename_label = crate::i18n::t("Rename");
         // i18n: verb: button that saves the deferred rename in the progress window
@@ -2554,36 +2666,29 @@ impl Progress {
 
 /// The segment bar as a piece map: a column is filled when the pieces under it are there.
 fn piece_bar(p: &egui::Painter, o: Pos2, pieces: &[bool]) {
-    let (x0, y0) = (o.x + 17.0, o.y + 249.0);
-    let border = crate::theme::colors().segment_border;
-    fill(p, x0, y0, x0 + 512.0, y0, border);
-    fill(p, x0, y0 + 14.0, x0 + 512.0, y0 + 14.0, border);
-    fill(p, x0, y0, x0, y0 + 14.0, border);
-    fill(p, x0 + 512.0, y0, x0 + 512.0, y0 + 14.0, border);
-    let ix = o.x + 18.0;
-    // Runs of equal columns, painted as one rectangle per row.
+    let mut strip = Strip::new(p, o);
+    let cols = strip.cols;
     let have = |c: usize| {
         if pieces.is_empty() {
             return false;
         }
-        let a = c * pieces.len() / 511;
-        let b = ((c + 1) * pieces.len() / 511).max(a + 1).min(pieces.len());
+        let a = c * pieces.len() / cols;
+        let b = ((c + 1) * pieces.len() / cols).max(a + 1).min(pieces.len());
         pieces[a..b].iter().all(|x| *x)
     };
+    // Runs of columns whose pieces are there, each one box a row.
     let mut c = 0usize;
-    while c < 511 {
-        let on = have(c);
-        let mut e = c;
-        while e + 1 < 511 && have(e + 1) == on {
-            e += 1;
+    while c < cols {
+        let from = c;
+        while c < cols && have(c) {
+            c += 1;
         }
-        for (row, cols) in seg_rows().enumerate() {
-            let v = if on { cols.1 } else { cols.0 };
-            let y = y0 + 1.0 + row as f32;
-            fill(p, ix + c as f32, y, ix + e as f32, y, v);
+        if c > from {
+            strip.run(from, c - 1, Part::Done);
         }
-        c = e + 1;
+        c += 1;
     }
+    strip.paint(p);
 }
 
 /// The Pieces tab's key, at the header's right: have / some / missing.
@@ -2951,26 +3056,28 @@ fn finishing_fraction(snap: Option<&Snapshot>) -> Option<f64> {
     s.finishing.map(|f| f.clamp(0.0, 1.0))
 }
 
-/// The columns a segment fills in the segment bar, from its start column's right to its end's
-/// left, `total` bytes across `width` columns: a finished segment reaches the next one's start
-/// column, so a finished download leaves no gap (#736). None when it fills none.
-fn segment_columns(start: u64, done: f64, total: u64, width: f64) -> Option<(f32, f32)> {
-    let col = |v: f64| (v / total as f64 * width).floor();
-    let first = col(start as f64);
-    let end = col((start as f64 + done).min(total as f64));
-    let last = (end - 1.0).min(width - 1.0);
-    (last > first).then_some(((first + 1.0) as f32, last as f32))
+/// The columns a segment fills in the segment bar, from its start marker's right (`marker`
+/// columns wide) to its end's left, `total` bytes across `width` columns: a finished segment
+/// reaches the next one's marker, so a finished download leaves no gap (#736). None when it fills
+/// none.
+fn segment_columns(
+    start: u64,
+    done: f64,
+    total: u64,
+    width: usize,
+    marker: usize,
+) -> Option<(usize, usize)> {
+    let col = |v: f64| (v / total as f64 * width as f64).floor() as usize;
+    let first = col(start as f64) + marker;
+    let end = col((start as f64 + done).min(total as f64)).min(width);
+    (end > first).then(|| (first, end - 1))
 }
 
-/// The custom-drawn segment bar (spec "Segment bar"): 13-row gradients, red start columns;
-/// `segments`: each one's start and bytes done, as drawn ([`Glide`]).
+/// The custom-drawn segment bar (spec "Segment bar"): a gradient, each connection's start marked
+/// in red; `segments`: each one's start and bytes done, as drawn ([`Glide`]).
 fn segment_bar(p: &egui::Painter, o: Pos2, item: &Item, segments: &[(u64, f64)]) {
+    let mut strip = Strip::new(p, o);
     let (x0, y0) = (o.x + 17.0, o.y + 249.0);
-    let border = crate::theme::colors().segment_border;
-    fill(p, x0, y0, x0 + 512.0, y0, border);
-    fill(p, x0, y0 + 14.0, x0 + 512.0, y0 + 14.0, border);
-    fill(p, x0, y0, x0, y0 + 14.0, border);
-    fill(p, x0 + 512.0, y0, x0 + 512.0, y0 + 14.0, border);
     for (x, y) in [
         (x0, y0),
         (x0 + 512.0, y0),
@@ -2979,33 +3086,17 @@ fn segment_bar(p: &egui::Painter, o: Pos2, item: &Item, segments: &[(u64, f64)])
     ] {
         px(p, x, y, crate::theme::colors().segment_corner);
     }
-    // Paint a run of columns [a, b] with one of the three row profiles.
-    let run = |a: f32, b: f32, which: usize| {
-        if b < a {
-            return;
+    if let Some(total) = item.size.filter(|t| *t > 0) {
+        let (cols, marker) = (strip.cols, strip.marker());
+        for &(start, done) in segments {
+            if let Some((a, b)) = segment_columns(start, done, total, cols, marker) {
+                strip.run(a, b, Part::Done);
+            }
+            let at = (start as f64 / total as f64 * cols as f64).floor() as usize;
+            strip.run(at, at + marker - 1, Part::Start);
         }
-        for (row, cols) in seg_rows().enumerate() {
-            let c = match which {
-                0 => cols.0,
-                1 => cols.1,
-                _ => cols.2,
-            };
-            fill(p, a, y0 + 1.0 + row as f32, b, y0 + 1.0 + row as f32, c);
-        }
-    };
-    let ix = o.x + 18.0;
-    run(ix, ix + 510.0, 0);
-    let Some(total) = item.size.filter(|t| *t > 0) else {
-        return;
-    };
-    let col = |v: f64| (v / total as f64 * 511.0).floor() as f32;
-    for &(start, done) in segments {
-        let sx = ix + col(start as f64);
-        if let Some((a, b)) = segment_columns(start, done, total, 511.0) {
-            run(ix + a, ix + b, 1);
-        }
-        run(sx, sx, 2);
     }
+    strip.paint(p);
 }
 
 /// What the Pause button does (`pause_button` says it): resume a stopped download, keep an
@@ -3757,24 +3848,128 @@ mod tests {
 
 #[cfg(test)]
 mod segment_tests {
-    use super::segment_columns;
+    use super::*;
+
+    /// A context with the window's own fonts.
+    fn lettered() -> egui::Context {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        crate::winui::install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx
+    }
+
+    fn receiving() -> Item {
+        let mut item = Item::new(
+            7,
+            "https://example.com/a.zip".parse().unwrap(),
+            std::path::PathBuf::from("a.zip"),
+            crate::model::Category::General,
+        );
+        item.size = Some(5110);
+        item.downloaded = 1000;
+        item.status = Status::Downloading;
+        item.resumable = Some(true);
+        item
+    }
+
+    /// #3646: the page's rows (the address to Rename) are one distance apart, in the screen's own
+    /// pixels, at every display scale.
+    #[test]
+    fn the_rows_are_evenly_spaced_at_every_scale() {
+        for scale in [1.0f32, 1.25, 1.5, 1.75, 2.0, 2.25] {
+            let ctx = lettered();
+            let item = receiving();
+            let mut p = Progress::new(7, true);
+            let shapes = crate::pixels::shapes_at(&ctx, scale, |ui| {
+                p.status_page(ui, Pos2::ZERO, &item, None, Some(0.2));
+            });
+            let labels = [
+                "Status",
+                "File size",
+                "Downloaded",
+                "Transfer rate",
+                "Time left",
+                "Resume capability",
+                "Server",
+                "Rename",
+            ];
+            let tops: Vec<i32> = labels
+                .iter()
+                .map(|label| {
+                    let at = shapes.iter().find_map(|s| match s {
+                        egui::Shape::Text(t) if t.galley.text() == *label => Some(t.pos.y),
+                        _ => None,
+                    });
+                    (at.unwrap_or_else(|| panic!("no {label}")) * scale).round() as i32
+                })
+                .collect();
+            let gaps: Vec<i32> = tops.windows(2).map(|w| w[1] - w[0]).collect();
+            assert!(gaps.iter().all(|g| *g == gaps[0]), "{scale}: {gaps:?}");
+        }
+    }
+
+    /// #3646: the connections bar is drawn in the screen's own pixels: a connection's fill ends
+    /// at the pixel its bytes reach, and the shading has a colour for each row of pixels. It runs
+    /// from the right in a right-to-left language.
+    #[test]
+    fn the_connections_bar_uses_every_pixel_of_the_screen() {
+        for (scale, rtl) in [1.0f32, 1.25, 1.5, 2.0]
+            .into_iter()
+            .flat_map(|s| [(s, false), (s, true)])
+        {
+            let _surface = winui::Surface::enter_if(rtl, 0.0, 548.0);
+            let ctx = lettered();
+            let item = receiving();
+            // One connection from the start, a little past a fifth of the file.
+            let done = 1013.0;
+            let shapes = crate::pixels::shapes_at(&ctx, scale, |ui| {
+                segment_bar(ui.painter(), Pos2::ZERO, &item, &[(0, done)]);
+            });
+            let drawn = crate::pixels::drawn(&shapes, scale);
+            let px = |v: f32| (v * scale).round() as i32;
+            let inside = winui::rect(Rect::from_min_max(pos2(18.0, 250.0), pos2(529.0, 263.0)));
+            let (top, bottom) = (px(inside.top()), px(inside.bottom()));
+            let row = top + (bottom - top) / 2;
+            // Its columns from the file's first byte to its last.
+            let mut along: Vec<i32> = (px(inside.left())..px(inside.right())).collect();
+            if rtl {
+                along.reverse();
+            }
+            let empty = drawn.get(&(along[along.len() - 1], row));
+            let end = along.iter().position(|x| drawn.get(&(*x, row)) == empty);
+            let reach = (done / 5110.0 * along.len() as f64).floor() as usize;
+            assert_eq!(end, Some(reach), "{scale}, rtl {rtl}: where the fill ends");
+            // The shading down a filled column: as many steps as rows of pixels.
+            let filled = along[reach - 1];
+            let column: Vec<Color32> = (top..bottom).map(|y| drawn[&(filled, y)]).collect();
+            let doubled = column.windows(2).filter(|w| w[0] == w[1]).count();
+            assert_eq!(doubled, 0, "{scale}: rows drawn twice in {column:?}");
+        }
+    }
 
     /// #736: two finished halves fill every column up to the next one's start, and the last one
     /// to the bar's end: no gap at 100 %.
     #[test]
     fn finished_segments_leave_no_gap() {
-        let (total, width) = (1000, 511.0);
-        assert_eq!(segment_columns(0, 500.0, total, width), Some((1.0, 254.0)));
+        let (total, width) = (1000, 511);
+        assert_eq!(segment_columns(0, 500.0, total, width, 1), Some((1, 254)));
         // The second one's start column is 255 (drawn red), its fill runs to the end.
         assert_eq!(
-            segment_columns(500, 500.0, total, width),
-            Some((256.0, 510.0))
+            segment_columns(500, 500.0, total, width, 1),
+            Some((256, 510))
         );
         // Under way: up to where it has come.
-        assert_eq!(segment_columns(0, 100.0, total, width), Some((1.0, 50.0)));
+        assert_eq!(segment_columns(0, 100.0, total, width, 1), Some((1, 50)));
         // Nothing yet, or less than a column: no fill.
-        assert_eq!(segment_columns(0, 0.0, total, width), None);
-        assert_eq!(segment_columns(500, 1.0, total, width), None);
+        assert_eq!(segment_columns(0, 0.0, total, width, 1), None);
+        assert_eq!(segment_columns(500, 1.0, total, width, 1), None);
+        // At 200 %: twice the columns, markers two wide, still no gap.
+        assert_eq!(segment_columns(0, 500.0, total, 1022, 2), Some((2, 510)));
+        assert_eq!(
+            segment_columns(500, 500.0, total, 1022, 2),
+            Some((513, 1021))
+        );
     }
 }
 

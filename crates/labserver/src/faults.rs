@@ -75,6 +75,14 @@ pub struct Faults {
     /// With `html` or `html_after`: the page without a `Content-Length`, chunked (#1460).
     #[serde(deserialize_with = "flag_opt")]
     pub html_chunked: Option<bool>,
+    /// Every answer is a small picture (a 1x1 PNG, 200) instead of the file (#3146): a server
+    /// answering a stream piece with only the picture it dresses its pieces with.
+    #[serde(deserialize_with = "flag_opt")]
+    pub picture: Option<bool>,
+    /// The first request for this path and query gets the picture (`picture`'s), every later
+    /// one the file (#3146).
+    #[serde(deserialize_with = "flag_opt")]
+    pub picture_first: Option<bool>,
     /// ETag / Last-Modified change every N requests (resume validation).
     pub etag_change_every: Option<u64>,
     /// ETag style: `weak` (W/"…"), `per-request` (a new strong ETag on every answer, same file,
@@ -148,6 +156,13 @@ pub struct Faults {
     /// `cf-mitigated: challenge` and a challenge page, as `browser_only`'s.
     #[serde(deserialize_with = "flag_opt")]
     pub refuse_browsers: Option<bool>,
+    /// The same names turned away without a word (Hetzner's speed test files, #3470): the
+    /// connection of a request whose `User-Agent` has `Mozilla/` closes before any answer.
+    #[serde(deserialize_with = "flag_opt")]
+    pub drop_browsers: Option<bool>,
+    /// The connection of a request whose `User-Agent` contains this closes before any answer
+    /// (`refuse_agent`, without a word).
+    pub drop_agent: Option<String>,
     /// A bot check whose challenge a browser passes by running its script (Cloudflare's "Just a
     /// moment...", #1494): every file request without the cookie [`CLEARANCE`] gets 403 with
     /// `cf-mitigated: challenge` and a page whose script, after this many milliseconds, sets
@@ -222,6 +237,8 @@ impl Faults {
             html_after: over.html_after.or(self.html_after),
             html_body: over.html_body.clone().or(self.html_body.clone()),
             html_chunked: over.html_chunked.or(self.html_chunked),
+            picture: over.picture.or(self.picture),
+            picture_first: over.picture_first.or(self.picture_first),
             etag_change_every: over.etag_change_every.or(self.etag_change_every),
             etag: over.etag.clone().or(self.etag.clone()),
             node: over.node.or(self.node),
@@ -244,6 +261,8 @@ impl Faults {
             refuse: over.refuse.or(self.refuse),
             browser_only: over.browser_only.or(self.browser_only),
             refuse_browsers: over.refuse_browsers.or(self.refuse_browsers),
+            drop_browsers: over.drop_browsers.or(self.drop_browsers),
+            drop_agent: over.drop_agent.clone().or(self.drop_agent.clone()),
             js_challenge: over.js_challenge.or(self.js_challenge),
             refuse_programs: over.refuse_programs.or(self.refuse_programs),
             refuse_ranges: over.refuse_ranges.or(self.refuse_ranges),
@@ -346,9 +365,11 @@ mod tests {
     #[test]
     fn flags_and_refusals() {
         let f = Faults::parse(
-            "once=1&html=0&no_range=true&require_cookie=sid=1&browser_only=1&refuse_browsers=1",
+            "once=1&html=0&no_range=true&require_cookie=sid=1&browser_only=1&refuse_browsers=1&drop_browsers=1",
         )
         .unwrap();
+        let agent = Faults::parse("drop_agent=Mister").unwrap();
+        assert_eq!(agent.drop_agent.as_deref(), Some("Mister"));
         let page = Faults::parse("html_type=none&html_cd=1&html_after=2").unwrap();
         let stub = Faults::parse("html_body=json&html_chunked=1").unwrap();
         assert_eq!(stub.html_body.as_deref(), Some("json"));
@@ -359,6 +380,7 @@ mod tests {
         assert_eq!(f.once, Some(true));
         assert_eq!(f.browser_only, Some(true));
         assert_eq!(f.refuse_browsers, Some(true));
+        assert_eq!(f.drop_browsers, Some(true));
         assert_eq!(f.html, Some(false));
         assert_eq!(f.no_range, Some(true));
         assert_eq!(f.require_cookie.as_deref(), Some("sid=1"));

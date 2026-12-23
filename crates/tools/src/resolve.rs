@@ -35,6 +35,9 @@ pub struct Video {
     /// `401+251-7`), when it says: whose sound is the one a page that doesn't say which
     /// language is its original comes with (#1961).
     pub picked: Vec<String>,
+    /// The page names a picture of the video ([`crate::cover::candidates`]), which Thumbnail only
+    /// saves (#3524).
+    pub thumbnail: bool,
 }
 
 impl Video {
@@ -180,6 +183,20 @@ struct RawVideo {
     #[serde(default)]
     direct: Option<bool>,
     extractor_key: Option<String>,
+    #[serde(default)]
+    thumbnail: serde_json::Value,
+    #[serde(default)]
+    thumbnails: serde_json::Value,
+}
+
+impl RawVideo {
+    /// The answer's pictures alone, as [`crate::cover::candidates`] reads them.
+    fn pictures(&mut self) -> serde_json::Value {
+        serde_json::json!({
+            "thumbnail": self.thumbnail.take(),
+            "thumbnails": self.thumbnails.take(),
+        })
+    }
 }
 
 /// One file of a subtitle language (its formats: srt, vtt, json3…); only the name is read.
@@ -443,6 +460,7 @@ fn page_reader(extractor_key: &str) -> bool {
 /// Parse `yt-dlp -J` output.
 pub fn parse(json: &[u8]) -> Option<Video> {
     let mut raw: RawVideo = serde_json::from_slice(json).ok()?;
+    let thumbnail = !crate::cover::candidates(&raw.pictures()).is_empty();
     // A video of one file is its own format (#1458): yt-dlp lists no `formats` then and leaves
     // that one's `url`, `format_id` and `ext` in the answer itself, as for a plain file whose
     // server doesn't say it is a video (`application/octet-stream`). Read as an empty list, it
@@ -527,6 +545,7 @@ pub fn parse(json: &[u8]) -> Option<Video> {
             .as_deref()
             .map(|ids| ids.split('+').map(|i| i.trim().to_owned()).collect())
             .unwrap_or_default(),
+        thumbnail,
     })
 }
 
@@ -806,10 +825,36 @@ pub fn subtitles_only(selector: &str) -> bool {
     selector == SUBS_ONLY
 }
 
-/// Download video's "Subtitles only" line (#2542), after `choices` when the page has subtitles
-/// or automatic captions (and something to download at all). The browser's quality menu lists
-/// it apart, as its own line (#2731: `VideoPick::subs_only`), not among the qualities.
-pub fn with_subtitles_only(mut choices: Vec<Choice>, v: &Video) -> Vec<Choice> {
+/// The selector of Download video's "Thumbnail only" choice (#3524): the video's picture is saved
+/// as a file (`<name>.jpg`, [`crate::cover`]), and no video or sound is downloaded.
+pub const THUMB_ONLY: &str = "thumb:";
+/// That choice's label (the app translates it).
+pub const THUMB_ONLY_LABEL: &str = "Thumbnail only";
+
+/// A selector that saves only the video's picture ([`THUMB_ONLY`]).
+pub fn thumbnail_only(selector: &str) -> bool {
+    selector == THUMB_ONLY
+}
+
+/// The "Thumbnail only" choice (#3524). A JPEG in its name: what nearly every picture is saved as.
+pub fn thumbnail_choice() -> Choice {
+    Choice {
+        label: THUMB_ONLY_LABEL.into(),
+        selector: THUMB_ONLY.into(),
+        ext: "jpg".into(),
+        ..Default::default()
+    }
+}
+
+/// Download video's lines that save no video or sound, after `choices` (when there is something
+/// to download at all): "Thumbnail only" (#3524; the window says so when the page names no
+/// picture), then "Subtitles only" (#2542) when the page has subtitles or automatic captions.
+/// The browser's quality menu lists them apart, as lines of their own (`VideoPick::thumb_only`,
+/// `VideoPick::subs_only`), not among the qualities.
+pub fn with_lines_alone(mut choices: Vec<Choice>, v: &Video) -> Vec<Choice> {
+    if !choices.is_empty() {
+        choices.push(thumbnail_choice());
+    }
     if !choices.is_empty() && (!v.subtitles.is_empty() || !v.automatic.is_empty()) {
         choices.push(Choice {
             label: SUBS_ONLY_LABEL.into(),
@@ -2223,6 +2268,7 @@ mod tests {
             needs_js_runtime: false,
             page_titled: false,
             picked: Vec::new(),
+            thumbnail: false,
         };
         let labels: Vec<String> = choices(&v, true)
             .into_iter()

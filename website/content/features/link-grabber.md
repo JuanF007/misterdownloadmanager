@@ -33,8 +33,9 @@ In **Add URL**, tick **Add the page's files instead of the page** and paste a we
 MDM reads the page and lists the files it links to (not the page itself, not other pages) in Link
 grabber, all ticked, in a package named after the page. Pick the ones you want with **Check all**
 and **Uncheck all**, a click, **Shift**+click for a run of rows, **Ctrl**+click to add or drop one,
-and **Space** to tick or untick the picked rows; only the ticked files become downloads. A page
-with no files, or an address that isn't a page, is added as it is, and MDM says so. The box stays
+and **Space** to tick or untick the picked rows; only the ticked files become downloads. Add URL
+stays open while the page is read; a page with no files, or an address that isn't a page, isn't
+added, and Add URL says so. The box stays
 as you left it. See [Link grabber](/help/link-grabber.html#where-links-come-from).
 
 ## Models, datasets and releases
@@ -90,3 +91,7 @@ the folder tree. See [Folders, Drive, GitHub and ZIPs](/features/pick-files.html
 
 A link site's **Click'n'Load** button can send its links, with their archive password, to Link
 grabber. It is off by default, works on this computer only and asks for each site.
+
+On an Android phone, the version after 0.6.1 takes the button in [MDM's own
+browser](/help/android-browser.html#clicknload): also off by default, and not in the Google Play
+version.

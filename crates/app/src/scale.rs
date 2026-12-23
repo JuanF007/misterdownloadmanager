@@ -132,12 +132,40 @@ fn test_screen() -> Option<Vec2> {
     })
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The work areas (screen pixels) of the screens a test has, instead of this computer's.
+    pub(crate) static TEST_WORK_AREAS: std::cell::RefCell<Vec<Rect>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The one of [`TEST_WORK_AREAS`] nearest to `at`, in points as [`work_area`] gives it.
+#[cfg(test)]
+fn test_work_area(ctx: &egui::Context, at: Pos2) -> Option<Rect> {
+    let ppp = ctx.pixels_per_point();
+    let far = |r: &Rect| r.distance_sq_to_pos(at * ppp);
+    TEST_WORK_AREAS.with_borrow(|areas| {
+        areas
+            .iter()
+            .min_by(|a, b| far(a).total_cmp(&far(b)))
+            .map(|a| Rect::from_min_max(a.min / ppp, a.max / ppp))
+    })
+}
+
 /// The monitor's work area around `at` (the screen without the taskbar), in points of the
 /// window being drawn; none where the window manager doesn't say (native Wayland, macOS),
-/// or in an off-screen test run (its windows are far off the screens and must stay there).
+/// or in an off-screen test run (its windows are far off the screens and must stay there) without
+/// a test screen.
 pub fn work_area(ctx: &egui::Context, at: Pos2) -> Option<Rect> {
+    #[cfg(test)]
+    if let Some(area) = test_work_area(ctx, at) {
+        return Some(area);
+    }
     if crate::offscreen() {
-        return None;
+        // With a test screen (`MDM_TEST_SCREEN`), its work area, the main window near its corner.
+        let ppp = ctx.pixels_per_point();
+        let from = Pos2::from(crate::offscreen_at()) - vec2(120.0, 60.0);
+        return test_screen().map(|s| Rect::from_min_size(from / ppp, vec2(s.x, s.y - 40.0) / ppp));
     }
     #[cfg(windows)]
     {
@@ -384,16 +412,73 @@ pub fn in_place_of(r: Rect, size: Vec2, rtl: bool) -> Option<Pos2> {
     Some(pos2(x, r.max.y - size.y).round())
 }
 
-/// Where a download window opens when the screen's work area isn't known ([`stacked`] needs it:
-/// macOS, Wayland, an off-screen test run): `first` (centred on the main window), or `step`
-/// further down and towards the trailing side for each window already in the way, the first
-/// step free, so none opens exactly over another (`taken` as for [`stacked`]).
-pub fn cascaded(first: Pos2, taken: &[Rect], step: f32, rtl: bool) -> Pos2 {
-    let along = if rtl { -step } else { step };
-    (0..=64)
-        .map(|k| first + vec2(along, step) * k as f32)
-        .find(|p| taken.iter().all(|t| (t.min - *p).length() >= 1.0))
-        .unwrap_or(first)
+/// How many windows of a cascade go down before it begins again beside its first place, where the
+/// screen's edge isn't known.
+const CASCADE_UNKNOWN: i32 = 10;
+
+/// Where a download window of `size` opens in the cascade of those open (`taken`): at `first`, or
+/// `step` further down and towards the trailing side (left in a right-to-left interface, `rtl`)
+/// for each place already in use. At the edge of the work area `area` the cascade begins again
+/// from `first`, a step to the leading side: each window then still shows the trailing end of its
+/// title bar beside the ones in front of it. Then on `first`'s other side, then upwards (a `first`
+/// at the bottom of the screen), and with half the step where the screen has no such place left
+/// (a small screen at a large scale). A place whose window would hide another's whole title bar
+/// (a wider one over a narrower one) is taken only when no other is left. All in one unit
+/// (screen pixels); without an `area` (macOS, Wayland, an off-screen test run) the cascade begins
+/// again after [`CASCADE_UNKNOWN`] windows.
+pub fn cascaded(
+    first: Pos2,
+    size: Vec2,
+    taken: &[Rect],
+    step: f32,
+    rtl: bool,
+    area: Option<Rect>,
+) -> Pos2 {
+    let along = if rtl { -1.0 } else { 1.0 };
+    let inside = |p: Pos2| area.map_or(p, |a| keep_inside(p, size, a)).round();
+    let first = inside(first);
+    let rows = if area.is_some() { 64 } else { CASCADE_UNKNOWN };
+    // The places of the cascade begun `lane` steps to `first`'s trailing side, downwards or
+    // upwards; none when it can't begin there.
+    let run = |step: f32, lane: i32, rows: std::ops::Range<i32>, way: f32| {
+        let start = first + vec2(along * step * lane as f32, 0.0);
+        rows.map(move |k| start + vec2(along * step, step) * (k as f32 * way))
+            .take_while(move |p| inside(start) == start && inside(*p) == *p)
+    };
+    let free = |p: Pos2, step: f32| {
+        taken.iter().all(|t| {
+            let d = (t.min - p).abs();
+            d.x.max(d.y) >= step / 2.0
+        })
+    };
+    // Whether every title bar the window would open over keeps an end in sight.
+    let titles_show = |p: Pos2, step: f32| {
+        let r = Rect::from_min_size(p, size);
+        taken.iter().all(|t| {
+            r.min.y >= t.min.y + step
+                || r.max.y <= t.min.y
+                || r.min.x - t.min.x >= step / 2.0
+                || t.max.x - r.max.x >= step / 2.0
+        })
+    };
+    let lanes = || (0..=64).map(|l| -l).chain(1..=64);
+    let mut step = step.round();
+    while step >= 2.0 {
+        let places: Vec<Pos2> = lanes()
+            .flat_map(|l| run(step, l, 0..rows, 1.0))
+            .chain(lanes().flat_map(|l| run(step, l, 1..rows, -1.0)))
+            .filter(|p| free(*p, step))
+            .collect();
+        if let Some(p) = places
+            .iter()
+            .find(|p| titles_show(**p, step))
+            .or(places.first())
+        {
+            return *p;
+        }
+        step = (step / 2.0).floor();
+    }
+    first
 }
 
 /// A window's frame in points (`outer` = client + this), for [`keep_inside`].
@@ -1181,19 +1266,33 @@ mod tests {
     fn download_windows_cascade_where_the_screen_is_unknown() {
         let first = pos2(400.0, 300.0);
         let s = progress_px(1.0);
-        assert_eq!(cascaded(first, &[], 28.0, false), first);
+        assert_eq!(cascaded(first, s, &[], 28.0, false, None), first);
         let one = Rect::from_min_size(first, s);
-        assert_eq!(cascaded(first, &[one], 28.0, false), pos2(428.0, 328.0));
-        assert_eq!(cascaded(first, &[one], 28.0, true), pos2(372.0, 328.0));
+        assert_eq!(
+            cascaded(first, s, &[one], 28.0, false, None),
+            pos2(428.0, 328.0)
+        );
+        assert_eq!(
+            cascaded(first, s, &[one], 28.0, true, None),
+            pos2(372.0, 328.0)
+        );
         let two = Rect::from_min_size(pos2(428.0, 328.0), s);
         assert_eq!(
-            cascaded(first, &[two], 28.0, false),
+            cascaded(first, s, &[two], 28.0, false, None),
             first,
             "the first closed: its place again"
         );
         assert_eq!(
-            cascaded(first, &[one, two], 28.0, false),
+            cascaded(first, s, &[one, two], 28.0, false, None),
             pos2(456.0, 356.0)
+        );
+        // It doesn't go down for ever: the eleventh begins again beside the first.
+        let ten: Vec<Rect> = (0..10)
+            .map(|k| Rect::from_min_size(first + vec2(28.0, 28.0) * k as f32, s))
+            .collect();
+        assert_eq!(
+            cascaded(first, s, &ten, 28.0, false, None),
+            pos2(372.0, 300.0)
         );
     }
 }

@@ -110,6 +110,8 @@ pub(crate) struct Site {
 
 impl Site {
     pub fn new(url: &Url, headers: &HeaderMap, opts: &Options) -> Result<Site, Error> {
+        // A site rule's login for this server too (#1778).
+        let headers = &opts.headers_at(url, headers);
         let security = match url.scheme() {
             "ftps" => Security::Implicit,
             "ftpes" => Security::Explicit,

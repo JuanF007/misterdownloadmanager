@@ -186,7 +186,25 @@
     "message": "या साइटला वाचण्याची विस्ताराला परवानगी नाही (ब्राउझरची साइट ॲक्सेस)."
   },
   "popup_alt": {
-    "message": "ब्राउझरला डाउनलोड करू देण्यासाठी लिंकवर क्लिक करताना Alt दाबून ठेवा."
+    "message": "ब्राउझरला डाउनलोड करू देण्यासाठी लिंकवर क्लिक करताना $key$ दाबून ठेवा.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "या पृष्ठावरील मीडिया"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "फक्त उपशीर्षके"
+  },
+  "video_thumb_only": {
+    "message": "फक्त थंबनेल"
   },
   "video_failed": {
     "message": "Mister Download Manager स्थापित केलेले नाही किंवा सुरू झाले नाही"

@@ -186,7 +186,25 @@
     "message": "افزونه اجازه خواندن این سایت را ندارد (دسترسی سایت مرورگر)."
   },
   "popup_alt": {
-    "message": "هنگام کلیک روی پیوند، کلید Alt را نگه دارید تا مرورگر آن را بارگیری کند."
+    "message": "هنگام کلیک روی پیوند، کلید $key$ را نگه دارید تا مرورگر آن را بارگیری کند.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "رسانه‌های این صفحه"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "فقط زیرنویس‌ها"
+  },
+  "video_thumb_only": {
+    "message": "فقط تصویر بندانگشتی"
   },
   "video_failed": {
     "message": "Mister Download Manager نصب نشده است یا اجرا نشد"

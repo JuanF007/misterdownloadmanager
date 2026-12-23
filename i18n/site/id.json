@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "Saat MDM dimulai bersama komputer, kini ia menunggu di area notifikasi alih-alih membuka jendelanya."
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Terjemahkan di browser Anda lewat Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Masuk, pilih bahasa Anda, dan periksa teks yang belum disetujui: terjemahan mesin berstatus <g3>Translated</g3> dan menunggu peninjauan, sedangkan terjemahan yang telah diperiksa seseorang berstatus <g4>Approved</g4>. Perbaiki teks bila perlu, lalu simpan. Menyetujui terjemahan mesin tanpa mengubahnya akan tersimpan di Weblate, tetapi belum disinkronkan kembali ke katalog (barisnya tetap mempertahankan teks <x5/>); fitur ini akan segera hadir. Pertahankan tanda <x6/> serta satu tanda <x7/> (huruf pintasan keyboard); Weblate akan memberi peringatan jika ada yang hilang. Weblate akan mengirimkan kontribusi Anda ke sini dalam bentuk pull request, dan alur kerja otomatis akan memasukkannya ke dalam katalog (<x8/>), sehingga Anda tidak perlu melakukan langkah lain."
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "Tempel folder Drive bersama, model Hugging Face, atau rilis GitHub, lalu pilih file yang diinginkan dari satu daftar."
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "Tugas → Pengaturan torrent..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "Semua pembaruan yang dihadirkan versi 0.6, dikelompokkan berdasarkan fungsinya: total 118 fitur."
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>Opsi: Simpan ke</g2></g1> — kategori, foldernya, satu folder untuk semuanya, dan mark of the web."
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "Setiap bahasa memiliki katalognya sendiri di repositori: <x1/>, misalnya <x2/> untuk bahasa Jerman atau <x3/> untuk bahasa Portugis (Brasil). Kode-kodenya tercantum di <x4/>. Setiap katalog berupa file teks dengan satu baris per teks, dalam tiga kolom yang dipisahkan oleh tab:"
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "Pengaturan yt-dlp Anda sendiri"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "Buka pull request di <g1>GitHub</g1> berisi katalog yang sudah diedit (jalankan <x2/> terlebih dahulu: perintah ini memperbarui salinan Weblate, <x3/>), atau"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "Pengunduhan bagian video tidak dapat dijeda di tengah jalan: unduhan akan dimulai kembali dari awal."
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>Kontrol yang tidak bereaksi terhadap mouse</g1>: ▾ Alamat dan Simpan Sebagai (Tambah URL, Info File Unduhan), daftar drop-down, kotak centang, tombol radio, × panel Kategori, tombol tanggal dan kalender Penjadwal, bilah gulir, dan header kolom daftar sekarang menunjukkan saat penunjuk berada di atasnya dan saat ditekan, seperti yang dilakukan kontrol Windows sendiri; panah tetap ditekan saat daftarnya terbuka."
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "Baris tanpa teks <x1/> akan menjadi kontribusi Anda seterusnya: <x2/> tidak akan pernah menerjemahkannya ulang dengan mesin, dan CI (<x3/>) akan menolak pull request apa pun yang menghapus atau menandainya kembali sebagai <x4/>. Teks yang Anda ubah di Weblate juga akan kehilangan baris <x5/> dengan cara yang sama. Baris yang Anda tandai <g6>Needs editing</g6> di Weblate (termasuk hasil mesin) akan diganti dengan baris <x7/>: menandakan baris tersebut ditinjau oleh manusia dan menunggu pemeriksaan lebih lanjut."
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "Opsi → Jarak Jauh → RPC aria2..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "Laporan kerusakan yang utasnya mogok di dalam driver grafis saat MDM merender dengan OpenGL adalah sama: nama driver di atas, atau <x1/> saja tanpa ada bagian MDM pada utas tersebut (driver NVIDIA pada laptop dengan dua chip grafis menampilkan bingkai OpenGL melalui Direct3D 11). Di Windows, MDM mengingatnya dan merender dengan Direct3D 12 mulai dari awal berikutnya, pada WARP jika kartu tidak bisa; memperbarui driver grafis tetap merupakan perbaikan yang sebenarnya."
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>Terjemahkan MDM di browser Anda melalui Weblate</g1>: terjemahan antarmuka dapat diperbaiki di Hosted Weblate baris demi baris, lengkap dengan catatan letak teks muncul dan pemeriksaan Weblate untuk <x2/> serta huruf pintasan <x3/>. Terjemahan mesin ditampilkan sebagai <g4>Diterjemahkan</g4> dan menunggu peninjauan, sedangkan terjemahan yang diperiksa manual oleh pengguna ditampilkan sebagai <g5>Disetujui</g5>, sehingga progres tiap bahasa menunjukkan kelengkapan terjemahan dalam aplikasi. Mengubah terjemahan mesin di sana menjadikannya terjemahan pengguna, dan terjemahan pengguna tidak akan pernah dikembalikan ke terjemahan mesin (menyetujui terjemahan tanpa mengubahnya saat ini hanya tersimpan di Weblate). Hasil kerja di Weblate otomatis masuk kembali ke katalog aplikasi, dan pengeditan katalog melalui pull request tetap dapat dilakukan. Lihat <g6>Berkontribusi</g6>."
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Browser yang diinstal sebagai Snap atau Flatpak berjalan di dalam sandbox, yang menentukan apakah browser tersebut dapat memulai program bantu MDM:"
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "Anda juga dapat mengedit file secara langsung. Setiap bahasa memiliki katalognya sendiri di repositori: <x1/>, misalnya <x2/> untuk bahasa Jerman atau <x3/> untuk bahasa Portugis (Brasil). Kode-kodenya tercantum di <x4/>. Setiap katalog berupa file teks dengan satu baris per teks, dalam tiga kolom yang dipisahkan oleh tab:"
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM membangunkan komputer satu menit sebelum waktu mulai, agar jaringan kembali berfungsi saat antrean dimulai."
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Halaman pengaya Firefox, tab Izin dan data Mister Download Manager: Akses data Anda untuk semua situs web diaktifkan"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "Terjemahkan di browser Anda"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: <g1>Buka</g1> kini menjalankan program yang ditetapkan Windows untuk tipe file tersebut, persis seperti klik ganda di Explorer: file <x2/> terbuka di 7-Zip jika 7-Zip disetel untuk membuka file <x3/> di sana. Sebelumnya, MDM meneruskan file ke <x4/>, yang gagal (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") dan justru menampilkan folder file tersebut (<g5>#811</g5>; terima kasih kepada <g6>@arifrhm</g6> atas perbaikannya, <g7>#854</g7>)."
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "Cara termudah adalah melalui browser Anda, di <g1>Weblate</g1>: pilih bahasa Anda dan periksa teks yang belum disetujui, lengkap dengan catatan tempat teks tersebut muncul. Terjemahan mesin ditampilkan di sana sebagai <g2>Translated</g2>, menunggu peninjauan; terjemahan yang diperiksa manusia ditampilkan sebagai <g3>Approved</g3>. Teks yang Anda ubah akan masuk ke aplikasi secara otomatis. Menyetujui terjemahan mesin tanpa mengubahnya tetap tersimpan di Weblate tetapi belum masuk ke file aplikasi. Aturan di bawah ini juga berlaku di sana, dan Weblate akan memperingatkan jika slot <x4/> atau huruf <x5/> hilang."
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>Statistik</g1>: jumlah data, kecepatan, sumber unduhan, dan tingkat keberhasilan unduhan MDM."
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "Mulai dan hentikan antrean"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "<g1>Atau edit katalog langsung lewat pull request</g1>, jika Anda mau:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "Langsung ke antrean"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "Browser membuka PDF dan memutar musik alih-alih mengirimkannya"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "Teks setiap bahasa tersedia di Weblate: perbaiki terjemahan yang kurang tepat atau setujui terjemahan yang bagus, dan perubahan tersebut akan diterapkan ke MDM."
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "Video dari daftar putar atau saluran, masing-masing satu baris sesuai urutannya: posisi, durasi, judul, dan alamat. Lalu jumlah yang terdaftar, serta peringatan terakhir dari yt-dlp jika ada (daftar yang terpotong menjelaskan alasannya di sana: yt-dlp gagal memuat halaman situs berikutnya)."
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "Baris tanpa teks <x1/> akan menjadi kontribusi Anda seterusnya: <x2/> tidak akan pernah menerjemahkannya ulang dengan mesin, dan CI (<x3/>) akan menolak pull request apa pun yang menghapus atau menandainya kembali sebagai <x4/>."
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "Aplikasi ini tersedia untuk komputer dan ponsel Android: buka halaman ini di komputer Anda untuk mengunduhnya."
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "Mengapa MDM lebih cepat daripada peramban? — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "Buka pull request di <g1>GitHub</g1> berisi katalog yang sudah diedit, atau"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>Asli</g1>: warna sistem Anda. Warna aksen Windows (Pengaturan → Personalisasi → Warna) dan, saat aktif, tema kontrasnya; warna aksen desktop dan pengaturan kontras yang lebih tinggi di Linux (GNOME 47 dan yang lebih baru, KDE Plasma); warna aksen di macOS. Ini mengikutinya saat Anda mengubahnya."
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "Tombol untuk memaksa atau mencegah penangkapan →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>Untuk memperbaiki terjemahan</g1>, edit katalognya lewat pull request:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "Tidak, jika diunduh dari situs ini atau GitHub Releases. Beberapa program antivirus menilai program yang tidak mereka kenal berdasarkan dugaan, bukan berdasarkan virus yang sudah diketahui…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "Seberapa jauh prosesnya, atau <g1>Selesai</g1>, <g2>Galat</g2> dan seterusnya."
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>Terjemahkan MDM di browser Anda melalui Weblate</g1>: terjemahan antarmuka dapat diperbaiki di <g2>Hosted Weblate</g2> baris demi baris, lengkap dengan catatan letak teks muncul dan pemeriksaan Weblate untuk <x3/> serta huruf pintasan <x4/>. Terjemahan mesin ditampilkan sebagai <g5>Diterjemahkan</g5> dan menunggu peninjauan, sedangkan terjemahan yang diperiksa manual oleh pengguna ditampilkan sebagai <g6>Disetujui</g6>, sehingga progres tiap bahasa menunjukkan kelengkapan terjemahan dalam aplikasi. Mengubah terjemahan mesin di sana menjadikannya terjemahan pengguna, dan terjemahan pengguna tidak akan pernah dikembalikan ke terjemahan mesin (menyetujui terjemahan tanpa mengubahnya saat ini hanya tersimpan di Weblate). Hasil kerja di Weblate otomatis masuk kembali ke katalog aplikasi, dan pengeditan katalog melalui pull request tetap dapat dilakukan. Lihat <g7>Berkontribusi</g7>."
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "Pengiriman"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "Semua pembaruan yang dihadirkan versi 0.6, dikelompokkan berdasarkan fungsinya: total 119 fitur."
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "Klik <g1>Muat yang belum dikemas</g1> dan pilih folder <x2/>."
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "Sebagai langkah terakhir, penginstal memeriksa apakah MDM dapat berjalan di PC ini. Jika ada komponen Microsoft yang dibutuhkan MDM belum terpasang (Visual C++ Redistributable), penginstal akan memberi tahu dan menawarkan untuk mengunduh serta memasangnya dari Microsoft, lalu memeriksa kembali; Anda juga dapat melanjutkan tanpanya. Jika MDM tidak menemukan cara untuk menampilkan jendelanya (driver grafis hilang atau terlalu usang), penginstal menjelaskan langkah yang perlu diambil. Lihat <g1>The setup or MDM won't start</g1>."
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "Jalankan <x1/>: perintah ini memperbarui salinan katalog untuk Weblate (<x2/>), yang nantinya divalidasi oleh CI."
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

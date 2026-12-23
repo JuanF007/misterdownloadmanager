@@ -12778,6 +12778,10 @@ extension	All qualities and subtitles...	ସମସ୍ତ ଗୁଣବତ୍ତ�
 #, machine
 extension	Allow on all sites	ସମସ୍ତ ସାଇଟ୍‌ରେ ଅନୁମତି ଦିଅନ୍ତୁ
 #. text in the browser extension
+#. name of the Alt key (Option on a Mac) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Alt	Alt
+#. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
 extension	Another Mister Download Manager (a server)	ଅନ୍ୟ ଏକ Mister Download Manager (ଏକ ସର୍ଭର)
@@ -12880,6 +12884,14 @@ extension	Copy link	ଲିଙ୍କ୍ କପି କରନ୍ତୁ
 #. in the menu under the download button over a video: finding the video's qualities failed; the app's own explanation follows on the next line
 #, machine
 extension	Could not look it up	ଏହାକୁ ଖୋଜି ହେଲା ନାହିଁ
+#. text in the browser extension
+#. name of the Ctrl key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Ctrl	Ctrl
+#. text in the browser extension
+#. name of the Delete key (Del on some keyboards) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Del/Delete	Del/Delete
 #. text in the browser extension
 #. button of the question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): deletes the file; verb
 #, machine
@@ -13443,6 +13455,10 @@ extension	Settings	ସେଟିଂସ୍
 #, machine
 extension	Share...	ସେୟାର କରନ୍ତୁ...
 #. text in the browser extension
+#. name of the Shift key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Shift	Shift
+#. text in the browser extension
 #. button on the download button over a video after a download was added: shows that download in the app's window; verb; very short
 #. name of the row of filters in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) (All, Running, Done, Failed), read by screen readers; verb
 #. label read by screen readers for the row of chips (All, Video, Audio only) that filters the list of qualities in the menu of the download button over a video; a verb, short
@@ -13603,6 +13619,10 @@ extension	This system can't do that.	ଏହି ସିଷ୍ଟମ୍ ତାହ�
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app is too old to list its downloads here
 #, machine
 extension	This version can't list its downloads here yet.	ଏହି ସଂସ୍କରଣ ଏପର୍ଯ୍ୟନ୍ତ ଏହାର ଡାଉନଲୋଡ୍ ଏଠାରେ ତାଲିକାଭୁକ୍ତ କରିପାରିବ ନାହିଁ।
+#. text in the browser extension
+#. command in the menu of the download button over a video, shown when the site has a picture of the video (its thumbnail, its cover): saves only that picture (as a .jpg file), no video and no sound, without opening the app's window; also the short name of that download shown on the button afterwards
+#, machine
+extension	Thumbnail only	କେବଳ ଥମ୍ବନେଲ୍‌
 #. text in the browser extension
 #. button on the download button over a video when it is off on this web site: turns it on again here; verb; very short
 #, machine

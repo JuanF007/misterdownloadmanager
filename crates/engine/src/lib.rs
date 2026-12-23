@@ -24,6 +24,7 @@ pub mod planner;
 pub mod ram;
 pub mod remotezip;
 pub mod repair;
+pub mod ruleheaders;
 pub mod server;
 pub mod sites;
 #[doc(hidden)]
@@ -40,7 +41,7 @@ pub use download::{
     Destination, Download, Error, Event, FileHook, FreshCheck, FreshExpect, FreshMismatch,
     KeptAnswer, NetKind, Options, Outcome, ProbeInfo, Proxy, Request, Snapshot,
     check_fresh_address, fetch, fetch_while, fresh_link_on_page, hop_client, http_client,
-    page_links, page_videos, probe, probe_kept, supported,
+    page_links, page_videos, probe, probe_kept, scoped_headers, supported,
 };
 pub use html::{DeclaredVideo, DeclaredVideos};
 pub use mirrors::{MirrorProblem, MirrorState, MirrorView};

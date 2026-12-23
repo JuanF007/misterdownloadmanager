@@ -12778,6 +12778,10 @@ extension	All qualities and subtitles...	Alle kvaliteter og undertekster...
 #, machine
 extension	Allow on all sites	Tillat på alle nettsteder
 #. text in the browser extension
+#. name of the Alt key (Option on a Mac) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Alt	Alt
+#. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
 extension	Another Mister Download Manager (a server)	En annen Mister Download Manager (en server)
@@ -12880,6 +12884,14 @@ extension	Copy link	Kopier kobling
 #. in the menu under the download button over a video: finding the video's qualities failed; the app's own explanation follows on the next line
 #, machine
 extension	Could not look it up	Kunne ikke slå det opp
+#. text in the browser extension
+#. name of the Ctrl key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Ctrl	Ctrl
+#. text in the browser extension
+#. name of the Delete key (Del on some keyboards) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Del/Delete	Del/Delete
 #. text in the browser extension
 #. button of the question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): deletes the file; verb
 #, machine
@@ -13027,9 +13039,10 @@ extension	Hide on this video	Skjul for denne videoen
 #, machine
 extension	Hide the download button in full screen	Skjul nedlastingsknappen i fullskjerm
 #. text in the browser extension
-#. hint in the toolbar button's popup; Alt is the keyboard key
+#. hint in the toolbar button's popup; $key$ is the keyboard key held while clicking a link (Alt by default, set in the app's Options → General → Keys)
+#. {key} = a key name such as "Alt" (keep the braces as they are)
 #, machine
-extension	Hold Alt while clicking a link to let the browser download it.	Hold Alt mens du klikker på en kobling for å la nettleseren laste den ned.
+extension	Hold {key} while clicking a link to let the browser download it.	Hold {key} mens du klikker på en kobling for å la nettleseren laste den ned.
 #. text in the browser extension
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
 #, machine
@@ -13443,6 +13456,10 @@ extension	Settings	Innstillinger
 #, machine
 extension	Share...	Del...
 #. text in the browser extension
+#. name of the Shift key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Shift	Shift
+#. text in the browser extension
 #. button on the download button over a video after a download was added: shows that download in the app's window; verb; very short
 #. name of the row of filters in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) (All, Running, Done, Failed), read by screen readers; verb
 #. label read by screen readers for the row of chips (All, Video, Audio only) that filters the list of qualities in the menu of the download button over a video; a verb, short
@@ -13603,6 +13620,10 @@ extension	This system can't do that.	Dette systemet kan ikke gjøre det.
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app is too old to list its downloads here
 #, machine
 extension	This version can't list its downloads here yet.	Denne versjonen kan ikke vise nedlastingene sine her ennå.
+#. text in the browser extension
+#. command in the menu of the download button over a video, shown when the site has a picture of the video (its thumbnail, its cover): saves only that picture (as a .jpg file), no video and no sound, without opening the app's window; also the short name of that download shown on the button afterwards
+#, machine
+extension	Thumbnail only	Kun miniatyrbilde
 #. text in the browser extension
 #. button on the download button over a video when it is off on this web site: turns it on again here; verb; very short
 #, machine

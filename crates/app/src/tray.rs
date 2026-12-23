@@ -18,6 +18,8 @@ mod watch;
 #[cfg(windows)]
 pub(crate) use picture::small_icon_px;
 
+#[cfg(windows)]
+pub use beside::Turn;
 pub use watch::Icon;
 
 use tray_icon::menu::{
@@ -154,10 +156,17 @@ fn click_at(x: f64, y: f64) -> Option<(i32, i32)> {
 /// The longest download name in the tray menu, in characters (the rest ends in "…").
 const MENU_NAME_MAX: usize = 48;
 
-/// The tray icon as the window holds it: the icon and its menu (Windows, macOS: made on the
-/// window's thread; Linux: on a thread of its own, see `Setup`), and the commands they send.
+/// The tray icon as the window holds it: the icon and its menu (macOS: made on the window's
+/// thread; Windows and Linux: on a thread of its own, `beside`), and the commands they send.
 pub struct Tray {
     native: Held,
+    /// What the thread that asks the shell about the icon last heard (#747: never the window's).
+    #[cfg(windows)]
+    watch: watch::Watch,
+    /// The last answer the window took from it, for a frame where the watcher is busy writing
+    /// the next.
+    #[cfg(windows)]
+    seen: std::cell::Cell<Option<watch::Seen>>,
     rx: Receiver<TrayCmd>,
     /// The tip shown and when, so the shell is told at most once a second.
     tip: std::cell::RefCell<(String, Option<std::time::Instant>)>,
@@ -193,13 +202,6 @@ struct Native {
     /// The menu bar's last answer, logged when it changes.
     #[cfg(target_os = "macos")]
     answer: std::cell::Cell<Option<bool>>,
-    /// The thread that asks the shell about the icon and sets its tip (#747: never the window's).
-    #[cfg(windows)]
-    watch: watch::Watch,
-    /// The last answer the window took from it, for a frame where the watcher is busy writing
-    /// the next.
-    #[cfg(windows)]
-    seen: std::cell::Cell<Option<watch::Seen>>,
 }
 
 /// A menu entry whose text is translated.
@@ -210,17 +212,59 @@ enum Entry {
 }
 
 impl Tray {
-    /// The icon and its menu; events wake `ctx`. None if the shell refuses the icon (logged).
+    /// The icon and its menu; events wake `ctx`. None if they can't be made (logged).
     /// Linux makes it beside the window instead: [`Setup`].
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
     pub fn new(ctx: &egui::Context, limiter: bool) -> Option<Tray> {
         let (tx, rx) = channel();
         Some(Tray::with(Native::new(ctx, limiter, tx)?, rx))
     }
 
-    fn with(native: Held, rx: Receiver<TrayCmd>) -> Tray {
+    /// The icon and its menu, made and kept on a thread of their own (#3183: adding the icon
+    /// waits for Explorer, for seconds while the desktop loads). Never waits for it: until the
+    /// shell has answered, what it says of the icon is [`Icon::Unknown`]; [`Tray::failed`] tells
+    /// an icon that can't be made.
+    #[cfg(windows)]
+    pub fn new(ctx: &egui::Context, limiter: bool) -> Option<Tray> {
+        let (tx, rx) = channel();
+        let watch = watch::Watch::new();
+        let asker = watch.asker();
+        let (made, wake) = (ctx.clone(), ctx.clone());
+        let native = beside::Beside::start_turning(
+            "tray icon",
+            move || {
+                let start = std::time::Instant::now();
+                let native = Native::new(&made, limiter, tx, asker);
+                if native.is_some() {
+                    tracing::info!("tray icon shown ({} ms)", start.elapsed().as_millis());
+                }
+                native
+            },
+            move || wake.request_repaint(),
+            crate::win32::MessageTurn::default(),
+        );
+        Some(Tray::with(native, rx, watch))
+    }
+
+    /// Whether the icon was handed to the shell, which took it or refused it.
+    #[cfg(windows)]
+    pub fn made(&self) -> bool {
+        self.native.made() == beside::Made::Up
+    }
+
+    /// Whether there is no icon to hand to the shell (no window or picture for it: logged).
+    #[cfg(windows)]
+    pub fn failed(&self) -> bool {
+        self.native.made() == beside::Made::Failed
+    }
+
+    fn with(native: Held, rx: Receiver<TrayCmd>, #[cfg(windows)] watch: watch::Watch) -> Tray {
         Tray {
             native,
+            #[cfg(windows)]
+            watch,
+            #[cfg(windows)]
+            seen: Default::default(),
             rx,
             tip: Default::default(),
             queue_running: std::cell::Cell::new(None),
@@ -228,30 +272,57 @@ impl Tray {
         }
     }
 
-    /// Run `job` on the icon: here, or on its own thread on Linux (never waiting for it there).
+    /// Run `job` on the icon: here on macOS, elsewhere on its own thread (never waiting for it).
     fn at(&self, job: impl FnOnce(&Native) + Send + 'static) {
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
         job(&self.native);
-        #[cfg(target_os = "linux")]
+        #[cfg(not(target_os = "macos"))]
         self.native.run(job);
     }
 
     /// What the shell says of the icon: [`Native::icon`].
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(target_os = "macos")]
     pub fn icon(&self) -> Icon {
         self.native.icon()
     }
 
     /// [`Native::icon_now`].
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(target_os = "macos")]
     pub fn icon_now(&self) -> Icon {
         self.native.icon_now()
     }
 
-    /// [`Native::rescue`].
+    /// What the shell says of the icon, as the window may act on it: closing, Minimize to the
+    /// notification area and the start with the session ask it every frame. The last answer of the
+    /// watcher's thread, never waiting for the shell. (macOS: [`Native::icon`]. Linux has no such
+    /// question: its [`available`] stands for it.)
     #[cfg(windows)]
-    pub fn rescue(&self) -> bool {
-        self.native.rescue()
+    pub fn icon(&self) -> Icon {
+        test_visible().unwrap_or_else(|| watch::icon(self.seen(), std::time::Instant::now()))
+    }
+
+    /// [`Tray::icon`], for closing: the same last answer, whose age it weighs.
+    #[cfg(windows)]
+    pub fn icon_now(&self) -> Icon {
+        self.icon()
+    }
+
+    /// Whether the shell, running and answering, has said for some seconds that it has no icon of
+    /// MDM's (`watch::refused`): a window hidden in the notification area comes back to the
+    /// taskbar, and the window says why. Never on no answer. Windows only: macOS leaves a window
+    /// hidden in the menu bar as it was.
+    #[cfg(windows)]
+    pub fn refused(&self) -> bool {
+        test_visible().is_none() && watch::refused(self.seen(), std::time::Instant::now())
+    }
+
+    /// The watcher's last answer, or the one the window took before while it is busy writing.
+    #[cfg(windows)]
+    fn seen(&self) -> Option<watch::Seen> {
+        if let Some(seen) = self.watch.latest() {
+            self.seen.set(Some(seen));
+        }
+        self.seen.get()
     }
 
     #[cfg(target_os = "macos")]
@@ -289,15 +360,13 @@ impl Tray {
         if last.0 != tip && due {
             // Windows: the watcher's thread sets it, as setting it waits for Explorer (#747).
             #[cfg(windows)]
-            if !self.native.tip(tip) {
+            if !self.watch.tip(tip) {
                 return;
             }
             #[cfg(not(windows))]
             {
                 let tip = tip.to_owned();
-                self.at(move |n| {
-                    n.tip(&tip);
-                });
+                self.at(move |n| n.tip(&tip));
             }
             *last = (tip.to_owned(), Some(std::time::Instant::now()));
         }
@@ -320,10 +389,24 @@ impl Tray {
     }
 }
 
-/// The icon as [`Tray`] holds it: itself (Windows, macOS), or the thread that keeps it (Linux).
-#[cfg(not(target_os = "linux"))]
+/// How long MDM's end waits for the shell to take the icon out: one left behind by a program that
+/// is gone stays until the pointer passes over it, and a busy Explorer mustn't keep MDM running.
+#[cfg(windows)]
+const TAKEN_OUT: std::time::Duration = std::time::Duration::from_secs(2);
+
+#[cfg(windows)]
+impl Drop for Tray {
+    fn drop(&mut self) {
+        if !self.native.end(TAKEN_OUT) {
+            tracing::warn!("tray icon: the shell is busy: left for it to take out");
+        }
+    }
+}
+
+/// The icon as [`Tray`] holds it: itself (macOS), or the thread that keeps it (Windows, Linux).
+#[cfg(target_os = "macos")]
 type Held = Native;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 type Held = beside::Beside<Native>;
 
 /// Linux's tray icon on its way (#828): made on a thread of its own, as its library waits for the
@@ -421,74 +504,49 @@ impl Setup {
 }
 
 impl Native {
-    /// What the shell says of the icon, as the window may act on it: closing, Minimize to the
-    /// notification area and the start with the session ask it every frame. Windows: the last
-    /// answer of the watcher's thread, never waiting for the shell; macOS: the menu bar item's
-    /// frame (AppKit's, asked on the window's thread), a second old at most. Linux has no such
-    /// question: its [`available`] stands for it.
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    /// What the menu bar says of the icon, as the window may act on it: its item's frame (AppKit's,
+    /// asked on the window's thread), a second old at most.
+    #[cfg(target_os = "macos")]
     pub fn icon(&self) -> Icon {
         if let Some(v) = test_visible() {
             return v;
         }
-        #[cfg(windows)]
-        return watch::icon(self.seen(), std::time::Instant::now());
-        #[cfg(target_os = "macos")]
+        if let Some((icon, checked)) = self.visible_checked.get()
+            && checked.elapsed() < std::time::Duration::from_secs(1)
         {
-            if let Some((icon, checked)) = self.visible_checked.get()
-                && checked.elapsed() < std::time::Duration::from_secs(1)
-            {
-                return icon;
-            }
-            self.icon_now()
+            return icon;
         }
+        self.icon_now()
     }
 
-    /// [`Tray::icon`], for closing: on macOS without the one-second cache (an icon gone since must
-    /// not hide the window); on Windows the same last answer, whose age it weighs.
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    /// [`Native::icon`], for closing: without the one-second cache (an icon gone since must not
+    /// hide the window).
+    #[cfg(target_os = "macos")]
     pub fn icon_now(&self) -> Icon {
         if let Some(v) = test_visible() {
             return v;
         }
-        #[cfg(windows)]
-        return self.icon();
-        #[cfg(target_os = "macos")]
-        {
-            // MDM_TEST_TRAY_RECT=0: the menu bar gives the item no place.
-            let placed = self.tray.rect().is_some()
-                && std::env::var_os("MDM_TEST_TRAY_RECT").is_none_or(|v| v != "0");
-            if self.answer.replace(Some(placed)) != Some(placed) {
-                tracing::info!("tray icon: placed {placed}");
-            }
-            let icon = if placed { Icon::There } else { Icon::Gone };
-            self.visible_checked
-                .set(Some((icon, std::time::Instant::now())));
-            icon
+        // MDM_TEST_TRAY_RECT=0: the menu bar gives the item no place.
+        let placed = self.tray.rect().is_some()
+            && std::env::var_os("MDM_TEST_TRAY_RECT").is_none_or(|v| v != "0");
+        if self.answer.replace(Some(placed)) != Some(placed) {
+            tracing::info!("tray icon: placed {placed}");
         }
+        let icon = if placed { Icon::There } else { Icon::Gone };
+        self.visible_checked
+            .set(Some((icon, std::time::Instant::now())));
+        icon
     }
 
-    /// Whether a window hidden in the notification area should come back to the taskbar: the
-    /// shell, running and answering, has said for some seconds that it has no icon of MDM's
-    /// (`watch::rescue`). Never on no answer. Windows only: macOS leaves a window hidden in the
-    /// menu bar as it was.
-    #[cfg(windows)]
-    pub fn rescue(&self) -> bool {
-        test_visible().is_none() && watch::rescue(self.seen(), std::time::Instant::now())
-    }
-
-    /// The watcher's last answer, or the one the window took before while it is busy writing.
-    #[cfg(windows)]
-    fn seen(&self) -> Option<watch::Seen> {
-        if let Some(seen) = self.watch.latest() {
-            self.seen.set(Some(seen));
-        }
-        self.seen.get()
-    }
-
-    /// The icon and its menu; events go to `tx` and wake `ctx`. None if the shell refuses the icon
-    /// (logged).
-    fn new(ctx: &egui::Context, limiter: bool, tx: Sender<TrayCmd>) -> Option<Native> {
+    /// The icon and its menu; events go to `tx` and wake `ctx`. None if they can't be made
+    /// (logged). Windows: an icon the shell refuses is made all the same, and `asker`'s thread
+    /// adds it again (#3409).
+    fn new(
+        ctx: &egui::Context,
+        limiter: bool,
+        tx: Sender<TrayCmd>,
+        #[cfg(windows)] asker: watch::Asker,
+    ) -> Option<Native> {
         let menu = Menu::new();
         let mut items = Vec::new();
         let mut labels = Vec::new();
@@ -578,6 +636,10 @@ impl Native {
         // Not on macOS, where a title is text beside the icon in the menu bar; Windows has none.
         #[cfg(not(any(windows, target_os = "macos")))]
         let builder = builder.with_title(crate::MAIN_TITLE);
+        // Linux and the BSDs: the item's id is what KDE keeps "Show only in popup" under; the
+        // default one has the process id in it, so the choice was lost at each start (#3150).
+        #[cfg(not(any(windows, target_os = "macos")))]
+        let builder = builder.with_id("misterdownloadmanager");
         // Linux: MDM's one-colour icon by its name where the desktop's tray draws it in the
         // panel's colour, as the other icons there (#2665); the colour picture elsewhere.
         #[cfg(target_os = "linux")]
@@ -595,9 +657,9 @@ impl Native {
 
         // Only the hidden window's handle crosses to the watcher's thread: TrayIcon stays here.
         #[cfg(windows)]
-        let watch = {
+        {
             let wake = ctx.clone();
-            watch::Watch::new(
+            asker.start(
                 WindowsShell {
                     hwnd: tray.window_handle() as isize,
                     id: None,
@@ -605,11 +667,12 @@ impl Native {
                     // did for one behind ^ (the close test, with a real icon the shell holds).
                     rect_withheld: std::env::var_os("MDM_TEST_TRAY_RECT").is_some_and(|v| v == "0"),
                     fit: picture::Fit::new(fitted),
+                    first: px,
                     shown: None,
                 },
                 move || wake.request_repaint(),
-            )
-        };
+            );
+        }
 
         let wake = |tx: &Sender<TrayCmd>, ctx: &egui::Context| (tx.clone(), ctx.clone());
         let (icon_tx, icon_ctx) = wake(&tx, ctx);
@@ -642,7 +705,7 @@ impl Native {
                 _ => return,
             };
             // The window is asked for: a stall from now on is felt (crash.rs, #1126). Seen
-            // during one where the icon's events come on a thread of their own (Linux).
+            // during one where the icon's events come on a thread of their own (Windows, Linux).
             crate::crash::asked();
             let _ = icon_tx.send(cmd);
             icon_ctx.request_repaint();
@@ -690,10 +753,6 @@ impl Native {
             visible_checked: Default::default(),
             #[cfg(target_os = "macos")]
             answer: Default::default(),
-            #[cfg(windows)]
-            watch,
-            #[cfg(windows)]
-            seen: Default::default(),
         })
     }
 
@@ -715,20 +774,14 @@ impl Native {
         self.stop_queue.set_enabled(running);
     }
 
-    /// Set the icon's tip; false if the shell didn't take it (Windows: the watcher was busy, asked
-    /// again at the next frame).
-    fn tip(&self, tip: &str) -> bool {
-        #[cfg(windows)]
-        return self.watch.tip(tip);
-        #[cfg(not(windows))]
-        {
-            // Linux and the BSDs: the shell shows the item's title (the app's name) above the
-            // tip's text, so the tip's own first line, the name again, is left out (#1305).
-            #[cfg(not(target_os = "macos"))]
-            let tip = without_name(tip);
-            let _ = self.tray.set_tooltip(Some(tip));
-            true
-        }
+    /// Set the icon's tip (Windows: the watcher's thread does, `WindowsShell`).
+    #[cfg(not(windows))]
+    fn tip(&self, tip: &str) {
+        // Linux and the BSDs: the shell shows the item's title (the app's name) above the
+        // tip's text, so the tip's own first line, the name again, is left out (#1305).
+        #[cfg(not(target_os = "macos"))]
+        let tip = without_name(tip);
+        let _ = self.tray.set_tooltip(Some(tip));
     }
 
     /// "Downloads in progress": the running downloads (id, name); greyed when none runs.
@@ -781,6 +834,8 @@ struct WindowsShell {
     rect_withheld: bool,
     /// The size and taskbar the icon is drawn for (#1161).
     fit: picture::Fit<(isize, u32)>,
+    /// The size of tray-icon's own picture, which an icon added again has.
+    first: u32,
     /// The picture the watcher last drew the icon with, kept while the shell has it (the first is
     /// tray-icon's).
     shown: Option<crate::win32::TrayPicture>,
@@ -806,7 +861,7 @@ impl WindowsShell {
                     self.fit.drawn(now);
                     tracing::info!(
                         "tray icon: drawn at {px} px (from the {} px picture)",
-                        picture::source(px)
+                        crate::logo::source(px)
                     );
                 }
             }
@@ -842,6 +897,11 @@ impl watch::Port for WindowsShell {
     fn tip(&mut self, tip: &str) -> bool {
         self.id
             .is_some_and(|id| crate::win32::tray_icon_tip(self.hwnd, id, tip))
+    }
+
+    fn add(&mut self) {
+        crate::win32::tray_icon_add(self.hwnd);
+        self.fit = picture::Fit::new((crate::win32::tray_icon_px().0, self.first));
     }
 }
 

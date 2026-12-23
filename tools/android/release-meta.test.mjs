@@ -51,7 +51,7 @@ test("Play notes of a pre-release come from the fragments in changes/", () => {
   }
 });
 
-test("Play notes omit unsupported video references, including wrapped descriptions", () => {
+test("Play notes omit what the Play edition doesn't do, including wrapped descriptions", () => {
   const changelog = `## [Unreleased]
 ### Android
 - **Improved download notifications**
@@ -60,6 +60,7 @@ test("Play notes omit unsupported video references, including wrapped descriptio
   This change applies to YouTube.
 - **Updated video link handling** for youtu.be links
 - **Updated video streaming** from googlevideo.com
+- **Android: Click'n'Load in MDM's own browser**
 - **Fixed queue ordering**
 `;
   assert.deepEqual(releaseNotes(changelog, "0.6.0-pre.1"), {

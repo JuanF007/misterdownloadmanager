@@ -186,7 +186,25 @@
     "message": "Η επέκταση δεν επιτρέπεται να διαβάσει αυτόν τον ιστότοπο (πρόσβαση στον ιστότοπο του προγράμματος περιήγησης)."
   },
   "popup_alt": {
-    "message": "Κρατήστε πατημένο το Alt ενώ κάνετε κλικ σε μια σύνδεση για να την κατεβάσει το πρόγραμμα περιήγησης."
+    "message": "Κρατήστε πατημένο το $key$ ενώ κάνετε κλικ σε μια σύνδεση για να την κατεβάσει το πρόγραμμα περιήγησης.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Πολυμέσα σε αυτήν τη σελίδα"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Μόνο υπότιτλοι"
+  },
+  "video_thumb_only": {
+    "message": "Μόνο μικρογραφία"
   },
   "video_failed": {
     "message": "Το Mister Download Manager δεν είναι εγκατεστημένο ή δεν ξεκίνησε"

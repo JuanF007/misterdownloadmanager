@@ -1,4 +1,4 @@
-# The conflict-marker, secret, private-path and changelog rules of tools/ci/lint_rules.py over a
+# The conflict-marker, secret, private-path, changelog and roadmap rules of tools/ci/lint_rules.py over a
 # pull request's files, for the docs-only pull requests CI skips (a changelog entry alone is
 # one). The description itself is judged by pr-description.yml, at once and for forks too.
 #
@@ -34,9 +34,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags --quiet --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
-          # lint_rules.py reads the changelog's fragments with tools/release/changelog.py (and its
-          # version.py), taken beside it from the base as well.
-          for f in ci/lint_rules.py release/changelog.py release/version.py; do
+          # lint_rules.py reads the changelog's and the roadmap's files with tools/release/changelog.py
+          # (and its version.py) and roadmap.py, taken beside it from the base as well.
+          for f in ci/lint_rules.py release/changelog.py release/version.py release/roadmap.py; do
             if git cat-file -e "origin/$BASE_REF:tools/$f" 2>/dev/null; then
               git show "origin/$BASE_REF:tools/$f" > "$RUNNER_TEMP/$(basename "$f")"
             else
@@ -46,16 +46,16 @@ jobs:
             fi
           done
 
-      # CI skips a pull request of docs alone (ci.yml's paths-ignore), so the rules that matter
+      # CI builds nothing for a pull request of docs alone (affected.py's TEXT_ONLY), so the rules that matter
       # there run here as well: no conflict marker, no secret-shaped string, no local private
-      # path, and the changelog's fragments well formed. Only those the base's copy has (a rule
+      # path, and the changelog's and roadmap's files well formed. Only those the base's copy has (a rule
       # arrives with the pull request adding it), and so the allowlist's lines for rules the base's
       # copy doesn't have yet are left out of this run's copy of the list (they can't excuse
       # anything here; CI's full run reads them all).
-      - name: Conflict markers, secrets, private paths and the changelog, in every file
+      - name: Conflict markers, secrets, private paths, the changelog and the roadmap, in every file
         run: |
           known=$(python3 -I "$RUNNER_TEMP/lint_rules.py" --list | sed 's/[ :].*//')
-          rules=$(printf '%s\n' "$known" | grep -xE 'conflict-marker|secret|private-path|changelog' | paste -sd, -)
+          rules=$(printf '%s\n' "$known" | grep -xE 'conflict-marker|secret|private-path|changelog|roadmap' | paste -sd, -)
           list=tools/ci/lint_allowlist.txt
           if [ -f "$list" ]; then
             keep="^[[:space:]]*($(printf '%s\n' "$known" english-row | paste -sd'|' -))[[:space:]]*[|]"

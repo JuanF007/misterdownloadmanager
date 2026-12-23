@@ -235,12 +235,6 @@ const WAKE_LABEL: &str = crate::i18n::mark("Wake the computer to run this queue"
 // i18n: the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 const LIMITS_LABEL: &str = crate::i18n::mark("Download limits");
 
-/// A queue's icon: its list's here, and its choice's in Download Later's queue list (#2008). A
-/// synchronization queue has the linked folder.
-pub fn queue_icon(sync: bool) -> IconKey {
-    IconKey::Silk(if sync { "folder_link" } else { "folder" })
-}
-
 /// A new queue's proposed name: "Queue # 3".
 fn queue_name(n: usize) -> String {
     crate::i18n::fmt(
@@ -690,6 +684,7 @@ impl Scheduler {
     /// list. True when Delete is pressed on it.
     fn tree(&mut self, ui: &mut Ui, icons: &mut ShellIcons, rc: Rect) -> bool {
         let queues = &self.queues;
+        let marks = crate::queue::marks(queues.iter().map(|q| q.sync));
         let n = queues.len() + 1;
         self.tree_rows.selected = Some(self.selected);
         // Named for screen readers (#102), as the tree's caption reads.
@@ -703,7 +698,7 @@ impl Scheduler {
             &mut self.tree_rows,
             |ui, clip, i, row, look| {
                 let (label, icon) = match queues.get(i) {
-                    Some(q) => (crate::i18n::t(q.name.as_str()), queue_icon(q.sync)),
+                    Some(q) => (crate::i18n::t(q.name.as_str()), IconKey::Queue(marks[i])),
                     None => (crate::i18n::t(LIMITS_LABEL), IconKey::Silk("folder_delete")),
                 };
                 look.name = label.to_owned();

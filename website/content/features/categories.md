@@ -54,7 +54,9 @@ The list's **Save To** column shows the folder each download is saved in, so a f
 somewhere else is easy to spot. Click its title, or choose **View → Arrange files → By Save
 Path**, to sort the list by folder. An optional **Download duration** column (hidden by default)
 shows how long each download was actively running (`MM:SS` or `HH:MM:SS`, excluding pauses and
-torrent seeding) and sorts by clicking its title. Like every column, right-click any column title
+torrent seeding) and sorts by clicking its title. The version after 0.6.1 adds
+**No.**, also hidden by default: it numbers the downloads shown 1, 2, 3 from the top, whatever the
+sorting, category or filter. Like every column, right-click any column title
 to show or hide it, and drag it where you want it. **Columns...** in that menu (or **View →
 Customize URL List...**) opens a window to choose them all and their order at once, from the
 keyboard too.

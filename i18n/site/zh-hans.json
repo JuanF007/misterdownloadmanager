@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "MDM 随计算机启动时，现在会在通知区域等待，而不是打开其窗口。"
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>在浏览器中使用 Weblate 进行翻译：</g1><g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>。登录后选择您的语言，并处理尚未审核的文本：机器翻译显示为 <g3>Translated</g3>（待审核），人工检查过的翻译显示为 <g4>Approved</g4>。根据需要修改文本并保存。若直接批准机器翻译而不作修改，状态会保留在 Weblate 上，但暂不会同步回代码库的语言文件（对应行仍保留 <x5/> 标记）；该功能后续推出。请保留 <x6/> 以及单字符快捷键标记 <x7/>；若缺失，Weblate 会发出警告。Weblate 会将您的翻译以 pull request 的形式提交至此处，并由工作流写入语言文件（<x8/>），您无需执行其他操作。"
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "粘贴共享的 Drive 文件夹、Hugging Face 模型或 GitHub release 链接，即可在一个列表中挑选所需的文件。"
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "任务 → 种子设置..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "0.6 版本带来的全部新特性，按功能分类列出：共计 118 项更新。"
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>选项：保存到</g2></g1> — 分类及其文件夹、统一保存文件夹和 Web 标记（Mark of the Web）。"
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "每种语言在仓库中都有专属的目录文件：<x1/>，例如德语为 <x2/>，葡萄牙语（巴西）为 <x3/>。语言代码列在 <x4/> 中。每个目录都是一个文本文件，每行对应一条文本，包含制表符分隔的三列："
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "支持自定义 yt-dlp 设置"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "在 <g1>GitHub</g1> 上提交包含已修改目录文件的拉取请求（请先运行 <x2/>：用于更新 Weblate 副本 <x3/>）；或者"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "截取片段的下载不支持中途暂停：暂停后将从头重新开始。"
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>之前无法响应鼠标操作的控件</g1>：地址和另存为字段中的 ▾（“添加 URL”、“下载文件信息”）、下拉列表、复选框、单选按钮、“类别”窗格中的 ×、“计划程序”中的日期按钮和日历、滚动条以及列表的列标题，现在都会像 Windows 自带控件一样，在指针悬停和按下时显示相应状态；列表打开时，箭头会保持按下状态。"
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "去除了 <x1/> 标记的行自此由人工维护：<x2/> 不会再将其送去机器翻译，若有 pull request 删除了该条目或重新将其标记为 <x4/>，CI（<x3/>）将报错。在 Weblate 上修改文本后也会同样移除 <x5/> 标记。在 Weblate 上标记为 <g6>Needs editing</g6> 的行（包括机翻行）会替换为 <x7/> 标记：表示该条目已由人工处理，正等待进一步复核。"
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "选项 → 远程 → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "崩溃报告中，如果崩溃线程在图形驱动程序内部，而 MDM 使用 OpenGL 绘制，情况也一样：上面提到的驱动程序名称，或者<x1/>单独出现，线程上没有 MDM 的任何内容（带有两个图形芯片的笔记本电脑上的 NVIDIA 驱动程序通过 Direct3D 11 显示 OpenGL 帧）。在 Windows 上，MDM 会记住这一点，并在下次启动时使用 Direct3D 12 绘制，如果显卡不支持则使用 WARP；更新图形驱动程序仍然是真正的修复方法。"
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>在浏览器中通过 Weblate 翻译 MDM</g1>：界面翻译可以在 Hosted Weblate 上逐条修正，其中包含各文本出现位置的说明，以及 Weblate 对 <x2/> 和 <x3/> 快捷键字母的检查。机器翻译会显示为<g4>已翻译</g4>并等待审核，经人工校对的翻译则会标记为<g5>已批准</g5>，因此每种语言的进度都会直观显示软件的本地化程度；在平台上修改机器翻译后会转为人工翻译，且人工翻译绝不会被机器翻译覆盖（仅批准而不修改的条目目前保留在 Weblate 上）。Weblate 上的成果会自动同步回软件的语言目录中，通过 pull request 直接编辑目录的方式依然有效。参见<g6>参与贡献</g6>。"
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "作为 Snap 或 Flatpak 安装的浏览器运行在沙箱中，由沙箱决定其是否能启动 MDM 的辅助程序："
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "您也可以直接编辑文件。每种语言在仓库中都有专属的目录文件：<x1/>，例如德语为 <x2/>，葡萄牙语（巴西）为 <x3/>。语言代码列在 <x4/> 中。每个目录都是一个文本文件，每行对应一条文本，包含制表符分隔的三列："
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM 会在开始时间前一分钟唤醒电脑，以便队列开始时网络已恢复。"
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Firefox 附加组件页面，Mister Download Manager 的权限与数据标签页：“访问所有网站的数据”已开启"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "在浏览器中参与翻译"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows：<g1>打开</g1>会使用 Windows 为该文件类型关联的程序启动，与在资源管理器中双击效果一致：如果系统设置为用 7-Zip 打开 <x3/> 文件，则 <x2/> 会在 7-Zip 中打开。此前文件被传给 <x4/>，导致调用失败（“Launcher \"explorer.exe\" ... failed with ExitStatus(1)”）并转而打开了文件所在文件夹（<g5>#811</g5>；感谢 <g6>@arifrhm</g6> 提供修复，<g7>#854</g7>）。"
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "最简单的方式是在浏览器中使用 <g1>Weblate</g1>：选择您的语言，结合文本出现位置的说明，逐条查看尚未核准的文本。机器翻译会显示为 <g2>Translated</g2>（已翻译），等待人工审核；人工检查过的翻译会显示为 <g3>Approved</g3>（已核准）。您修改的文本会自动同步回应用程序。若仅核准机器翻译而未作修改，记录虽会保留在 Weblate 上，但暂不会同步到应用程序的文件中。下文的规则同样适用于此，且当遗漏 <x4/> 槽位或 <x5/> 字母时，Weblate 会发出警告。"
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>统计信息</g1>：查看 MDM 的下载总量、速度、来源及成功率等数据。"
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "启动和停止队列"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "如果您更习惯代码操作，<g1>也可以通过 pull request 直接编辑语言文件</g1>："
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "直接进入队列"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "浏览器打开 PDF 和音乐文件，而不将它们发送给 MDM"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "所有语言的文本均托管在 Weblate 上：您可以改进不理想的翻译，或为优秀的翻译投票，更改将合并回 MDM 中。"
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "播放列表或频道的视频，按列出顺序每行一个：包含序号、时长、标题和地址。随后显示列出的视频总数，以及 yt-dlp 发出的最后一条警告（如果有；列表不完整时会在此说明原因：例如 yt-dlp 无法加载网站的下一页）。"
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "去除了 <x1/> 标记的行自此由人工维护：<x2/> 不会再将其送去机器翻译，若有 pull request 删除了该条目或重新将其标记为 <x4/>，CI（<x3/>）将报错。"
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "该软件适用于电脑和 Android 手机：请在电脑上打开此页面进行下载。"
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "为什么 MDM 比浏览器更快？— Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "在 <g1>GitHub</g1> 上提交包含已修改目录文件的拉取请求；或者"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>本机</g1>：使用系统颜色。Windows 的强调色（设置 → 个性化 → 颜色），以及开启时的高对比度主题；Linux 桌面环境的强调色和高对比度设置（GNOME 47 及更高版本、KDE Plasma）；macOS 的强调色。更改这些设置时，MDM 也会随之更新。"
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "强制捕获或阻止捕获的快捷键 →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>要修正译文</g1>，请通过 pull request 编辑对应的目录文件："
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "不，如果它来自本网站或 GitHub Releases。部分杀毒软件会根据推测而非已知病毒来判断不熟悉的程序……"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "显示进度，或显示<g1>完成</g1>、<g2>错误</g2>等状态。"
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>在浏览器中通过 Weblate 翻译 MDM</g1>：界面翻译可以在 <g2>Hosted Weblate</g2> 上逐条修正，其中包含各文本出现位置的说明，以及 Weblate 对 <x3/> 和 <x4/> 快捷键字母的检查。机器翻译会显示为<g5>已翻译</g5>并等待审核，经人工校对的翻译则会标记为<g6>已批准</g6>，因此每种语言的进度都会直观显示软件的本地化程度；在平台上修改机器翻译后会转为人工翻译，且人工翻译绝不会被机器翻译覆盖（仅批准而不修改的条目目前保留在 Weblate 上）。Weblate 上的成果会自动同步回软件的语言目录中，通过 pull request 直接编辑目录的方式依然有效。参见<g7>参与贡献</g7>。"
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "送达"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "0.6 版本带来的全部新特性，按功能分类列出：共计 119 项更新。"
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "点击<g1>加载已解压的扩展</g1>，然后选择<x2/>文件夹。"
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "安装程序的最后一步会检查 MDM 是否能在此电脑上运行。如果缺少 MDM 所需的 Microsoft 组件（Visual C++ Redistributable），它会提示并允许从 Microsoft 下载并安装，然后重新检查；也可以不安装直接继续。如果 MDM 找不到绘制窗口的方式（显卡驱动缺失或版本过旧），安装程序会说明处理方法。请参阅<g1>安装程序或 MDM 无法启动</g1>。"
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "运行 <x1/>：生成 Weblate 对应的语言文件副本（<x2/>），CI 会将其与源文件进行比对检查。"
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

@@ -186,7 +186,25 @@
     "message": "एक्सटेंशन को इस साइट को पढ़ने की अनुमति नहीं है (ब्राउज़र की साइट एक्सेस)।"
   },
   "popup_alt": {
-    "message": "ब्राउज़र से डाउनलोड करने के लिए किसी लिंक पर क्लिक करते समय Alt दबाए रखें।"
+    "message": "ब्राउज़र से डाउनलोड करने के लिए किसी लिंक पर क्लिक करते समय $key$ दबाए रखें।",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "इस पृष्ठ का मीडिया"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "केवल उपशीर्षक"
+  },
+  "video_thumb_only": {
+    "message": "केवल थंबनेल"
   },
   "video_failed": {
     "message": "Mister Download Manager स्थापित नहीं है या शुरू नहीं हुआ"

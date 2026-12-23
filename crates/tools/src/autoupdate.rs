@@ -108,10 +108,32 @@ impl Tool {
 // ---- Which version is where -------------------------------------------------------------------
 
 fn read_json(path: &Path) -> Option<Installed> {
+    record(path).filter(|i| i.exe.is_file())
+}
+
+/// A helper's record at `path` (`current.json`, `staged.json`, `previous.json`), which names its
+/// program by its whole path. A tools folder moved with MDM (a portable copy taken to another
+/// drive, #3273) has the program at the same place under the record's own folder: that one, when
+/// the named one is gone. Never one outside that folder.
+pub(crate) fn record(path: &Path) -> Option<Installed> {
     let text = std::fs::read(path).ok()?;
-    serde_json::from_slice::<Installed>(&text)
-        .ok()
-        .filter(|i| i.exe.is_file())
+    let mut i = serde_json::from_slice::<Installed>(&text).ok()?;
+    if !i.exe.is_file() {
+        let root = path.parent()?;
+        let moved = (i.exe.ancestors())
+            .filter(|old| old.file_name() == root.file_name())
+            .find_map(|old| {
+                let rest = i.exe.strip_prefix(old).ok()?;
+                // Plain names only: a `..` would lead out of the record's folder.
+                let inside =
+                    (rest.components()).all(|c| matches!(c, std::path::Component::Normal(_)));
+                Some(root.join(rest)).filter(|e| inside && e.is_file())
+            });
+        if let Some(exe) = moved {
+            i.exe = exe;
+        }
+    }
+    Some(i)
 }
 
 fn write_json(path: &Path, i: &Installed) -> Result<(), Error> {
@@ -562,6 +584,10 @@ pub struct ToolState {
     /// When a failing download last had it checked ([`heal`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub healed: Option<i64>,
+    /// When MDM last installed its own copy again because it couldn't start
+    /// ([`crate::ffmpeg::mend`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repaired: Option<i64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -1460,6 +1486,72 @@ mod tests {
             },
         )
         .unwrap()
+    }
+
+    /// #3273: the tools folder moved whole, as a portable copy taken from C: to D:. Each helper's
+    /// record still names its program at the old place: every helper is found where it is now; a
+    /// switch keeps the version to go back to (in a folder not named by its version, `-2`, as a
+    /// version's second folder is); a program gone from both places is gone.
+    #[test]
+    fn a_moved_tools_folder_keeps_its_helpers() {
+        use crate::{ffmpeg, gallery, mesa, node};
+        let tmp = tempfile::tempdir().unwrap();
+        let c = tmp.path().join("C/MDM/tools");
+        let d = tmp.path().join("D/MDM/tools");
+        for (tool, record, program) in [
+            ("yt-dlp", "previous.json", "2026.11.20-2/yt-dlp"),
+            ("yt-dlp", "current.json", "2026.12.01-2/yt-dlp"),
+            ("ffmpeg", "current.json", "8.0/ffmpeg"),
+            ("gallery-dl", "current.json", "1.30.0/gallery-dl"),
+            ("node", "current.json", "22.22.2/bin/node"),
+            ("mesa", "current.json", "25.3.1/opengl32.dll"),
+        ] {
+            let exe = c.join(tool).join(program);
+            // As its folder build leaves it, `_internal` beside it (macOS takes no other).
+            std::fs::create_dir_all(exe.with_file_name("_internal")).unwrap();
+            std::fs::write(&exe, b"x").unwrap();
+            let version = program.split(['-', '/']).next().unwrap().into();
+            let json = serde_json::to_vec(&Installed { version, exe }).unwrap();
+            std::fs::write(c.join(tool).join(record), json).unwrap();
+        }
+        std::fs::create_dir_all(d.parent().unwrap()).unwrap();
+        std::fs::rename(&c, &d).unwrap();
+        for (found, program) in [
+            (crate::installed(&d), "yt-dlp/2026.12.01-2/yt-dlp"),
+            (ffmpeg::installed(&d), "ffmpeg/8.0/ffmpeg"),
+            (gallery::installed(&d), "gallery-dl/1.30.0/gallery-dl"),
+            (node::installed(&d), "node/22.22.2/bin/node"),
+            (mesa::installed(&d), "mesa/25.3.1/opengl32.dll"),
+        ] {
+            assert_eq!(found.map(|i| i.exe), Some(d.join(program)));
+        }
+
+        // The same version made current again (its folder build in place of its one-file one).
+        let root = d.join("yt-dlp");
+        crate::make_current(&root, current_in(&root).unwrap()).unwrap();
+        let before = d.join("yt-dlp/2026.11.20-2/yt-dlp");
+        assert_eq!(previous_in(&root).map(|i| i.exe), Some(before));
+
+        std::fs::remove_file(d.join("ffmpeg/8.0/ffmpeg")).unwrap();
+        assert_eq!(current_in(&d.join("ffmpeg")), None);
+    }
+
+    /// A record whose path holds `..` is never followed out of its folder.
+    #[test]
+    fn a_moved_record_stays_in_its_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("D/tools/yt-dlp");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.with_file_name("outside"), b"x").unwrap();
+        let exe = tmp.path().join("C/tools/yt-dlp/../outside");
+        let record_file = root.join("current.json");
+        let installed = Installed {
+            version: "1".into(),
+            exe: exe.clone(),
+        };
+        std::fs::write(&record_file, serde_json::to_vec(&installed).unwrap()).unwrap();
+        assert_eq!(record(&record_file).map(|i| i.exe), Some(exe));
+        assert_eq!(current_in(&root), None);
     }
 
     /// A version installed beside a helper in use waits; the moment the last run holding it ends,

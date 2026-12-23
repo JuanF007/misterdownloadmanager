@@ -842,6 +842,68 @@ pub fn load(
     }
 }
 
+/// What `run` paints in a window at `ppp` pixels per point (its third frame: the scale holds from
+/// the second one on, pictures are loaded).
+#[cfg(test)]
+pub(crate) fn shapes_at(
+    ctx: &egui::Context,
+    ppp: f32,
+    mut run: impl FnMut(&mut egui::Ui),
+) -> Vec<egui::Shape> {
+    ctx.set_pixels_per_point(ppp);
+    let mut shapes = Vec::new();
+    for _ in 0..3 {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 700.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| run(ui));
+        out.textures_delta.clear();
+        shapes = out.shapes.into_iter().map(|s| s.shape).collect();
+    }
+    assert_eq!(ctx.pixels_per_point(), ppp);
+    shapes
+}
+
+/// The pixels that `shapes`' plain boxes ([`crate::winui::solid`], [`Canvas::shape`]) paint at
+/// `ppp` pixels per point. Each box's edges must be on whole pixels.
+#[cfg(test)]
+pub(crate) fn drawn(
+    shapes: &[egui::Shape],
+    ppp: f32,
+) -> std::collections::HashMap<(i32, i32), Color32> {
+    fn meshes<'a>(s: &'a egui::Shape, out: &mut Vec<&'a egui::Mesh>) {
+        match s {
+            egui::Shape::Mesh(m) => out.push(m),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| meshes(s, out)),
+            _ => {}
+        }
+    }
+    let mut all = Vec::new();
+    shapes.iter().for_each(|s| meshes(s, &mut all));
+    let mut px = std::collections::HashMap::new();
+    let whole = |v: f32| {
+        let v = v * ppp;
+        assert!((v - v.round()).abs() < 0.02, "an edge between pixels: {v}");
+        v.round() as i32
+    };
+    for m in all
+        .iter()
+        .filter(|m| m.texture_id == egui::TextureId::default())
+    {
+        for q in m.vertices.as_chunks::<4>().0 {
+            let r = Rect::from_points(&[q[0].pos, q[1].pos, q[2].pos, q[3].pos]);
+            for y in whole(r.top())..whole(r.bottom()) {
+                for x in whole(r.left())..whole(r.right()) {
+                    let c = px.entry((x, y)).or_insert(Color32::TRANSPARENT);
+                    *c = over(*c, q[0].color);
+                }
+            }
+        }
+    }
+    px
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

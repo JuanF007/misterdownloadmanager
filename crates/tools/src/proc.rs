@@ -528,23 +528,31 @@ pub(crate) fn helper_net() -> mdm_engine::Options {
     }
 }
 
-/// The site rules that set a proxy (#1960, Options → Connection → Site rules): a helper's run for
-/// a page they name goes through the rule's proxy (or straight to the site) instead of
-/// [`PROXY`], as that page's downloads do.
-static SITE_PROXIES: std::sync::RwLock<Vec<mdm_ipc::siterules::SiteRule>> =
+/// Held by the tests that set the settings' proxy or the site rules, or build commands assuming
+/// there are none: each is one setting for the whole program, and the tests run at the same
+/// time.
+#[cfg(test)]
+pub(crate) static GLOBAL_PROXY: Mutex<()> = Mutex::new(());
+
+/// The site rules (#1778, Options → Connection → Site rules), as the helpers and the pieces of a
+/// video have them: a helper's run for a page they name goes through the rule's proxy (#1960,
+/// or straight to the site) instead of [`PROXY`], as that page's downloads do, and a stream's
+/// pieces and playlist on a host they name are asked with the rule's headers (#3285).
+static SITE_RULES: std::sync::RwLock<Vec<mdm_ipc::siterules::SiteRule>> =
     std::sync::RwLock::new(Vec::new());
 
-/// Keep the helpers on the site rules' proxies (cheap when they didn't change). The command
-/// line gives none when its own `--proxy` was given: that one for everything then.
+/// Keep the helpers and the pieces on the site rules (cheap when they didn't change). The
+/// command line gives them without their proxies when its own `--proxy` was given: that one for
+/// everything then.
 pub fn set_site_rules(rules: &[mdm_ipc::siterules::SiteRule]) {
-    let wanted: Vec<_> = rules
-        .iter()
-        .filter(|r| r.proxy.is_some())
-        .cloned()
-        .collect();
-    if *SITE_PROXIES.read().unwrap() != wanted {
-        *SITE_PROXIES.write().unwrap() = wanted;
+    if SITE_RULES.read().unwrap().as_slice() != rules {
+        *SITE_RULES.write().unwrap() = rules.to_vec();
     }
+}
+
+/// What the site rules give a request to `url`, as the helpers have them ([`set_site_rules`]).
+pub fn site_settings(url: &url::Url) -> mdm_ipc::siterules::Applied {
+    mdm_ipc::siterules::for_url(&SITE_RULES.read().unwrap(), &[], url)
 }
 
 /// A site rule's proxy for the engine (#1960): straight to the server, or through its proxy for
@@ -565,11 +573,7 @@ pub fn rule_proxy(proxy: &mdm_ipc::siterules::SiteProxy) -> mdm_engine::Proxy {
 /// The proxy the site rules give `url` (the first that names it and sets one), as the helpers
 /// have them ([`set_site_rules`]); None: Options'.
 pub fn site_proxy(url: &url::Url) -> Option<mdm_engine::Proxy> {
-    let rules = SITE_PROXIES.read().unwrap();
-    mdm_ipc::siterules::for_url(&rules, &[], url)
-        .proxy
-        .as_ref()
-        .map(rule_proxy)
+    site_settings(url).proxy.as_ref().map(rule_proxy)
 }
 
 /// How the proxy for a helper's run is given to it. A login is never put on the command line,
@@ -1735,6 +1739,29 @@ static RUNNING: Mutex<Running> = Mutex::new(Running {
     groups: Vec::new(),
 });
 
+/// How this system starts a helper so that nothing it can't do stops at a dialog, installed by
+/// the app (Windows: SetErrorMode, in its win32.rs). Runs the start it is given, once.
+static QUIET_START: std::sync::OnceLock<fn(&mut dyn FnMut())> = std::sync::OnceLock::new();
+
+/// Install how helpers are started without the system's error dialogs. Windows shows one for a
+/// program whose library is missing ("avutil-61.dll was not found") and holds the program until
+/// someone answers it: yt-dlp waited for its ffmpeg, MDM for yt-dlp, and the download stood still
+/// instead of failing. What a helper starts itself follows it. Linux and macOS have no such
+/// dialog: a program that can't start ends at once.
+pub fn set_quiet_start(f: fn(&mut dyn FnMut())) {
+    let _ = QUIET_START.set(f);
+}
+
+/// Start `cmd`, without the system's error dialogs for it ([`set_quiet_start`]).
+fn start_quietly(cmd: &mut Command) -> std::io::Result<Child> {
+    let Some(quietly) = QUIET_START.get() else {
+        return cmd.spawn();
+    };
+    let mut child = None;
+    quietly(&mut || child = Some(cmd.spawn()));
+    child.unwrap_or_else(|| Err(std::io::Error::other("the program wasn't started")))
+}
+
 /// MDM ends (an Exit, the session's end, a command line's Ctrl+C or SIGTERM): every helper that
 /// runs ends with all it started, and none starts after. Windows' job objects end them with MDM
 /// in any case; on Linux and macOS each helper's process group is killed here, as nothing ends it
@@ -1954,17 +1981,61 @@ pub fn runtime_missing_failure(message: &str) -> bool {
         .contains(&NO_JS_RUNTIME.to_ascii_lowercase())
 }
 
+/// Why a program asked its version didn't answer well ([`starts`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoStart {
+    /// In words: the system's reason it can't be started, or how it ended.
+    pub why: String,
+    /// The program's own files are at fault as far as can be told (one missing, damaged or
+    /// blocked), so a fresh copy may mend it. False for what the computer is short of just then
+    /// (time, memory), a program held for a moment ([`NoStart::busy`]), or MDM closing.
+    pub broken: bool,
+    /// Another program holds its file for a moment (Linux: "Text file busy").
+    pub busy: bool,
+}
+
+impl std::fmt::Display for NoStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.why)
+    }
+}
+
 /// Whether the program `exe` starts and ends well asked `arg` (its version) within `wait`, run as
-/// a helper is ([`spawn`]); else why not, in words: the system's reason it can't be started, or
-/// how it ended. #3540: on Windows a program a library of which is missing or blocked ends at once
-/// with a status code (0xC0000135), and yt-dlp, finding its ffmpeg so, joins nothing.
-pub fn starts(exe: &Path, arg: &str, wait: Duration) -> Result<(), String> {
+/// a helper is ([`spawn`]); else why not. #3540: on Windows a program a library of which is missing
+/// or blocked ends at once with a status code (0xC0000135), and yt-dlp, finding its ffmpeg so,
+/// joins nothing.
+pub fn starts(exe: &Path, arg: &str, wait: Duration) -> Result<(), NoStart> {
+    let passing = |why: String| NoStart {
+        why,
+        broken: false,
+        busy: false,
+    };
+    // An emptied program: macOS hands a file it can't run to the shell, for which an empty one is
+    // a script that ends well.
+    if std::fs::metadata(exe).is_ok_and(|m| m.is_file() && m.len() == 0) {
+        return Err(NoStart {
+            why: "its file is empty".into(),
+            broken: true,
+            busy: false,
+        });
+    }
     let mut cmd = program(exe);
     cmd.arg(arg);
     let mut s = match spawn(cmd, "the program") {
         Ok(s) => s,
-        Err(ProcError::Start(_, e)) => return Err(e.to_string()),
-        Err(e) => return Err(e.to_string()),
+        Err(ProcError::Start(_, e)) => {
+            use std::io::ErrorKind as K;
+            let busy = e.kind() == K::ExecutableFileBusy;
+            return Err(NoStart {
+                // No system error: MDM is closing.
+                broken: e.raw_os_error().is_some()
+                    && !busy
+                    && !matches!(e.kind(), K::OutOfMemory | K::WouldBlock),
+                busy,
+                why: e.to_string(),
+            });
+        }
+        Err(e) => return Err(passing(e.to_string())),
     };
     // What it says is read to the end, so a long answer never holds it on a full pipe.
     if let Some(mut out) = s.child.stdout.take() {
@@ -1977,15 +2048,18 @@ pub fn starts(exe: &Path, arg: &str, wait: Duration) -> Result<(), String> {
             Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(20)),
             Ok(None) => {
                 s.kill();
-                return Err(format!("it didn't answer within {} s", wait.as_secs()));
+                return Err(passing(format!(
+                    "it didn't answer within {} s",
+                    wait.as_secs()
+                )));
             }
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(passing(e.to_string())),
         }
     };
     if status.success() {
         return Ok(());
     }
-    Err(match status.code() {
+    let why = match status.code() {
         // Windows' status codes for a program that couldn't run (an NTSTATUS, as Windows ends
         // it): the ones a program's own libraries cause, named.
         Some(code) if code < 0 => {
@@ -2001,6 +2075,11 @@ pub fn starts(exe: &Path, arg: &str, wait: Duration) -> Result<(), String> {
         }
         Some(code) => format!("it ended with code {code}"),
         None => "it was ended by a signal".into(),
+    };
+    Err(NoStart {
+        why,
+        broken: true,
+        busy: false,
     })
 }
 
@@ -2037,9 +2116,7 @@ pub fn spawn(mut cmd: Command, name: &str) -> Result<Spawned, ProcError> {
             std::io::Error::other("Mister Download Manager is closing"),
         ));
     }
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| ProcError::Start(name.to_owned(), e))?;
+    let mut child = start_quietly(&mut cmd).map_err(|e| ProcError::Start(name.to_owned(), e))?;
     #[cfg(windows)]
     let job = new_job().filter(|job| {
         use std::os::windows::io::AsRawHandle;
@@ -2794,10 +2871,6 @@ mod tests {
         );
     }
 
-    /// Held by the tests that set the settings' proxy, or build commands assuming there is none:
-    /// it is one setting for the whole program, and the tests run at the same time.
-    static GLOBAL_PROXY: Mutex<()> = Mutex::new(());
-
     /// #363, the wiring: the setting reaches a real command line.
     #[test]
     fn yt_dlp_runs_through_the_settings_proxy() {
@@ -3255,6 +3328,24 @@ mod tests {
         // A look-up that had one says nothing of the kind.
         assert!(!missing_js_runtime(&node, false));
         assert!(!missing_js_runtime(&[], false));
+    }
+
+    /// #3540: an emptied program doesn't start, also on macOS, where the shell takes an empty file
+    /// that may be run for a script that ends well.
+    #[test]
+    fn an_emptied_program_does_not_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir
+            .path()
+            .join(format!("tool{}", std::env::consts::EXE_SUFFIX));
+        std::fs::write(&exe, b"").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let no = starts(&exe, "-version", Duration::from_secs(20)).unwrap_err();
+        assert!(no.broken && !no.busy, "{no:?}");
     }
 
     /// #508: a helper's PATH keeps its folders in their order and leaves out those that can't be

@@ -17,7 +17,7 @@ For downloads already in the list:
 1. Select them (**Ctrl+click** for several).
 2. Right-click and choose **Add to queue → Main download queue**.
 
-The **Q** column now shows a queue icon for each of them.
+The **Q** column now shows the queue's icon for each of them.
 
 ![Download File Info with Download Later ringed](images/help/overnight-later.webp)
 *Download Later puts it in a queue instead of starting it.*

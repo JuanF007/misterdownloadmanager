@@ -20,7 +20,9 @@ name: CI
 # ran everything twice), and a release tag's commit was already tested on main.
 # A change to the website or the docs alone builds nothing here (the app embeds none of it; the
 # Website workflow builds the site; tools/contributors.py feeds only the site and the release
-# notes). The app's own catalogs, i18n/*.tsv, build the app (the analyzer decides the rest).
+# notes). A push skips the run. A pull request always runs, because main takes one only with a
+# "CI passed" result: for such a change the analyzer (TEXT_ONLY in tools/ci/affected.py, the same
+# list) leaves the short jobs only. The app's own catalogs, i18n/*.tsv, build the app.
 on:
   push:
     branches: [main]
@@ -32,13 +34,6 @@ on:
       - "docs/**"
       - "**/*.md"
   pull_request:
-    paths-ignore:
-      - "website/**"
-      - "tools/website/**"
-      - "tools/contributors.py"
-      - "i18n/site/**"
-      - "docs/**"
-      - "**/*.md"
   # Actions -> CI -> Run workflow: every processor, on any branch.
   workflow_dispatch:
   # Nightly, main: everything, every system and processor, caches saved.
@@ -186,13 +181,11 @@ jobs:
 
       - name: Linux libraries
         if: runner.os == 'Linux'
-        # A slow mirror once took over 10 minutes three times in a row (#1429): each download is
-        # retried and given its own time, and the step as a whole still ends.
+        # A slow mirror is left for another within a minute or two (the script); the step as a
+        # whole still ends.
         timeout-minutes: 20
         run: |
-          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+          bash tools/ci/apt-install.sh libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
 
       # `--workspace`, or `-p <crate>` for each crate the pull request affects (crate names only:
@@ -447,8 +440,7 @@ jobs:
         run: python3 -I -m unittest discover -s tools/useragents/tests -v
 
   # A translator's reviewed rows (no "#, machine" line) must survive every pull request: no
-  # tool or merge may drop them or hand them back to machine translation. Weblate's PO files
-  # (i18n/po/, tools/i18n/po.py) are the catalogs' copy: a change to one carries the other.
+  # tool or merge may drop them or hand them back to machine translation.
   translations:
     needs: plan
     if: github.event_name == 'pull_request' && needs.plan.outputs.translations == 'true'
@@ -459,17 +451,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # Weblate's own pull request (its `weblate` branch here) brings PO edits only; weblate.yml
-      # then commits them into the catalogs. Weblate's commits are checked here converted the
-      # same way, so this run judges what the pull request will hold.
-      - name: Weblate's edits in the catalogs (Weblate's branch only)
-        if: github.head_ref == 'weblate' && github.event.pull_request.head.repo.full_name == github.repository
-        run: python3 -I tools/i18n/po.py import
-      - name: Weblate's PO files match the catalogs
-        run: python3 -I tools/i18n/po.py check
       - name: Reviewed translations kept
         run: python3 tools/i18n/reviewed_guard.py --base "origin/${{ github.base_ref }}"
-      - name: The PO bridge's tests (real catalogs both ways)
+      - name: The catalog tools' tests
         run: python3 -I -m unittest discover -s tools/i18n/tests -v
 
   # The Rust tests a pull request adds or edits, each run 10 times in a row on Linux
@@ -518,9 +502,7 @@ jobs:
         if: steps.tests.outputs.count != '0'
         timeout-minutes: 20
         run: |
-          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+          bash tools/ci/apt-install.sh libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
             libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
 
       # 10 runs within 25 minutes (a run over 5 minutes is a hang: a failure); the table of

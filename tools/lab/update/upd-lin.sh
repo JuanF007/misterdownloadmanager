@@ -14,12 +14,14 @@
 #   appimage-other-key          the checksum list signed by another key: refused
 #   targz-close-download        the window closed while it downloads (1 MB/s): nothing replaced or started
 #   appimage-close-install      the window closed during "Installing the update...": replaced, nothing started
+#   targz-killed                MDM ended while the files are being put in place: its program is there,
+#                               starts, and that start puts the old version back whole
 #
 # Work folder: $MDM_UPDATE_E2E_WORK, else /tmp/mdm-update-e2e (emptied first).
 set -uo pipefail
 bin=$(cd "${1:?usage: upd-lin.sh <build folder> [scenario ...]}" && pwd); shift
 here=$(cd "$(dirname "$0")" && pwd)
-all="targz-good appimage-good targz-bad-hash appimage-other-key targz-close-download appimage-close-install"
+all="targz-good appimage-good targz-bad-hash appimage-other-key targz-close-download appimage-close-install targz-killed"
 want=${*:-$all}
 work=${MDM_UPDATE_E2E_WORK:-/tmp/mdm-update-e2e}
 rm -rf "$work"; mkdir -p "$work"
@@ -66,16 +68,45 @@ log "making the fake releases (throwaway keys in $keys)"
 release targz-good targz $TGZ
 release targz-bad-hash targz $TGZ --sums bad
 release targz-slow targz $TGZ --pad 30 --asset-base "http://127.0.0.1:$slowport"
+many=10000 # the small files of targz-killed
+release targz-many targz $TGZ --files $many
 release appimage-good file $APP
 release appimage-other-key file $APP --signer other
 
 mine() { wmctrl -lp 2>/dev/null | awk -v p="$1" '$3 == p {print $1}'; }
-run() { # run <name> <targz|appimage> <release> <hold> <close: -|download|install>; sets STARTED ENDED REPLACED
+# stop_halfway <pid> <work> <program> <its hash>: MDM ended with some files in place and some still
+# waiting, then started again; sets HALFWAY PROGRAM STARTS WHOLE.
+stop_halfway() {
+  local pid=$1 w=$2 prog=$3 hash=$4 c=$2/copy again="" left
+  HALFWAY=no; PROGRAM=no; STARTS=no; WHOLE=no
+  local until=$(( $(cut -d. -f1 /proc/uptime) + 90 ))
+  while [ "$(cut -d. -f1 /proc/uptime)" -lt $until ]; do
+    [ -f "$c/.mdm-update/list" ] && [ ! -e "$c/.mdm-update/new/many/00100.txt" ] && break
+  done
+  kill -9 "$pid"
+  while kill -0 "$pid" 2>/dev/null; do sleep 0.05; done
+  local new waiting
+  new=$(grep -lx new "$c"/many/*.txt | wc -l); waiting=$(ls "$c/.mdm-update/new/many" 2>/dev/null | wc -l)
+  log "  MDM ended: $new files of the new version in place, $waiting waiting"
+  [ "$new" -gt 0 ] && [ "$waiting" -gt 0 ] && HALFWAY=yes
+  [ "$(sha256sum "$prog" | cut -c1-16)" = "$hash" ] && PROGRAM=yes
+  ( export MDM_DATA_DIR=$w/data MDM_OFFSCREEN=1; unset APPIMAGE; cd "$w" && setsid -f "$prog" >"$w/again.log" 2>&1 </dev/null )
+  for _ in $(seq 300); do again=$(pgrep -f "^$prog$" | head -1); [ -n "$again" ] && [ -n "$(mine "$again")" ] && { STARTS=yes; break; }; sleep 0.1; done
+  new=$(grep -Lx old "$c"/many/*.txt | wc -l); left=$(ls -A "$c" | sort | tr '\n' ' ')
+  log "  started again: $new files of the new version left; folder: $left"
+  [ "$new" = 0 ] && [ "$left" = "many misterdownloadmanager " ] && [ "$(ls "$c/many" | wc -l)" = $many ] && WHOLE=yes
+  [ -n "$again" ] && kill "$again" 2>/dev/null
+}
+run() { # run <name> <targz|appimage> <release> <hold> <close: -|download|install|kill>; sets STARTED ENDED REPLACED
   local name=$1 kind=$2 rel=$3 hold=$4 close=$5
   local w=$work/run-$1 prog srv slow="" pid upd before new
   mkdir -p "$w/copy" "$w/data" "$w/Downloads"
   if [ "$kind" = appimage ]; then prog=$w/copy/MisterDownloadManager.AppImage; else prog=$w/copy/misterdownloadmanager; fi
   cp "$bin/misterdownloadmanager" "$prog"
+  if [ "$close" = kill ]; then
+    mkdir "$w/copy/many"
+    (cd "$w/copy/many" && for n in $(seq -f %05g 0 $((many - 1))); do echo old >"$n.txt"; done)
+  fi
   local start_hash; start_hash=$(sha256sum "$prog" | cut -c1-16)
   python3 - "$w/data/downloads.json" "$w/Downloads" <<'PY'
 import json, sys
@@ -105,6 +136,7 @@ PY
   sleep 2
   ( export MDM_DATA_DIR=$w/data; [ "$kind" = appimage ] && export APPIMAGE=$prog; "$prog" /show update-now >/dev/null 2>&1 )
   log "  Update now pressed (window $upd)"
+  [ "$close" = kill ] && { stop_halfway "$pid" "$w" "$prog" "$start_hash"; kill $srv; sleep 1; return; }
   [ "$close" = download ] && { sleep 1.5; wmctrl -i -c "$upd"; log "  the update window closed while it downloads"; }
   [ "$close" = install ] && { sleep 3; wmctrl -i -c "$upd"; log "  the update window closed during 'Installing the update...'"; }
   local deadline=$(( $(cut -d. -f1 /proc/uptime) + hold + 30 ))
@@ -140,6 +172,11 @@ for s in $want; do
     appimage-other-key)     run $s appimage appimage-other-key 0 -;      check $s no no no ;;
     targz-close-download)   run $s targz targz-slow 0 download;          check $s no no no ;;
     appimage-close-install) run $s appimage appimage-good 8 install;     check $s no no yes ;;
+    targz-killed)           HALFWAY=no; PROGRAM=no; STARTS=no; WHOLE=no
+                            run $s targz targz-many 0 kill
+                            line="halfway=$HALFWAY program=$PROGRAM starts=$STARTS whole=$WHOLE"
+                            if [ "$HALFWAY $PROGRAM $STARTS $WHOLE" = "yes yes yes yes" ]; then log "PASS $s: $line"
+                            else log "FAIL $s: $line (expected every one yes)"; failed+=("$s"); fi ;;
     *) log "unknown scenario $s"; failed+=("$s") ;;
   esac
 done

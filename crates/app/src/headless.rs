@@ -196,6 +196,9 @@ pub fn main(args: Vec<String>) -> ExitCode {
         });
     }
 
+    // Which helpers are there (yt-dlp, ffmpeg), looked for beside the loop, as beside the window:
+    // a video the browser sends is added knowing whether ffmpeg can join its best streams.
+    crate::helperstatus::refresh();
     let ctx = egui::Context::default();
     let mut app = crate::app::App::new(
         &ctx,

@@ -109,7 +109,7 @@ raw-window-handle = "0.6"
 # Windows Firewall's rules (INetFwPolicy2), COM interfaces windows-sys doesn't have.
 # Networking.Connectivity: whether the internet connection is metered (win32.rs `network_state`,
 # #2577: no sharing on a metered one).
-windows = { version = "0.62", default-features = false, features = ["std", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_Wmi", "Win32_NetworkManagement_WindowsFirewall", "Foundation", "Foundation_Collections", "ApplicationModel_DataTransfer", "Storage", "Storage_Streams", "Networking", "Networking_Connectivity"] }
+windows = { version = "0.62", default-features = false, features = ["std", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_Wmi", "Win32_NetworkManagement_WindowsFirewall", "Foundation", "Foundation_Collections", "ApplicationModel_DataTransfer", "Storage", "Storage_Streams", "Networking", "Networking_Connectivity"] }
 windows-collections = { version = "0.3.2", default-features = false, features = ["std"] }
 # The Recycle Bin's progress sink (win32.rs `recycle`, #2661): a COM object of MDM's own, made
 # with windows-rs's `implement` macro, which names this crate (already in the tree through it).

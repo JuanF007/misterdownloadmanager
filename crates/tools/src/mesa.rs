@@ -134,10 +134,7 @@ fn file_name(path: &str) -> Option<&str> {
 /// The installed Mesa in the tools folder `dir`, if any and still there: its version, and its
 /// `opengl32.dll` as [`Installed::exe`].
 pub fn installed(dir: &Path) -> Option<Installed> {
-    std::fs::read(dir.join(FOLDER).join("current.json"))
-        .ok()
-        .and_then(|text| serde_json::from_slice::<Installed>(&text).ok())
-        .filter(|i| i.exe.is_file())
+    crate::autoupdate::current_in(&dir.join(FOLDER))
 }
 
 /// What MDM's signed list offers for this system (its version and download size), fetched and

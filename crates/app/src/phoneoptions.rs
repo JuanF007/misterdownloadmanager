@@ -573,8 +573,19 @@ impl App {
             s.grabber_hide_pages,
             |s| s.grabber_hide_pages = !s.grabber_hide_pages,
         );
-        // Not on Android: Click'n'Load (a page posting its links to 127.0.0.1:9666) needs a
-        // desktop browser on the same computer; a phone's apps can't reach MDM that way.
+        // From MDM's own browser only: Android stops an app soon after another is in front, so
+        // another browser's pages would find nothing listening (cnl.rs).
+        if crate::edition::CLICK_N_LOAD {
+            let r = Row::new(crate::i18n::t(CLICK_N_LOAD))
+                .summary(crate::i18n::t(
+                    // i18n: the phone's Settings → Link grabber: under "Accept Click'n'Load in MDM's browser"; Click'n'Load is a button on link sites that sends their links to a download manager
+                    "A link site's Click'n'Load button opens its links in Link grabber. MDM asks once for each site.",
+                ))
+                .trailing(Trailing::Switch(s.cnl_on));
+            if kit::row(ui, egui::Id::unique("phone-grabber-cnl"), &r).clicked() {
+                tap = MoreTap::Flip(|s| s.cnl_on = !s.cnl_on);
+            }
+        }
         let (depth_label, types_label) = folder_labels();
         value_row(
             ui,
@@ -1185,6 +1196,9 @@ fn set_proxy_mode(s: &mut Settings, mode: u8) {
     crate::options::note_proxy_choice(s, was, from_browser, true);
 }
 
+// i18n: the phone's Settings → Link grabber: a switch: a link site's Click'n'Load button, in the phone's own browser, hands its links to Link grabber
+pub(crate) const CLICK_N_LOAD: &str = crate::i18n::mark("Accept Click'n'Load in MDM's browser");
+
 /// Link grabber's folder settings as two rows' titles: how deep a folder is read, and the file
 /// types taken from it.
 fn folder_labels() -> (String, String) {
@@ -1659,11 +1673,7 @@ impl App {
             48.0,
             48.0,
         );
-        egui::Image::from_bytes(
-            "bytes://mdm-48.png",
-            include_bytes!("../assets/icons/app/mdm-48.png"),
-        )
-        .paint_at(ui, icon);
+        crate::logo::paint(ui, icon);
         let tx = kit::start_x(head, kit::dp::MARGIN + 64.0);
         let ty = head.center().y - (name.size().y + ver.size().y) / 2.0;
         let nh = name.size().y;

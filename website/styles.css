@@ -1870,6 +1870,8 @@ html[lang|="it"] .said-tr[data-same="it"], html[lang|="tr"] .said-tr[data-same="
 .droid-act { margin-top: 28px; }
 .droid-fields dd { font-size: 16px; font-weight: 600; }
 .droid-fields code { font-size: .9em; }
+/* An odd number of entries: the last one takes the whole row, its line right across. */
+.droid-fields > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .droid-get-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 4.5vw, 72px); align-items: start; }
 .droid-get-inner .sec-intro { margin-bottom: 0; }
 .droid-get-act .getapp { margin-top: 6px; }

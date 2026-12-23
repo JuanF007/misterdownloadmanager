@@ -361,7 +361,7 @@ pub fn export(src: &Source, private: bool, to: &Path, copying: &Copying) -> Resu
         let file = out
             .into_inner()
             .map_err(|e| Refused::Io(e.error().to_string()))?;
-        file.sync_all()?;
+        mdm_engine::disk::flush(&file)?;
         Ok(total)
     })();
     match written {
@@ -549,7 +549,7 @@ pub fn take(inc: &Incoming, folder: &Path, copying: &Copying) -> Result<PathBuf,
         if data.read(&mut end).map_err(|_| Refused::Damaged)? != 0 {
             return Err(Refused::Damaged);
         }
-        part.sync_all()?;
+        mdm_engine::disk::flush(&part)?;
         let mut state = inc.state.clone();
         state.dest = dest.clone();
         state.write(&state_path(&dest))?;

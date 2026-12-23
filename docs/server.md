@@ -149,6 +149,11 @@ In the browser extension's menu, under **Send downloads to**:
   and nothing before: whether it shows is up to this computer's MDM (its Options), and when
   there's no MDM on this computer, it shows on every site.
 
+On the computer MDM runs on without a window, the extension needs no pairing. The **Download
+video** button works there too, with yt-dlp installed: pick the quality in its menu and the download
+starts by itself, or click **All qualities and subtitles...** (no window can open for it) and MDM takes
+the best quality. If a video can't be downloaded, its line in the list says why.
+
 ## What a server doesn't do
 
 - Video pages (yt-dlp) and image galleries need their helpers, which the image doesn't include.

@@ -389,6 +389,87 @@ impl Icon {
     }
 }
 
+/// The marks on the user's own queues' sheets, one after another: a disc, a triangle, a square's
+/// outline, a plus, two bars, a cross. Told apart without their colours.
+const QUEUE_SHAPES: [&str; 6] = [
+    r##"<circle cx="9.5" cy="10" r="3.2" fill="#1f1f1f"/>"##,
+    r##"<path d="M9.5 6.5L13.3 13.2H5.7z" fill="#1f1f1f"/>"##,
+    r##"<path d="M6.75 7.25h5.5v5.5h-5.5z" fill="none" stroke="#1f1f1f" stroke-width="1.5"/>"##,
+    r##"<path d="M8 6h3v3h3v3h-3v3H8v-3H5V9h3z" fill="#1f1f1f"/>"##,
+    r##"<path d="M6 7h7v2H6zM6 11h7v2H6z" fill="#1f1f1f"/>"##,
+    r##"<path d="M6.3 6.8L12.7 13.2M12.7 6.8L6.3 13.2" fill="none" stroke="#1f1f1f" stroke-width="2"/>"##,
+];
+/// Their sheets' colours; one fewer than the shapes, so a pair comes again only after 30 queues.
+const QUEUE_COLOURS: [&str; 5] = ["#7cc4ff", "#ff9ec4", "#c3a6ff", "#6fe0d2", "#ff9c85"];
+
+/// A queue's icon, 16 x 16 (#3611), drawn by MDM: stacked sheets, three for the main download
+/// queue (yellow, an arrow down) and the synchronization queue (green, an arrow up and one
+/// down), two for the user's own, each with a shape and a colour. Dark lines on light sheets, so
+/// it reads on a light, a dark and a selected row and in high contrast. Its name for egui's
+/// image loaders and its bytes, made once per icon.
+pub fn queue_svg(mark: crate::queue::QueueMark) -> (&'static str, &'static [u8]) {
+    use crate::queue::QueueMark;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    type Made = HashMap<QueueMark, (&'static str, &'static [u8])>;
+    thread_local! {
+        static MADE: RefCell<Made> = RefCell::default();
+    }
+    let mark = match mark {
+        QueueMark::Own(n) => QueueMark::Own(n % (QUEUE_SHAPES.len() * QUEUE_COLOURS.len())),
+        m => m,
+    };
+    MADE.with(|made| {
+        *made.borrow_mut().entry(mark).or_insert_with(|| {
+            let (name, fill, back, sign) = match mark {
+                QueueMark::Main => (
+                    "main".to_owned(),
+                    "#ffd54a",
+                    r#"<path d="M.5.5h9v11h-9z"/><path d="M2.5 2.5h9v11h-9z"/>"#,
+                    r##"<path d="M8 6h3v4h2.6L9.5 14.4L5.4 10H8z" fill="#1f1f1f"/>"##,
+                ),
+                QueueMark::Sync => (
+                    "sync".to_owned(),
+                    "#7ed957",
+                    r#"<path d="M.5.5h9v11h-9z"/><path d="M2.5 2.5h9v11h-9z"/>"#,
+                    concat!(
+                        r##"<path d="M7.5 5.8L9.6 9H8.2v5H6.8V9H5.4z" fill="#1f1f1f"/>"##,
+                        r##"<path d="M11.7 14.4L9.6 11.2H11V6.2h1.4v5h1.4z" fill="#1f1f1f"/>"##,
+                    ),
+                ),
+                QueueMark::Own(n) => (
+                    format!("own-{n}"),
+                    QUEUE_COLOURS[n % QUEUE_COLOURS.len()],
+                    r#"<path d="M1.5 1.5h10v11h-10z"/>"#,
+                    QUEUE_SHAPES[n % QUEUE_SHAPES.len()],
+                ),
+            };
+            let svg = format!(
+                concat!(
+                    r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">"#,
+                    r##"<g fill="{fill}" stroke="#3a3a3a">{back}<path d="M4.5 4.5h10v11h-10z"/></g>{sign}</svg>"##,
+                ),
+                fill = fill,
+                back = back,
+                sign = sign
+            );
+            (
+                &*Box::leak(format!("bytes://mdm/queue/{name}.svg").into_boxed_str()),
+                &*Box::leak(svg.into_bytes().into_boxed_slice()),
+            )
+        })
+    })
+}
+
+/// [`queue_svg`] as an image.
+pub fn queue(mark: crate::queue::QueueMark) -> ImageSource<'static> {
+    let (uri, bytes) = queue_svg(mark);
+    ImageSource::Bytes {
+        uri: uri.into(),
+        bytes: egui::load::Bytes::Static(bytes),
+    }
+}
+
 /// The download list's mark for a private (incognito) window's download (#1581): Lucide
 /// "venetian-mask", 16 × 16, inked in `ink` (the row's text colour, so it reads on a selected
 /// row and in every theme). Made once per ink.
@@ -757,6 +838,57 @@ mod tests {
                     .filter(|c| c.a() > 128 && c.g() > c.r())
                     .count();
                 assert!(inked >= 2 * px as usize, "{uri} at {px}: {inked} pixels");
+            }
+        }
+    }
+
+    /// #3611: the queues' icons differ from one another in grey too (colour-blind users, high
+    /// contrast), at every size a 16-point icon takes.
+    #[test]
+    fn the_queues_icons_differ_without_their_colours() {
+        use crate::queue::QueueMark;
+        let ctx = egui::Context::default();
+        egui_extras::install_image_loaders(&ctx);
+        let marks = [QueueMark::Main, QueueMark::Sync]
+            .into_iter()
+            .chain((0..QUEUE_SHAPES.len()).map(QueueMark::Own));
+        let marks: Vec<QueueMark> = marks.collect();
+        for px in [16u32, 20, 24, 32] {
+            // The signs' dark pixels only: which are dark, whatever the sheet's colour.
+            let dark: Vec<Vec<bool>> = marks
+                .iter()
+                .map(|m| {
+                    let ImageSource::Bytes { uri, bytes } = queue(*m) else {
+                        panic!("not bytes")
+                    };
+                    ctx.include_bytes(uri.clone(), bytes);
+                    let hint = egui::load::SizeHint::Size {
+                        width: px,
+                        height: px,
+                        maintain_aspect_ratio: true,
+                    };
+                    let Ok(egui::load::ImagePoll::Ready { image }) = ctx.try_load_image(&uri, hint)
+                    else {
+                        panic!("{uri} at {px}: not drawn");
+                    };
+                    assert_eq!(image.size, [px as usize; 2], "{uri}");
+                    image
+                        .pixels
+                        .iter()
+                        .map(|c| c.a() > 128 && c.r().max(c.g()).max(c.b()) < 110)
+                        .collect()
+                })
+                .collect();
+            for (i, a) in dark.iter().enumerate() {
+                for (j, b) in dark.iter().enumerate().skip(i + 1) {
+                    let differ = a.iter().zip(b).filter(|(a, b)| a != b).count();
+                    assert!(
+                        differ * 40 >= a.len(),
+                        "{:?} and {:?} at {px}: {differ} pixels differ",
+                        marks[i],
+                        marks[j]
+                    );
+                }
             }
         }
     }

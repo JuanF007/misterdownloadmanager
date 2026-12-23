@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::model::Speed;
 use mdm_engine::download::State;
 
 /// What the thread reads of a running download (a [`crate::model::Job`]; a test's stand-in).
@@ -33,6 +34,8 @@ pub struct Seen {
     pub state: State,
     pub size: Option<u64>,
     pub downloaded: u64,
+    /// The bytes its speed is measured by ([`crate::model::Job::arrived`]).
+    pub arrived: Option<u64>,
     /// The finished file, when the job names it (a video's, whose name yt-dlp picks).
     pub file: Option<PathBuf>,
 }
@@ -44,6 +47,7 @@ impl Probe for crate::model::Job {
             state: s.state,
             size: s.size,
             downloaded: s.downloaded,
+            arrived: self.arrived(s.downloaded),
             file: s.file,
         }
     }
@@ -86,11 +90,8 @@ struct Entry {
     watch: Watch,
     /// When the window stopped listing it (None: it is listed).
     unlisted: Option<Instant>,
-    /// The speed shown (bytes a second), and the bytes and time it was last read at.
-    speed: f64,
-    read: Option<(Instant, u64)>,
-    /// When its bytes last grew: no byte for a while is a speed of 0.
-    grew: Instant,
+    /// Its speed and time left, measured as the window measures them.
+    speed: Speed,
 }
 
 #[derive(Default)]
@@ -158,9 +159,7 @@ impl Hub {
                 s.entries.push(Entry {
                     watch: w,
                     unlisted: None,
-                    speed: 0.0,
-                    read: None,
-                    grew: now,
+                    speed: Speed::new(now, None, 0),
                 });
             }
         }
@@ -443,9 +442,9 @@ impl Ticker {
             {
                 continue;
             }
-            e.speed = speed_after(&mut e, look.downloaded, now);
-            total += e.speed;
-            running.push(running_notice(&e.watch, look, e.speed));
+            e.speed.read(now, look.arrived, look.downloaded);
+            total += e.speed.shown();
+            running.push(running_notice(&e.watch, look, &e.speed));
             keep.push(e);
         }
         s.entries = keep;
@@ -493,32 +492,7 @@ impl Ticker {
     }
 }
 
-/// The speed shown for `e` now that `downloaded` bytes are in: an average over the last few
-/// seconds (the window's own measure, `model::average`), 0 after a while with no byte.
-fn speed_after(e: &mut Entry, downloaded: u64, now: Instant) -> f64 {
-    let speed = match e.read {
-        Some((at, bytes)) => {
-            let dt = now.duration_since(at).as_secs_f64();
-            let got = downloaded.saturating_sub(bytes);
-            if got > 0 {
-                e.grew = now;
-            }
-            if now.duration_since(e.grew) >= STILL {
-                0.0
-            } else {
-                crate::model::average(e.speed, got, dt, crate::model::SPEED_TAU)
-            }
-        }
-        None => 0.0,
-    };
-    e.read = Some((now, downloaded));
-    speed
-}
-
-/// No byte for this long: the speed shown is 0.
-const STILL: Duration = Duration::from_secs(5);
-
-fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
+fn running_notice(w: &Watch, look: &Seen, speed: &Speed) -> Notice {
     let frac = look
         .size
         .filter(|t| *t > 0)
@@ -527,12 +501,9 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
     if let Some(f) = frac {
         parts.push(crate::i18n::percent(f, 0));
     }
-    if speed > 0.5 {
-        parts.push(crate::app::phone::phone_rate(speed));
-        if let Some(left) = look
-            .size
-            .map(|t| t.saturating_sub(look.downloaded) as f64 / speed)
-        {
+    if speed.shown() > 0.5 {
+        parts.push(crate::app::phone::phone_rate(speed.shown()));
+        if let Some(left) = look.size.and_then(|t| speed.seconds_left(t)) {
             parts.push(crate::model::phone_time(left));
         }
     }
@@ -599,6 +570,8 @@ mod tests {
     /// A download as a test drives it.
     struct Fake {
         bytes: AtomicU64,
+        /// A torrent's bytes that arrived, its `bytes` being its checked pieces'.
+        arrived: Option<AtomicU64>,
         size: Option<u64>,
         done: AtomicBool,
         stopped: AtomicBool,
@@ -606,8 +579,17 @@ mod tests {
 
     impl Fake {
         fn new(size: Option<u64>) -> Arc<Fake> {
+            Fake::made(size, None)
+        }
+
+        fn torrent(size: u64) -> Arc<Fake> {
+            Fake::made(Some(size), Some(AtomicU64::new(0)))
+        }
+
+        fn made(size: Option<u64>, arrived: Option<AtomicU64>) -> Arc<Fake> {
             Arc::new(Fake {
                 bytes: AtomicU64::new(0),
+                arrived,
                 size,
                 done: AtomicBool::new(false),
                 stopped: AtomicBool::new(false),
@@ -624,10 +606,12 @@ mod tests {
             } else {
                 State::Downloading
             };
+            let bytes = self.arrived.as_ref().unwrap_or(&self.bytes);
             Seen {
                 state,
                 size: self.size,
                 downloaded: self.bytes.load(Ordering::SeqCst),
+                arrived: Some(bytes.load(Ordering::SeqCst)),
                 file: None,
             }
         }
@@ -719,24 +703,37 @@ mod tests {
 
     #[test]
     fn a_download_with_no_bytes_for_a_while_shows_no_speed() {
-        let job: Arc<dyn Probe> = Fake::new(Some(100));
+        let (hub, told, mut t) = (Hub::default(), Told::default(), Ticker::default());
+        let job = Fake::new(Some(100 << 20));
+        hub.publish(vec![watch(9, &job)]);
         let t0 = Instant::now();
-        let mut e = Entry {
-            watch: Watch {
-                id: 9,
-                name: String::new(),
-                dest: PathBuf::new(),
-                job,
-            },
-            unlisted: None,
-            speed: 0.0,
-            read: None,
-            grew: t0,
-        };
-        assert_eq!(speed_after(&mut e, 0, t0), 0.0);
-        e.speed = speed_after(&mut e, 50, t0 + Duration::from_secs(1));
-        assert!(e.speed > 0.0);
-        e.speed = speed_after(&mut e, 50, t0 + Duration::from_secs(7));
-        assert_eq!(e.speed, 0.0);
+        t.tick(&hub, &told, t0);
+        job.bytes.store(1 << 20, Ordering::SeqCst);
+        t.tick(&hub, &told, t0 + Duration::from_secs(1));
+        assert!(hub.lock().entries[0].speed.shown() > 0.0);
+        t.tick(&hub, &told, t0 + Duration::from_secs(7));
+        assert_eq!(hub.lock().entries[0].speed.shown(), 0.0);
+    }
+
+    /// A torrent's notification says the speed its bytes arrive at while its first piece isn't
+    /// done (#3670), with 0 % downloaded, and the time left at that speed.
+    #[test]
+    fn a_torrents_speed_shows_before_its_piece_is_done() {
+        let (hub, told, mut t) = (Hub::default(), Told::default(), Ticker::default());
+        let job = Fake::torrent(100 << 20);
+        hub.publish(vec![watch(9, &job)]);
+        let t0 = Instant::now();
+        for s in 0..=10u64 {
+            let arrived = job.arrived.as_ref().expect("a torrent's");
+            arrived.store(s << 20, Ordering::SeqCst);
+            t.tick(&hub, &told, t0 + Duration::from_secs(s));
+            let shown = hub.lock().entries[0].speed.shown();
+            let real = if s == 0 { 0.0 } else { f64::from(1 << 20) };
+            assert!((shown - real).abs() < 1.0, "{shown} after {s} s");
+        }
+        let left = hub.lock().entries[0].speed.seconds_left(100 << 20);
+        assert!((left.unwrap() - 90.0).abs() < 0.1, "{left:?}");
+        let said = told.0.lock().unwrap().join("\n");
+        assert!(said.contains("\"percent\":0"), "{said}");
     }
 }

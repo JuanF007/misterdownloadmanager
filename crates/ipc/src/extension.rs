@@ -66,6 +66,11 @@ pub fn help_doc(why: &str) -> String {
     format!("browser-help.md#{why}")
 }
 
+/// The app's own question to the native host (#3620: does it start and answer?), as JSON. A bare
+/// string is no message of the extension's, so every version of the host answers that it can't
+/// read it, and does nothing else: no browser is noted, no app started.
+pub const HOST_CHECK: &str = "\"mdm-check\"";
+
 /// Marks the data folder once a browser has started the host for the extension.
 const SEEN: &str = "extension-seen";
 

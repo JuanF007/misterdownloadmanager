@@ -43,7 +43,7 @@ Add a site here when its downloads need the browser itself, such as a bank's sta
 
 ## When a download still stays in the browser
 
-The browser hands a download over only when all of these hold: **Use advanced browser integration** is on ([General](options-general.md#advanced-integration)), the browser is ticked there, the file's type is on this page's list, its site and address aren't excluded, and it isn't smaller than the size above. [The browser and MDM aren't connected](browser-help.md) goes through the rest, and **Alt** while clicking keeps any one download in the browser ([Keys](options-general.md#keys)).
+The browser hands a download over only when all of these hold: **Use advanced browser integration** is on ([General](options-general.md#advanced-integration)), the browser is ticked there, the file's type is on this page's list, its site and address aren't excluded, and it isn't smaller than the size above. [The browser and MDM aren't connected](browser-help.md) goes through the rest, and the key chosen under **Keys** (Alt by default) while clicking keeps any one download in the browser ([Keys](options-general.md#keys)).
 
 ## Next
 

@@ -315,6 +315,7 @@ impl Master {
             needs_js_runtime: false,
             page_titled: false,
             picked: Vec::new(),
+            thumbnail: false,
         })
     }
 }

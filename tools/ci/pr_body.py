@@ -7,8 +7,9 @@
   * pr-verified: the description has a `Verified:` line (how the change was run for real) and a
     `Not verified:` line (what wasn't: a system, a setup; "nothing left" is an answer).
   * pr-roadmap: a change users see (the app's crates, the browser add-on, the Android app; not
-    their tests, examples or docs) moves its item in ROADMAP.md, or the description says why not
-    in a line `Roadmap: none (<why>)`.
+    their tests, examples or docs) brings its roadmap line, a file of its own in roadmap/
+    (`roadmap/<branch>.md`, tools/release/roadmap.py) or an edit of ROADMAP.md, or the
+    description says why not in a line `Roadmap: none (<why>)`.
   * pr-changelog: the same for the changelog: an entry of its own in changes/ (`changes/<branch>.md`,
     tools/release/changelog.py; or a CHANGELOG.md edit, as a release's), or `Changelog: none
     (<why>)`; a warning only (many internal fixes have nothing to tell users).
@@ -66,6 +67,8 @@ NO_CHANGELOG = re.compile(r"(?mi)^\W*Changelog:\s*none\s*\(\s*[^)\s][^)]*\)")
 
 # The changelog's entries: one file per change directly in changes/ (its README.md isn't one).
 FRAGMENT = re.compile(r"^changes/(?!README\.md$)[^/]+\.md$")
+# The roadmap's lines, the same way in roadmap/.
+ROADMAP_ENTRY = re.compile(r"^roadmap/(?!README\.md$)[^/]+\.md$")
 
 # GitHub's closing keywords, then an issue in any of the forms GitHub links: #N, owner/repo#N,
 # or the issue's address.
@@ -94,7 +97,7 @@ EMPTY_REASONS = {"n/a", "na", "none", "no", "nothing", "todo", "tbd", "why", "re
 # What people see, from the changed files alone. Strict for the app (one pixel counts, the owner's
 # rule): every source file of the app crate (crates/app/src, which paints every window), interface
 # text (i18n/en.tsv), the add-on's pages, the website's pages and the Android screens. Tests, docs,
-# generated catalogs (i18n/po, the other languages' i18n/*.tsv, extension/_locales) and CI never
+# generated catalogs (the other languages' i18n/*.tsv, extension/_locales) and CI never
 # count. A change there with truly nothing on screen says why: `Screenshots: none (<why>)`.
 APP_PAINTING = re.compile(r"^crates/app/src/.+\.rs$")
 EXTENSION_PAGES = re.compile(r"^extension/(?:popup|options)[^/]*\.(?:html|css)$")
@@ -146,6 +149,10 @@ def has_changelog_entry(files: list[str]) -> bool:
     return "CHANGELOG.md" in files or any(FRAGMENT.match(f) for f in files)
 
 
+def has_roadmap_entry(files: list[str]) -> bool:
+    return "ROADMAP.md" in files or any(ROADMAP_ENTRY.match(f) for f in files)
+
+
 def read_fragment(root: str, path: str) -> str:
     """A changelog entry of the pull request's merge commit; "" when gone or unreadable."""
     try:
@@ -183,13 +190,14 @@ def check(event: dict, files: list[str], read=lambda path: "") -> list[Result]:
     seen = user_facing(files)
     if seen:
         sample = ", ".join(seen[:3]) + (f" and {len(seen) - 3} more" if len(seen) > 3 else "")
-        if "ROADMAP.md" not in files and not NO_ROADMAP.search(body):
+        if not has_roadmap_entry(files) and not NO_ROADMAP.search(body):
             out.append(Result(
                 "pr-roadmap", strict,
-                f"a change users see ({sample}) leaves ROADMAP.md alone. Why: the roadmap is the "
+                f"a change users see ({sample}) adds no roadmap line. Why: the roadmap is the "
                 "public list of what is done and coming, and every such change moves its item. "
-                "Fix: add or move its ROADMAP.md line, or say why not in a description line "
-                "`Roadmap: none (<why>)`."))
+                "Fix: add a file roadmap/<branch>.md with its section's heading and the line "
+                "(`python tools/release/roadmap.py new <Section>`; roadmap/README.md), or say why "
+                "not in a description line `Roadmap: none (<why>)`."))
         if not has_changelog_entry(files) and not NO_CHANGELOG.search(body):
             out.append(Result(
                 "pr-changelog", "warning",

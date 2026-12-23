@@ -31,7 +31,11 @@ Closing the window now quits MDM, and its downloads stop. Start them again later
 
 **Minimize to the notification area**, on by default, makes the Minimize button hide MDM in the notification area too. Untick it in **Options → General** to keep the minimized window on the taskbar.
 
-When there is no icon for MDM in the notification area at all, the window minimizes to the taskbar instead, so it stays reachable. On Linux desktops without a tray, closing the window quits MDM.
+When there is no icon for MDM in the notification area at all, the window minimizes to the taskbar instead, so it stays reachable. On Windows, the line under the download list then says **No icon in the notification area**. MDM keeps offering its icon to Windows, and a window you closed moves to the notification area once the icon is there. If it doesn't come, restart Windows Explorer in Task Manager, or sign out of Windows and in again. On Linux desktops without a tray, closing the window quits MDM.
+
+## Keep MDM running without an icon
+
+Untick **Show the icon in the notification area** in **Options → General**, or **View → Tray icon**. Closing the window then keeps MDM running with no icon at all, while **Keep running when closing the window** is on. Start MDM again to bring its window back, or choose **Tasks → Exit** to quit. See [Hide MDM's tray icon](options-general.md#tray-icon).
 
 ## Hide only one download's window
 

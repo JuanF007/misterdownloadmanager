@@ -236,6 +236,12 @@ fn language(v: &Value) -> Option<String> {
     }
 }
 
+/// Options → General → Keys: the key held while clicking a link to leave it to the browser, by
+/// its name as the keyboard shows it.
+fn bypass_key(v: &Value) -> Option<String> {
+    Some(crate::settings::bypass_key_label(v.as_str()?).to_owned())
+}
+
 /// A video's sound language by its name; empty: each video's original.
 fn sound_language(v: &Value) -> Option<String> {
     match v.as_str()? {
@@ -463,6 +469,11 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Plain,
     ),
     (
+        "tray_icon",
+        crate::i18n::mark("Show the icon in the notification area"),
+        How::Plain,
+    ),
+    (
         "hide_dock_on_close",
         crate::i18n::mark("Hide the Dock icon when closing the main window"),
         How::Plain,
@@ -552,6 +563,12 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Plain,
     ),
     (
+        "capture_bypass_key",
+        // i18n: Import settings: Options → General → Keys: the key held while clicking a link to leave its download to the browser
+        crate::i18n::mark("Key held while clicking a link to leave it to the browser"),
+        How::With(bypass_key),
+    ),
+    (
         "capture_min_kb",
         // i18n: Import settings: Options → File types: files smaller than this stay with the browser
         crate::i18n::mark("Smallest file taken over"),
@@ -612,9 +629,9 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Plain,
     ),
     (
-        "stack_download_windows",
-        // i18n: Import settings: download windows (progress, Download complete) open stacked in a corner of the screen
-        crate::i18n::mark("Download progress: stack in a corner"),
+        "download_windows_side_by_side",
+        // i18n: Import settings: download windows (progress, Download complete) open side by side in a corner of the screen, not over each other
+        crate::i18n::mark("Download windows: side by side in a corner"),
         How::Plain,
     ),
     (

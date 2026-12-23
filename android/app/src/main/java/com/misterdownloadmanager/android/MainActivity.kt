@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.androidgamesdk.GameActivity
 import com.google.androidgamesdk.gametextinput.State
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -384,7 +385,8 @@ class MainActivity : GameActivity() {
     }
 
     /**
-     * The text of a Share, or the address of a link opened with MDM, to the app's Add URL; a
+     * The text of a Share, or the address of a link opened with MDM, to the app's Add URL (a
+     * download another app hands over, with what it says of it: [handed]); a
      * `.torrent` file opened or shared (a content: address), copied into the cache, to its Add
      * torrent.
      */
@@ -435,8 +437,24 @@ class MainActivity : GameActivity() {
             Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL), Motion.SECTION)
             return
         }
-        // A web page's link tapped in another app, with MDM as the browser (no type: a file's
-        // link handed over with its type goes to Add link, below): it opens in MDM's browser.
+        // A download another app hands over (a browser's, with MDM picked as its download app):
+        // to Add link's sheet with what came with it, which asks before anything starts.
+        val handed = handed(intent)
+        if (handed != null) {
+            nativeHanded(
+                JSONObject()
+                    .put("address", handed.address)
+                    .put("shared", handed.shared)
+                    .put("name", handed.name)
+                    .put("referer", handed.referer)
+                    .put("user_agent", handed.userAgent)
+                    .put("cookies", handed.cookies)
+                    .toString(),
+            )
+            return
+        }
+        // A web page's link tapped in another app, with MDM as the browser: it opens in MDM's
+        // browser.
         if (intent?.action == Intent.ACTION_VIEW && intent.type == null &&
             (intent.data?.scheme == "http" || intent.data?.scheme == "https")
         ) {
@@ -459,6 +477,40 @@ class MainActivity : GameActivity() {
             else -> null
         }
         if (!text.isNullOrBlank()) nativeLinks(text)
+    }
+
+    /** The download `intent` hands over ([HandedDownload]), or null when it is something else. */
+    private fun handed(intent: Intent?): HandedDownload.Found? {
+        if (intent == null) return null
+        val text = when {
+            intent.action == Intent.ACTION_VIEW -> intent.dataString
+            intent.action == Intent.ACTION_SEND && intent.type == "text/plain" -> intent.getStringExtra(Intent.EXTRA_TEXT)
+            else -> return null
+        }
+        fun read(one: (String) -> String?, headers: (String) -> Map<String, String>) =
+            HandedDownload.read(intent.action, intent.data?.scheme, intent.type != null, text, one, headers)
+        return try {
+            read({ extraText(intent, it) }, { extraHeaders(intent, it) })
+        } catch (e: RuntimeException) {
+            // Extras Android can't unpack (a class of the other app's): the address without them.
+            Log.w("mdm", "another app's extras can't be read: ${e.javaClass.simpleName}")
+            read({ null }, { emptyMap() })
+        }
+    }
+
+    /** An extra's text, or its address (Android's own EXTRA_REFERRER is a Uri). */
+    private fun extraText(intent: Intent, key: String): String? = when {
+        !intent.hasExtra(key) -> null
+        key == Intent.EXTRA_REFERRER -> IntentCompat.getParcelableExtra(intent, key, Uri::class.java)?.toString()
+        else -> intent.getCharSequenceExtra(key)?.toString()
+    }
+
+    /** An extra's headers: a Bundle of them, or an array of names and values in turn. */
+    private fun extraHeaders(intent: Intent, key: String): Map<String, String> {
+        if (!intent.hasExtra(key)) return emptyMap()
+        intent.getStringArrayExtra(key)?.let { return HandedDownload.pairs(it.asList()) }
+        val bundle = intent.getBundleExtra(key) ?: return emptyMap()
+        return bundle.keySet().mapNotNull { k -> bundle.getString(k)?.let { k to it } }.toMap()
     }
 
     /** A shared `.torrent` (16 MB at most, [Picker.copyAtMost]) copied into the cache, its path to the app. */
@@ -533,12 +585,15 @@ class MainActivity : GameActivity() {
 
     /**
      * The app's first frame is drawn ([Platform]'s `ready`, and libmdm.so's own report): the
-     * launch screen goes, or the error screen it replaced does.
+     * launch screen goes, or the error screen it replaced does. Two seconds later, out of the
+     * launch's way, the part of WebView's start that needs no main thread runs in the background
+     * (BrowserStart), so the browser's first page waits less.
      */
     fun firstFrame() {
         runOnUiThread {
             Startup.firstFrame()
             findViewById<View>(android.R.id.content)?.invalidate()
+            window.decorView.postDelayed({ BrowserStart.prepare(applicationContext) }, 2000)
         }
     }
 
@@ -655,6 +710,9 @@ class MainActivity : GameActivity() {
     private external fun nativeEditorAction()
 
     private external fun nativeLinks(text: String)
+
+    /** A download another app handed over ([HandedDownload]), as JSON. */
+    private external fun nativeHanded(json: String)
 
     /** The selection toolbar's tap (`cut`, `copy`, `paste`, `selectAll`, `closed`) or an app's text (`replace`). */
     private external fun nativeSelection(what: String, text: String?)

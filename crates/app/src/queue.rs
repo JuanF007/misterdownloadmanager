@@ -161,6 +161,39 @@ impl Queue {
     }
 }
 
+/// Which icon a queue has wherever it is shown (the list's Q column, the Categories pane, the
+/// Scheduler, the queue pickers): drawn by [`crate::icons::queue`], each apart from the others
+/// by its shape as well as its colour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum QueueMark {
+    /// The first queue, where a download goes when nothing says otherwise.
+    Main,
+    /// The first synchronization queue.
+    Sync,
+    /// The nth other queue, from 0.
+    Own(usize),
+}
+
+/// Each queue's icon, in the queues' order; `syncs`: whether each is a synchronization queue.
+pub fn marks(syncs: impl IntoIterator<Item = bool>) -> Vec<QueueMark> {
+    let (mut sync_seen, mut own) = (false, 0);
+    syncs
+        .into_iter()
+        .enumerate()
+        .map(|(k, sync)| {
+            if k == 0 {
+                QueueMark::Main
+            } else if sync && !sync_seen {
+                sync_seen = true;
+                QueueMark::Sync
+            } else {
+                own += 1;
+                QueueMark::Own(own - 1)
+            }
+        })
+        .collect()
+}
+
 /// What a queue needs to know about one of its downloads.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Member {
@@ -283,6 +316,18 @@ mod tests {
             items: items.to_vec(),
             ..Queue::new("Main download queue", false)
         }
+    }
+
+    /// #3611: every queue has an icon of its own.
+    #[test]
+    fn each_queue_has_its_own_mark() {
+        use QueueMark::{Main, Own, Sync};
+        assert_eq!(
+            marks([false, true, false, false, true]),
+            [Main, Sync, Own(0), Own(1), Own(2)]
+        );
+        assert_eq!(marks([false, false, true]), [Main, Own(0), Sync]);
+        assert!(marks([]).is_empty());
     }
 
     #[test]

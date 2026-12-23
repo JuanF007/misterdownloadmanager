@@ -15,8 +15,14 @@ pub fn describe(e: &Error) -> String {
             t("the server answered {status}"),
             &[("status", &ltr(&s.to_string()))],
         ),
-        // i18n: why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
-        Error::BotCheck => t("this site lets only browsers through; Alt+click the link").to_owned(),
+        // i18n: why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. {key}: the key held while clicking the link (Alt by default), which leaves the download to the browser
+        Error::BotCheck => fmt(
+            t("this site lets only browsers through; {key}+click the link"),
+            &[(
+                "key",
+                crate::settings::bypass_key_label(&crate::settings::bypass_key()),
+            )],
+        ),
         Error::Throttled(s, _) => fmt(
             t("the server is busy ({status}); try again later"),
             &[("status", &ltr(&s.to_string()))],
@@ -68,13 +74,17 @@ pub fn describe(e: &Error) -> String {
         )
         .to_owned(),
         Error::NotTheFile { size, sent } => fmt(
-            // i18n: why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
+            // i18n: why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. {key}: the key held while clicking the link (Alt by default), which leaves the download to the browser
             t(
-                "the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it",
+                "the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): {key}+click the link to let the browser download it",
             ),
             &[
                 ("sent", &crate::model::size(*sent)),
                 ("size", &crate::model::size(*size)),
+                (
+                    "key",
+                    crate::settings::bypass_key_label(&crate::settings::bypass_key()),
+                ),
             ],
         ),
         Error::RangesUnavailable => t("the server did not send the requested part").to_owned(),

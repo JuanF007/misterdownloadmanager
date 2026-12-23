@@ -1,8 +1,7 @@
 //! The tray icon's picture at the size the shell draws it (#1161). The app icon comes in
-//! hand-made sizes (tools/icon/build_icon.py: 16 to 32 px a tighter crop, the full artwork from 48
-//! px on); the tray gets the one the notification area draws, or the nearest larger one scaled
-//! down here, never the 256 px one: Windows shrank that to 16–32 px with a poor filter, and the
-//! icon looked blocky beside the others.
+//! hand-made sizes (`crate::logo`); the tray gets the one the notification area draws, or the
+//! nearest larger one scaled down there, never the 256 px one: Windows shrank that to 16–32 px
+//! with a poor filter, and the icon looked blocky beside the others.
 //!
 //! The size, per system:
 //! - Windows: the notification area's small icon size (`SM_CXSMICON`) at the taskbar's DPI:
@@ -15,30 +14,9 @@
 //!   (GNOME's AppIndicator extension 16 px a scale, KDE 22): the small design, at most a third
 //!   down at 1×.
 
-/// The hand-made sizes, smallest first.
-pub const MADE: [u32; 8] = [16, 20, 24, 32, 48, 64, 128, 256];
-
-/// The hand-made picture of `size` px (one of [`MADE`]), a PNG.
-fn png(size: u32) -> &'static [u8] {
-    match size {
-        16 => include_bytes!("../../assets/icons/app/mdm-16.png"),
-        20 => include_bytes!("../../assets/icons/app/mdm-20.png"),
-        24 => include_bytes!("../../assets/icons/app/mdm-24.png"),
-        32 => include_bytes!("../../assets/icons/app/mdm-32.png"),
-        48 => include_bytes!("../../assets/icons/app/mdm-48.png"),
-        64 => include_bytes!("../../assets/icons/app/mdm-64.png"),
-        128 => include_bytes!("../../assets/icons/app/mdm-128.png"),
-        _ => include_bytes!("../../assets/icons/app/mdm-256.png"),
-    }
-}
-
-/// The hand-made size a `px` px picture is made from: that size when there is one, else the
-/// nearest larger (scaled down), else the largest.
-pub fn source(px: u32) -> u32 {
-    MADE.into_iter()
-        .find(|&s| s >= px)
-        .unwrap_or(MADE[MADE.len() - 1])
-}
+pub use crate::logo::at;
+#[cfg(test)]
+use crate::logo::source;
 
 /// The small icon size at `dpi`, as Windows works it out (`GetSystemMetricsForDpi(SM_CXSMICON)`:
 /// 16 px at 96 DPI, rounded): what Windows' own answer is checked against, and stands for when
@@ -53,38 +31,6 @@ pub fn small_icon_px(dpi: u32) -> u32 {
 #[cfg(not(windows))]
 pub fn fitting() -> u32 {
     if cfg!(target_os = "macos") { 44 } else { 32 }
-}
-
-/// A square RGBA picture.
-pub struct Picture {
-    pub rgba: Vec<u8>,
-    pub size: u32,
-}
-
-/// The app icon at `px` px (1 to 256): the hand-made picture of that size, or the nearest larger
-/// one scaled down (Lanczos). Never an empty picture (#529, `tray::picture`).
-pub fn at(px: u32) -> Result<Picture, String> {
-    let px = px.clamp(1, MADE[MADE.len() - 1]);
-    let from = source(px);
-    let image = image::load_from_memory_with_format(png(from), image::ImageFormat::Png)
-        .map_err(|e| format!("{from} px picture: {e}"))?
-        .into_rgba8();
-    if image.width() != from || image.height() != from {
-        return Err(format!(
-            "{from} px picture is {}×{} px",
-            image.width(),
-            image.height()
-        ));
-    }
-    let image = if from == px {
-        image
-    } else {
-        image::imageops::resize(&image, px, px, image::imageops::FilterType::Lanczos3)
-    };
-    Ok(Picture {
-        rgba: image.into_raw(),
-        size: px,
-    })
 }
 
 /// When the watcher draws the icon again (Windows): once the size it would draw at, with the
@@ -162,15 +108,6 @@ mod tests {
                 Some(small_icon_px(dpi)),
                 "{dpi} DPI"
             );
-        }
-    }
-
-    /// The hand-made pictures are the sizes their names say, so none is ever scaled.
-    #[test]
-    fn hand_made_pictures_are_their_size() {
-        for size in MADE {
-            let i = image::load_from_memory(png(size)).unwrap();
-            assert_eq!((i.width(), i.height()), (size, size));
         }
     }
 

@@ -88,8 +88,8 @@ impl QueuePage {
 
 /// Check for updates' page: the check's answer, once it came.
 pub(crate) struct UpdatesPage {
-    slot: Option<crate::help::Slot>,
-    result: Option<Result<crate::help::Found, String>>,
+    pub(super) slot: Option<crate::help::Slot>,
+    pub(super) result: Option<Result<crate::help::Found, String>>,
 }
 
 /// Retries a queue offers (None: until it works).
@@ -362,9 +362,12 @@ impl App {
                 let now = ctx.input(|i| i.time);
                 let seen: Option<f64> = ctx.data(|d| d.get_temp(seen_key));
                 // What the browser handed over is still open: Download video, Download File
-                // Info's sheet, or a question after it (a duplicate's, a folder's...).
-                let open =
-                    self.video_dlg.is_some() || !self.file_infos.is_empty() || self.phone_modal();
+                // Info's sheet, Link grabber (a page's Click'n'Load), or a question after it (a
+                // duplicate's, a folder's...).
+                let open = self.video_dlg.is_some()
+                    || !self.file_infos.is_empty()
+                    || self.grabber.is_some()
+                    || self.phone_modal();
                 match (open, seen) {
                     (true, _) => {
                         if seen.is_none() {
@@ -482,6 +485,11 @@ impl App {
                 false,
             );
             y += h;
+        }
+        #[cfg(self_update)]
+        {
+            y += self
+                .self_update_notice(ui, egui::Rect::from_min_size(pos2(at.min.x, y), at.size()));
         }
         let state = notifications();
         let dismissed: bool = ctx.data(|d| d.get_temp(notice_off_key())).unwrap_or(false);
@@ -734,6 +742,9 @@ impl App {
             SystemPage::Queue(q) => self.phone_queue_page(ui, full, q),
             SystemPage::Welcome => self.phone_welcome(ui, full),
             SystemPage::Help => self.phone_help(ui, full),
+            #[cfg(self_update)]
+            SystemPage::Updates(u) => self.phone_self_update(ui, full, u),
+            #[cfg(not(self_update))]
             SystemPage::Updates(u) => self.phone_updates(ui, full, u),
             SystemPage::Crash(c) => self.phone_crash(ui, full, c),
         }
@@ -741,7 +752,7 @@ impl App {
 
     /// A page's frame: its surface, its top bar (Back, `title`, `actions`), `body` scrolled under
     /// it. The body's answer, the bar's.
-    fn system_frame<R>(
+    pub(super) fn system_frame<R>(
         ui: &mut Ui,
         full: egui::Rect,
         id: &str,
@@ -1317,11 +1328,17 @@ impl App {
                             Err(crate::i18n::t("Another queue has this name").to_owned())
                         } else {
                             match qi {
-                                Some(_) => self.edit_queues(|qs| {
-                                    if let Some(q) = qs.iter_mut().find(|q| q.name == name) {
-                                        q.name = text.clone();
+                                Some(_) => {
+                                    self.edit_queues(|qs| {
+                                        if let Some(q) = qs.iter_mut().find(|q| q.name == name) {
+                                            q.name = text.clone();
+                                        }
+                                    });
+                                    // Still the queue chosen last, under its new name.
+                                    if self.settings.last_queue.as_deref() == Some(name.as_str()) {
+                                        self.settings.last_queue = Some(text.clone());
                                     }
-                                }),
+                                }
                                 None => self.edit_queues(|qs| qs.push(Queue::new(&text, false))),
                             }
                             p.name = text.clone();
@@ -1606,7 +1623,9 @@ impl App {
     }
 
     /// Check for updates: the full edition asks GitHub (and offers the new version's page); the
-    /// Google Play edition's come from Play. True when it closes.
+    /// Google Play edition's come from Play. True when it closes. (Android's full edition updates
+    /// itself: phoneupdate.rs.)
+    #[cfg(not(self_update))]
     fn phone_updates(&mut self, ui: &mut Ui, full: egui::Rect, p: &mut UpdatesPage) -> bool {
         let ctx = ui.ctx().clone();
         if let Some(r) = p.slot.as_ref().and_then(|s| s.lock().ok()?.take()) {

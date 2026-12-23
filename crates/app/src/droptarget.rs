@@ -106,7 +106,7 @@ impl DropTarget {
         );
     }
 
-    pub fn show(&mut self, ctx: &egui::Context, icon: &egui::ImageSource<'static>) -> Vec<Event> {
+    pub fn show(&mut self, ctx: &egui::Context) -> Vec<Event> {
         let mut events: Vec<Event> = self
             .drops
             .poll(ctx, TITLE)
@@ -144,7 +144,7 @@ impl DropTarget {
             let p = ui.painter();
             // Something dragged over it: the shared highlight and accent, in the mode.
             crate::chrome::floating_frame(p, rect, over);
-            egui::Image::new(icon.clone()).paint_at(
+            crate::logo::paint(
                 ui,
                 egui::Rect::from_center_size(rect.center(), vec2(40.0, 40.0)),
             );

@@ -721,6 +721,22 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `MainActivity.nativeHanded(json)`: a download another app handed over, with what came with it
+/// ([`mdm_app::android::handed`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeHanded<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    json: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let json = json.try_to_string(env)?;
+        mdm_app::android::handed::given(&json);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `StopReceiver.nativeStopAll()`: the service's notification's Stop All. The downloads stop at
 /// once, the app in front or not (`mdm_app::android::notices`).
 #[unsafe(no_mangle)]

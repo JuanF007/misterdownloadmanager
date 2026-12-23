@@ -14,7 +14,9 @@ built only on another system (`#[cfg(windows)]`) is skipped with a note, and an 
 too.
 
 Each run is one `cargo test` per test program with the changed tests named exactly, the way CI
-runs them (in parallel, in the package's folder). Every run is made, and every failure is named
+runs them (in parallel, in the package's folder). An integration test may start a program of its
+crate's examples/ (crates/crash/tests/e2e.rs), which `cargo test -p` builds and a run of one named
+test program doesn't: those are built first. Every run is made, and every failure is named
 with its run number: one failure fails the job. Nothing is ever retried. A run that takes longer
 than --run-timeout-minutes is a failure (a hang); runs stop starting once --cap-minutes have gone,
 said so in a warning (the runs made all passed: a test that slow is its own problem). Building
@@ -281,6 +283,16 @@ def cargo_test(program: Program, *after: str) -> list[str]:
     return ["cargo", "test", "-p", program.package, *program.args, "--", *after]
 
 
+def build_examples(program: Program, run: Runner, root: Path, timeout: float) -> None:
+    """The examples of `program`'s crate, as a plain `cargo test -p` builds them beside its tests."""
+    code, out = run(["cargo", "build", "-p", program.package, "--examples"], root, timeout)
+    if code == TIMED_OUT:
+        raise RuntimeError(f"{program.package}'s examples weren't built in the "
+                           f"{timeout / 60:.0f} minutes left:\n{out[-4000:]}")
+    if code != 0:
+        raise RuntimeError(f"{program.package}'s examples don't build:\n{out[-4000:]}")
+
+
 def listed(program: Program, run: Runner, root: Path, timeout: float) -> set[str]:
     """The test names of `program`, built first; a build or listing past `timeout` is a failure
     (said with the end of its output), well before the job's own time limit ends it silently."""
@@ -406,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
     builds_end = time.monotonic() + args.build_timeout_minutes * 60
     for p, ts in by_program.items():
         print(f"building and listing {p.label()}")
+        crate = "/".join(ts[0].path.split("/")[:2])
+        if p.args[0] in ("--test", "--tests") and (root / crate / "examples").is_dir():
+            build_examples(p, run_cmd, root, max(builds_end - time.monotonic(), 1.0))
         left = max(builds_end - time.monotonic(), 1.0)
         names, notes = resolve(ts, listed(p, run_cmd, root, left))
         for note in notes:

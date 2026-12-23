@@ -8,6 +8,8 @@
 //! - a download the browser caught (its name, type, size, cookies, user agent and page), handed
 //!   to MDM's engine as the desktop's browser extension hands one ([`download`]); a video page,
 //!   to the Download video window, where its quality is chosen ([`video`]);
+//! - the links a page's Click'n'Load button sends ([`click_n_load`]), while Settings → Link
+//!   grabber takes them: to Link grabber, once its site is allowed, as on the desktop (cnl.rs);
 //! - what the Google Play edition doesn't offer (YouTube, edition.rs): asked before the
 //!   browser offers a download or a video ([`refused`]), and again where the download is added;
 //! - the search engines to choose from ([`ENGINES`]), and the browser's settings, kept by the
@@ -371,6 +373,147 @@ fn video_command(v: Video) -> Result<mdm_ipc::Command, String> {
         private: v.private,
         ..Default::default()
     })
+}
+
+/// Click'n'Load's side of the browser: the switch and the sites answered as the app last said
+/// them ([`note_click_n_load`]), and the posts waiting for the app's screen.
+#[derive(Default)]
+struct ClickNLoad {
+    on: bool,
+    sites: Vec<(String, bool)>,
+    intake: mdm_cnl::Intake,
+    waiting: Vec<mdm_cnl::Found>,
+    raised: crate::cnl::Raised,
+}
+
+/// What the browser does after a page's post: the page's answer, whether MDM comes in front for
+/// it, and what the browser says itself (`offer`: with Show, which brings MDM in front).
+#[derive(Debug, Default, PartialEq, serde::Serialize)]
+struct Handed {
+    reply: String,
+    show: bool,
+    say: Option<String>,
+    offer: bool,
+}
+
+impl ClickNLoad {
+    fn post(
+        &mut self,
+        path: &str,
+        body: &str,
+        origin: &str,
+        private: bool,
+        at: std::time::Instant,
+    ) -> Handed {
+        use mdm_cnl::Refused;
+        let answer = |reply: &str, say: Option<&str>| Handed {
+            reply: reply.to_owned(),
+            say: say.map(str::to_owned),
+            ..Default::default()
+        };
+        if !self.on {
+            return answer("failed: off", None);
+        }
+        let taken = self
+            .intake
+            .take(path, body.as_bytes(), mdm_cnl::site_of(origin));
+        let mut found = match taken {
+            Ok(found) => found,
+            Err(why) => {
+                let say = match why {
+                    Refused::TooMany => None,
+                    Refused::TooLong | Refused::Unread("failed: too many links") => {
+                        Some(crate::i18n::fmt(
+                            // i18n: the phone's browser: a message: a page's Click'n'Load button (it sends a site's links to MDM) sent too much; {n} is 500
+                            crate::i18n::t(
+                                "This page sent too many links. MDM takes {n} at a time.",
+                            ),
+                            &[("n", &crate::i18n::integer(mdm_cnl::MAX_LINKS as u64))],
+                        ))
+                    }
+                    Refused::Unread(_) => Some(
+                        // i18n: the phone's browser: a message: a page's Click'n'Load button (it sends a site's links to MDM) sent nothing MDM can use
+                        crate::i18n::t("MDM can't read the links this page sent.").to_owned(),
+                    ),
+                };
+                return answer(why.answer(), say.as_deref());
+            }
+        };
+        found.private = private;
+        let said = found
+            .site
+            .as_ref()
+            .and_then(|s| self.sites.iter().find(|(k, _)| k == s))
+            .map(|(_, allowed)| *allowed);
+        if said == Some(false) {
+            // As on the desktop: dropped, and the page isn't told.
+            tracing::info!("Click'n'Load: a post from a blocked site, dropped");
+            return answer("success", None);
+        }
+        if self.waiting.len() >= crate::cnl::WAITING {
+            return answer("failed: not taken", None);
+        }
+        tracing::info!(
+            "Click'n'Load: {} links from a page of the browser",
+            found.package.links.len()
+        );
+        let show = self.raised.may(&found.site, at);
+        // i18n: the phone's browser: a message with a Show button: the page's Click'n'Load button sent its links, waiting in MDM's Link grabber
+        let wait = crate::i18n::t("This page's links wait in Link grabber.");
+        let say = (!show).then(|| wait.to_owned());
+        self.waiting.push(found);
+        Handed {
+            show,
+            offer: !show,
+            say,
+            ..answer("success", None)
+        }
+    }
+}
+
+static CLICK_N_LOAD: std::sync::LazyLock<std::sync::Mutex<ClickNLoad>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn click_n_load_now() -> std::sync::MutexGuard<'static, ClickNLoad> {
+    CLICK_N_LOAD
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Settings → Link grabber's switch and the sites answered (site, allowed), said by the app each
+/// frame. Never on in an edition without it, whatever imported settings say.
+pub fn note_click_n_load(on: bool, sites: &[(String, bool)]) {
+    let mut c = click_n_load_now();
+    c.on = on && crate::edition::CLICK_N_LOAD;
+    if !c.on {
+        c.waiting.clear();
+    }
+    if c.sites != sites {
+        c.sites = sites.to_vec();
+    }
+}
+
+/// A page's Click'n'Load post (`/flash/<path>`, its form `body`) from `origin`, the one WebView
+/// names, never the page: read and limited as the desktop's listener does (mdm_cnl), then kept
+/// for the app's screen, which asks about the site and shows Link grabber. What the browser does
+/// next, as JSON ([`Handed`]).
+pub fn click_n_load(path: &str, body: &str, origin: &str, private: bool) -> String {
+    let handed = click_n_load_now().post(path, body, origin, private, std::time::Instant::now());
+    if handed.show {
+        click_n_load_shown();
+    }
+    serde_json::to_string(&handed).unwrap_or_default()
+}
+
+/// MDM comes in front for a page's links: closing Link grabber goes back to the page.
+pub fn click_n_load_shown() {
+    FROM_BROWSER.store(true, std::sync::atomic::Ordering::Relaxed);
+    crate::android::wake();
+}
+
+/// The posts waiting for the app's screen, once.
+pub(crate) fn take_click_n_load() -> Vec<mdm_cnl::Found> {
+    std::mem::take(&mut click_n_load_now().waiting)
 }
 
 /// A block list (EasyList, EasyPrivacy) downloaded with MDM's own engine into `to`, put in place
@@ -785,6 +928,11 @@ pub fn texts_json() -> String {
         "__look".to_owned(),
         serde_json::Value::String(look().to_owned()),
     );
+    // Whether pages' Click'n'Load is taken (Settings → Link grabber).
+    map.insert(
+        "__cnl".to_owned(),
+        serde_json::Value::Bool(click_n_load_now().on),
+    );
     // The interface's direction (the app's language, which may differ from the phone's).
     map.insert(
         "__rtl".to_owned(),
@@ -924,6 +1072,70 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    /// A page's Click'n'Load, from the browser's hand-over to what the app's screen takes.
+    #[test]
+    fn a_pages_click_n_load_waits_for_the_app() {
+        let t = std::time::Instant::now();
+        let plain = "urls=https%3A%2F%2Ff.example%2F1.rar&source=https%3A%2F%2Fallowed.example%2F";
+        let site = "https://links.example";
+        let mut c = ClickNLoad::default();
+        // Off (the default): nothing is taken, nothing comes in front.
+        let off = c.post("add", plain, site, false, t);
+        assert!(!off.show && off.say.is_none() && off.reply.starts_with("failed"));
+        assert!(c.waiting.is_empty());
+        c.on = true;
+        c.sites = vec![
+            ("allowed.example".into(), true),
+            ("blocked.example".into(), false),
+        ];
+        // The encrypted form, made with OpenSSL (key 00112233445566778899aabbccddeeff).
+        let sealed = "KJHRTJEIsB49pOZo/MYbUkzPjBWm66Rx6kFaQMHvqlrPpSX5kAKPBs/cEhmcax8lgut24oU3TLAR+oFybLM7kNNht5d+7rvNK0TzvQQzMLS34ocY+rZ4EEOlTdM6o5zHQgHTCXGvREgKG1JkZCDqY0lAFmSGcewKBYQyKu8qYvI=";
+        let sealed: String = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("crypted", sealed)
+            .append_pair(
+                "jk",
+                "function f(){ return '00112233445566778899aabbccddeeff';}",
+            )
+            .append_pair("package", "Holiday")
+            .finish();
+        let first = c.post("addcrypted2", &sealed, site, false, t);
+        assert!(first.show && first.say.is_none());
+        assert_eq!(first.reply, "success");
+        assert_eq!(c.waiting[0].site.as_deref(), Some("links.example"));
+        assert_eq!(
+            c.waiting[0].package.links,
+            vec![
+                "https://files.example/holiday.part1.rar",
+                "https://files.example/holiday.part2.rar",
+                "https://files.example/holiday.part3.rar"
+            ]
+        );
+        // Again within the minute: kept, offered with Show, MDM not brought in front.
+        let again = c.post("add", plain, site, true, t);
+        assert!(!again.show && again.offer && again.say.is_some());
+        // The page's own `source` never stands for its origin.
+        assert_eq!(c.waiting[1].site.as_deref(), Some("links.example"));
+        assert!(c.waiting[1].private && !c.waiting[0].private);
+        // A sandboxed frame: an unknown site.
+        assert!(c.post("add", plain, "null", false, t).show);
+        assert_eq!(c.waiting[2].site, None);
+        // Blocked: dropped without a word.
+        let blocked = c.post("add", plain, "https://blocked.example", false, t);
+        assert!(!blocked.show && blocked.say.is_none());
+        assert_eq!(c.waiting.len(), 3);
+        // What can't be read, and what is too long, are said.
+        let bad = c.post("add", "urls=x", "https://b.example", false, t);
+        assert!(!bad.show && !bad.offer && bad.say.is_some());
+        let long = "a".repeat(mdm_cnl::MAX_BODY + 1);
+        let long = c.post("add", &long, "https://b.example", false, t);
+        assert!(!long.show && long.say.is_some());
+        // No more than the inbox holds.
+        for i in 0..crate::cnl::WAITING {
+            c.post("add", plain, &format!("https://s{i}.example"), false, t);
+        }
+        assert_eq!(c.waiting.len(), crate::cnl::WAITING);
     }
 
     #[test]

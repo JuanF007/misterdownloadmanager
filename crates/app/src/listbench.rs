@@ -10,7 +10,7 @@
 use std::cell::RefCell;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use crate::list::{COLS, Filter, ListState};
+use crate::list::{COLS, Filter, ListState, sortable};
 
 /// How many frames each still part and each column's sort is timed over.
 const STILL: usize = 60;
@@ -179,7 +179,7 @@ pub fn step(
                     b.times.first().copied().unwrap_or(0.0),
                     summary(&b.times)
                 );
-                if col + 1 < COLS {
+                if col + 1 < COLS && sortable(col + 1) {
                     list.sort = Some((col + 1, true));
                     next(b, Part::Sort(col + 1));
                 } else {

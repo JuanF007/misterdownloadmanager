@@ -51,6 +51,37 @@ name, and keep going in the background. **Show** in the message that follows ope
 When a page plays a video, a **Video found** button appears over it: tap it for MDM's
 **Download video** window, to choose its quality.
 
+## Click'n'Load
+
+Many link sites have a **Click'n'Load** button that sends all their links to a download manager at
+once. MDM's browser can take them, on the phone alone, with no computer in between. It comes in
+the version after 0.6.1.
+
+Turn on **Settings → Link grabber → Accept Click'n'Load in MDM's browser** (off by default), then
+open the site in MDM's browser and tap its button. A page that was open already must be reloaded
+first.
+
+- **The first time a site sends links, MDM asks**, and names the site: **Allow** (from now on its
+  links go straight to Link grabber), **Block** (they never do) or **Not now** (these links are
+  dropped, and MDM asks again next time). A site opened in a private tab is asked about every
+  time, and the answer isn't kept.
+- **Nothing is downloaded by itself.** The links open in Link grabber, in the site's package and
+  with its archive password. Tick what you want, then tap **Start** or **Add to queue**. Until
+  then no request leaves for them. Closing Link grabber goes back to the page.
+- **The same limits as on the computer**: 500 links and 256 KB at a time, 10 times a minute for
+  one site; links to the phone itself or to your own network are left out. A site brings MDM in
+  front once a minute at most: after that a message says its links wait in Link grabber, with
+  **Show**.
+- **Only in MDM's own browser.** Android stops an app soon after you leave it, so a button in
+  another browser would find MDM asleep. MDM opens no port on your phone.
+- **MDM doesn't say it is JDownloader.** Some sites check for that program before they show their
+  button or send their links, and say it isn't installed. MDM doesn't answer that check, on a
+  phone or on a computer: use the site's plain links there.
+- The Google Play version of MDM doesn't have Click'n'Load.
+- It needs an up-to-date **Android System WebView**; most phones update it by themselves.
+
+## YouTube and the Google Play version
+
 The Google Play version of MDM doesn't download from YouTube: on YouTube its browser shows no
 video button and offers no download.
 

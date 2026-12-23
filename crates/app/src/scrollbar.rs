@@ -384,6 +384,77 @@ mod thumb_tests {
         assert_eq!(thumb_len(100.0, 0.0, 0.0), 100.0);
     }
 
+    /// Runs a vertical bar 200 px long (100 rows, 10 in view, an arrow click 1) through `frames`,
+    /// each its pointer events (pressed or let go, at this y on the bar), from row `pos`;
+    /// where it ends.
+    fn after(frames: &[&[(bool, f32)]], mut pos: f32) -> f32 {
+        let ctx = egui::Context::default();
+        let track = Rect::from_min_size(pos2(50.0, 0.0), egui::vec2(THICK, 200.0));
+        let mut time = 0.0;
+        let mut frame = |events: Vec<egui::Event>, pos: &mut f32| {
+            time += 0.02;
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(300.0, 300.0))),
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let id = egui::Id::unique("bar");
+                bar(ui, id, track, true, 100.0, 10.0, 1.0, pos);
+            });
+            out.textures_delta.clear();
+        };
+        // The bar is there before the pointer comes to it.
+        frame(vec![], &mut pos);
+        for events in frames {
+            let mut all = Vec::new();
+            for &(pressed, y) in *events {
+                let at = pos2(58.0, y);
+                all.push(egui::Event::PointerMoved(at));
+                all.push(egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            frame(all, &mut pos);
+        }
+        frame(vec![], &mut pos);
+        pos
+    }
+
+    /// A click whose press and release come within one frame (a quick click, a slow frame)
+    /// scrolls as a slower one does: a page beside the thumb, a line on an arrow.
+    #[test]
+    fn a_click_within_one_frame_scrolls_as_a_slower_one() {
+        for (y, from, to) in [(170.0, 0.0, 10.0), (195.0, 0.0, 1.0), (5.0, 50.0, 49.0)] {
+            let slow = after(&[&[(true, y)], &[(false, y)]], from);
+            assert_eq!(slow, to, "in two frames, at {y}");
+            let quick = after(&[&[(true, y), (false, y)]], from);
+            assert_eq!(quick, to, "in one frame, at {y}");
+        }
+    }
+
+    /// The next click's press may come in the frame of the last one's release: it counts too.
+    #[test]
+    fn a_press_in_the_frame_of_the_last_release_counts() {
+        let y = 195.0;
+        let pos = after(
+            &[&[(true, y)], &[(false, y), (true, y)], &[(false, y)]],
+            0.0,
+        );
+        assert_eq!(pos, 2.0);
+    }
+
+    /// A quick click on the thumb moves nothing.
+    #[test]
+    fn a_click_on_the_thumb_moves_nothing() {
+        assert_eq!(after(&[&[(true, 20.0), (false, 20.0)]], 0.0), 0.0);
+        assert_eq!(after(&[&[(true, 20.0)], &[(false, 20.0)]], 0.0), 0.0);
+    }
+
     #[test]
     fn a_track_too_short_for_a_grip_has_no_thumb() {
         // A list 37 px high: 35 inside, 17 px arrows, 1 px between them (Options → General's

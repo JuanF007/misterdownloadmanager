@@ -7,7 +7,8 @@
 // <dir> is what `build-android.mjs release` wrote. For the Google Play edition's AAB:
 // bundletool validates it; its manifest (as bundletool reads it) targets API 36, asks for no
 // REQUEST_INSTALL_PACKAGES (nor INSTALL_PACKAGES) and locks no orientation nor resizing; its
-// code calls no package installer (no updater); every ABI carries libmdm.so and the frozen
+// code calls no package installer, and neither it, its manifest nor its libmdm.so holds the full
+// edition's updater; every ABI carries libmdm.so and the frozen
 // yt-dlp. For the full edition's one APK (universal: no APK per ABI since the release after
 // 0.6.1): every ABI's libraries, no frozen yt-dlp; aapt2 reads API 36 and the same version as
 // the AAB's.
@@ -60,7 +61,25 @@ const certs = new Set();
 let version = null;
 
 // The strings an updater or a package installer leaves in an app's code.
-const INSTALLER = ["android/content/pm/PackageInstaller", "application/vnd.android.package-archive", "REQUEST_INSTALL_PACKAGES", "ACTION_INSTALL_PACKAGE"];
+const INSTALLER = ["android/content/pm/PackageInstaller", "application/vnd.android.package-archive", "REQUEST_INSTALL_PACKAGES", "ACTION_INSTALL_PACKAGE",
+  // The full edition's own (SelfUpdate.kt): its calls keep their names whatever R8 renames.
+  "MANAGE_UNKNOWN_APP_SOURCES", "updateInstall", "android.UPDATE_STATUS"];
+// And in libmdm.so (selfupdate.rs): the release's file it looks for, its calls, its consent.
+const UPDATER = ["-android-universal.apk", "updateInstall", "Update from GitHub?"];
+// The full edition's manifest says so: it updates to itself only.
+const EDITION = "com.misterdownloadmanager.android.EDITION";
+
+/** Which of `marks` the archive's `entry` holds. */
+function marksIn(archive, entry, marks) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdm-verify-"));
+  try {
+    run(jdkBin("jar"), ["xf", archive, entry], { cwd: tmp });
+    const bytes = fs.readFileSync(path.join(tmp, entry));
+    return marks.filter((m) => bytes.includes(m));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
 
 function dexStrings(archive, prefix) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdm-verify-"));
@@ -91,12 +110,16 @@ for (const name of aabs) {
   check(!/REQUEST_INSTALL_PACKAGES|"android\.permission\.INSTALL_PACKAGES"/.test(manifest), "no REQUEST_INSTALL_PACKAGES or INSTALL_PACKAGES");
   check(!/screenOrientation/.test(manifest), "no locked orientation (screenOrientation)");
   check(!/resizeableActivity="false"/.test(manifest), 'no resizeableActivity="false"');
+  check(!/UpdateReceiver/.test(manifest) && !manifest.includes(EDITION), "no updater in the manifest");
+  check(!/debuggable="true"/.test(manifest), "not debuggable");
   version = { code: manifest.match(/versionCode="(\d+)"/)?.[1], name: manifest.match(/versionName="([^"]+)"/)?.[1] };
   pass(`version ${version.name} (${version.code}), package ${manifest.match(/package="([^"]+)"/)?.[1]}`);
   const entries = entriesOf(aab);
   for (const abi of abiList) {
     check(entries.includes(`base/lib/${abi}/libmdm.so`), `${abi}: libmdm.so`);
     check(entries.includes(`base/lib/${abi}/libytdlp.zip.so`), `${abi}: the frozen yt-dlp (libytdlp.zip.so)`);
+    const found = marksIn(aab, `base/lib/${abi}/libmdm.so`, UPDATER);
+    check(found.length === 0, `${abi}: no updater in libmdm.so${found.length ? `: found ${found.join(", ")}` : ""}`);
   }
   const dex = dexStrings(aab, "base/dex/");
   check(dex.count > 0 && dex.found.length === 0, `no updater in its code: ${dex.count} dex files, ${dex.found.length ? `found ${dex.found.join(", ")}` : "no package installer"}`);
@@ -118,7 +141,19 @@ for (const name of apks) {
   const entries = entriesOf(apk);
   check(want.every((a) => entries.includes(`lib/${a}/libmdm.so`)), "libmdm.so");
   check(!entries.some((e) => e.endsWith("/libytdlp.zip.so")), "no frozen yt-dlp (the full edition updates its own)");
+  // What is looked for in the Google Play edition is all here, so that look can't pass for a
+  // name that changed.
+  for (const abi of want) {
+    const marks = marksIn(apk, `lib/${abi}/libmdm.so`, UPDATER);
+    check(marks.length === UPDATER.length, `${abi}: the updater in libmdm.so (${marks.length} of ${UPDATER.length} marks)`);
+  }
+  const inCode = dexStrings(apk, "classes").found;
+  check(INSTALLER.slice(-3).every((s) => inCode.includes(s)), `the updater in its code (${inCode.join(", ")})`);
+  const xml = run(aapt2, ["dump", "xmltree", "--file", "AndroidManifest.xml", apk], { maxBuffer: 1 << 26 }).out;
+  check(xml.includes(EDITION) && xml.includes("REQUEST_INSTALL_PACKAGES"), "its manifest names the edition and asks to install packages");
   const badging = run(aapt2, ["dump", "badging", apk], { maxBuffer: 1 << 26 }).out;
+  // A debuggable build takes a test's update feed (selfupdate.rs set_test_feed): a release never.
+  check(badging.includes("package:") && !badging.includes("application-debuggable"), "not debuggable: no test's update feed is taken");
   const target = badging.match(/targetSdkVersion:'(\d+)'/)?.[1];
   check(target === "36", `targetSdkVersion ${target}`);
   const code = badging.match(/versionCode='(\d+)'/)?.[1];

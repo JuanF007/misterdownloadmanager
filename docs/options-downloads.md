@@ -12,11 +12,15 @@ The **Downloads** page of **Options** says which windows a download opens, when 
 **Customize "Download progress" dialog → Edit...** opens the progress window's settings:
 
 - **Show download progress dialog when a download starts**: **Show normally** (the default) opens a download's progress window when it starts; **Show minimized** starts it minimized on the taskbar, without taking the focus from the program you are in; **Don't show** opens none. With **Don't show**, downloads from the browser, a link you add, a video or a queue go on in the main window's list, where a double-click opens a download's progress window. **Download complete** still shows when one finishes, as [below](#download-complete-dialog) says.
-- **Stack download windows in a corner of the screen** (on by default): when several downloads start together, their progress windows (and later their Download complete windows) line up in the bottom right corner of the screen the main window is on (bottom left in right-to-left languages), above the taskbar, instead of opening over each other. A window you move stays where you put it. Off, they open over the main window. On macOS they open a step apart over the main window.
+- **When several download windows are open** says how the progress windows and the **Download complete** windows of several downloads open:
+  - **Over each other, a step apart** (the default): the first opens over the main window, and each next one a small step further down and to the right (to the left in right-to-left languages), in front of the others, so every title bar can be seen and clicked. At the edge of the screen they begin again beside the first one.
+  - **Side by side in a corner of the screen**: they line up in the bottom right corner of the screen the main window is on (bottom left in right-to-left languages), above the taskbar, none over another while there is room.
+
+  Either way, a download's **Download complete** takes the place of its progress window, a window you move stays where you put it and the next one of its kind opens there, and a window that closes leaves its place to the next one. Choosing the other way forgets the places you moved windows to. On macOS they always open over each other. On Linux in a Wayland session with MDM's own Wayland windows (**View → Window system**), the desktop decides where windows open. The choice is greyed in both.
 
 The progress window's Minimize hides it next to the clock while **Options → General → Minimize to the notification area** is on (the default); untick that to keep it on the taskbar ([more](guide-skip-download-windows.md#progress-on-taskbar)).
 
-![The Download progress window's settings: Show normally, Show minimized or Don't show, and Stack download windows in a corner of the screen](images/help/options-progress-dialog.webp)
+![The Download progress window's settings: Show normally, Show minimized or Don't show, and how several download windows open](images/help/options-progress-dialog.webp)
 *Customize "Download progress" dialog: show it, start it minimized or not at all.*
 
 ## Start downloads without the Download File Info window {#start-download-dialog}
@@ -46,7 +50,7 @@ The windows you open yourself, links you click in the browser and the **Turn off
 
 ## Choose a queue for Download Later {#queue-panel}
 
-**Show queue selection panel on pressing "Download Later" button** asks which queue a download goes to when you click **Download Later**. On by default; off, it goes to the **Main download queue**.
+**Show queue selection panel on pressing "Download Later" button** asks which queue a download goes to when you click **Download Later**, with the queue you chose last already picked. On by default; off, it goes to the **Main download queue**.
 
 **Show queue selection panel on closing batch download dialogs** does the same for many downloads at once: Link grabber (and its Batch download tab) shows its **Queue** row while this is on; off, their downloads go to the Main download queue. On a phone, Batch download asks after **OK**.
 

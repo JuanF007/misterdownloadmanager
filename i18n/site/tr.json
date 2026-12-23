@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "MDM, bilgisayarla birlikte başladığında, penceresini açmak yerine bildirim alanında bekler."
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Tarayıcınızda Weblate üzerinden çevirin:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Oturum açın, dilinizi seçin ve henüz onaylanmamış metinler üzerinde çalışın: makine çevirisi incelenmek üzere <g3>Translated</g3> olarak görünür; bir kullanıcının denetlediği çeviri ise <g4>Approved</g4> olarak işaretlenir. Gerekirse metni düzeltin ve kaydedin. Bir makine çevirisini değiştirmeden onaylamak Weblate üzerinde saklanır, ancak henüz kataloglara geri aktarılmaz (ilgili satır <x5/> satırını korur); bu özellik daha sonra eklenecektir. <x6/> ve tek <x7/> işaretini (klavye kısayolu harfi) koruyun; biri eksildiğinde Weblate kontrolleri uyarı verir. Weblate çalışmanızı buraya bir pull request olarak gönderir ve bir iş akışı bunu kataloglara işler (<x8/>); dolayısıyla başka bir işlem yapmanız gerekmez."
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "Paylaşılan bir Drive klasörünü, Hugging Face modelini veya GitHub sürümünü yapıştırın; istediğiniz dosyaları tek bir listeden seçin."
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "Görevler → Torrent ayarları..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "0.6 sürümünün getirdiği her şey, sağladığı yararlara göre gruplandırıldı: toplam 118 yenilik."
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>Seçenekler: Kaydedileceği yer</g2></g1> — kategoriler, klasörleri, her şey için tek bir klasör ve web işareti."
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "Depoda her dilin kendi kataloğu bulunur: <x1/>, örneğin Almanca için <x2/> veya Portekizce (Brezilya) için <x3/>. Kodlar <x4/> dosyasında listelenmiştir. Her katalog, sekmelerle ayrılmış üç sütunda her metin için bir satır içeren bir metin dosyasıdır:"
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "Kendi yt-dlp ayarlarınız"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "Düzenlenen katalogla <g1>GitHub</g1>'da bir çekme isteği (pull request) açın (önce <x2/> çalıştırın: Weblate'in kopyasını, yani <x3/> dosyasını günceller) ya da"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "İndirilen bir bölüm ortasında duraklatılamaz: Tekrar başlatıldığında en baştan başlar."
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>Fareye tepki vermeyen denetimler</g1>: Adres ve Farklı Kaydet'in (URL Ekle, Dosya Bilgilerini İndir) ▾ düğmeleri, açılır listeler, onay kutuları, radyo düğmeleri, Kategoriler bölmesinin × düğmesi, Zamanlayıcı'nın tarih düğmesi ve takvimi, kaydırma çubukları ve listenin sütun başlıkları artık işaretçi üzerlerindeyken ve basıldıklarında Windows'un kendi denetimleri gibi tepki veriyor; bir ok düğmesi, listesi açıkken basılı kalıyor."
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "<x1/> satırı bulunmayan bir satır artık size aittir: <x2/> onu bir daha asla makine çevirisine göndermez ve CI (<x3/>), bu satırı kaldıran veya yeniden <x4/> olarak işaretleyen tüm pull request'leri reddeder. Weblate üzerinde değiştirdiğiniz bir metin de <x5/> satırını aynı şekilde kaybeder. Weblate üzerinde <g6>Needs editing</g6> olarak işaretlediğiniz bir satır (makine çevirisi olsa bile) bunun yerine bir <x7/> satırı alır: bir kullanıcıya ait olan ve yeniden incelenmeyi bekleyen bir satır haline gelir."
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "Seçenekler → Uzaktan → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "MDM OpenGL ile çizim yaparken çöken iş parçacığı grafik sürücüsünün içinde olan bir çökme raporu da aynıdır: yukarıdaki sürücü adları veya iş parçacığında MDM'ye ait hiçbir şey olmadan tek başına <x1/> (iki grafik çipine sahip bir dizüstü bilgisayarda NVIDIA'nın sürücüsü OpenGL'in karelerini Direct3D 11 aracılığıyla gösterir). Windows'ta, MDM bunu hatırlar ve bir sonraki başlatmadan itibaren Direct3D 12 ile çizim yapar, kart yapamazsa WARP üzerinde; grafik sürücüsünü güncellemek hala gerçek çözümdür."
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>Tarayıcınızda Weblate üzerinden MDM'yi çevirin</g1>: Arayüz çevirileri Hosted Weblate üzerinde, her metnin nerede göründüğüne dair notlar ve Weblate'in <x2/> ile <x3/> kısayol harfi denetimleri eşliğinde satır satır düzeltilebilir. Makine çevirileri inceleme bekler şekilde <g4>Çevrildi</g4>, bir kişinin denetlediği çeviriler ise <g5>Onaylandı</g5> olarak görünür; böylece her dilin ilerleme durumu uygulamanın ne kadarına sahip olduğunu gösterir. Bir makine çevirisini orada değiştirmek onu bir kişi çevirisine dönüştürür ve bir kişinin çevirisi hiçbir zaman yeniden makine çevirisine bırakılmaz (bir çeviriyi değiştirmeden onaylamak şimdilik Weblate üzerinde kalır). Weblate'teki çalışmalar uygulamanın kataloglarına kendiliğinden aktarılır; katalogları bir çekme isteğinde düzenlemek de çalışmaya devam eder. Bkz. <g6>Katkıda bulunma</g6>."
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Snap veya Flatpak olarak yüklenen bir tarayıcı yalıtılmış alanda (sandbox) çalışır; bu alan tarayıcının MDM yardımcısını başlatıp başlatamayacağını belirler:"
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "Dosyaları doğrudan da düzenleyebilirsiniz. Depoda her dilin kendi kataloğu bulunur: <x1/>, örneğin Almanca için <x2/> veya Portekizce (Brezilya) için <x3/>. Kodlar <x4/> dosyasında listelenmiştir. Her katalog, sekmelerle ayrılmış üç sütunda her metin için bir satır içeren bir metin dosyasıdır:"
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM, kuyruk başlamadan bir dakika önce bilgisayarı uyandırır. Böylece kuyruk başladığında ağ bağlantısı yeniden kurulur."
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Firefox eklentiler sayfası, Mister Download Manager İzinler ve veriler sekmesi: Tüm web siteleri için verilerinize erişim açık"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "Tarayıcınızda çevirin"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: <g1>Aç</g1>, Dosya Gezgini'nde çift tıklamanın yaptığı gibi, dosya türü için Windows'un sahip olduğu programı başlatır: 7-Zip orada <x3/> dosyalarını açıyorsa bir <x2/> dosyası 7-Zip'te açılır. Dosyayı <x4/> öğesine aktarıyordu, bu da başarısız oluyor (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") ve bunun yerine dosyanın klasörünü gösteriyordu (<g5>#811</g5>; düzeltme için <g6>@arifrhm</g6>'ye teşekkürler, <g7>#854</g7>)."
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "En kolay yol tarayıcınızda, <g1>Weblate</g1> üzerindedir: dilinizi seçin ve her birinin nerede göründüğüne dair notlarla birlikte henüz onaylanmamış metinleri gözden geçirin. Makine çevirisi burada inceleme bekler şekilde <g2>Çevrildi</g2> olarak görünür; bir kullanıcının denetlediği çeviri ise <g3>Onaylandı</g3> olarak gösterilir. Değiştirdiğiniz bir metin uygulamaya kendiliğinden aktarılır. Bir makine çevirisini değiştirmeden onaylamak Weblate üzerinde saklanır ancak henüz uygulamanın dosyalarına ulaşmaz. Aşağıdaki kurallar orada da geçerlidir ve Weblate bir <x4/> yuvası veya <x5/> harfi eksik olduğunda uyarır."
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>İstatistikler</g1>: MDM'nin ne kadar, ne hızda, nereden ve ne kadar sorunsuz indirme yaptığı görüntülenir."
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "Kuyruğu başlatma ve durdurma"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "Tercih ederseniz <g1>katalogları doğrudan bir pull request ile de düzenleyebilirsiniz</g1>:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "Doğrudan bir sıraya"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "Tarayıcı PDF'leri ve müzikleri göndermek yerine açıyor"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "Her dilin metinleri Weblate üzerindedir: Yetersiz bir çeviriyi yeniden yazın veya iyi bir çeviriyi onaylayın; değişiklik MDM'ye geri dönsün."
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "Bir oynatma listesindeki veya kanaldaki videolar, listedeki sıralarıyla her satırda bir video olacak biçimde: konumu, süresi, başlığı ve adresi. Ardından kaç videonun listelendiği ve varsa yt-dlp'nin son uyarısı (eksik kalan bir listenin nedeni burada belirtilir: yt-dlp sitenin sonraki sayfasından vazgeçti)."
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "<x1/> satırı bulunmayan bir satır artık size aittir: <x2/> onu bir daha asla makine çevirisine göndermez ve CI (<x3/>), bu satırı kaldıran veya yeniden <x4/> olarak işaretleyen tüm pull request'leri reddeder."
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "Bilgisayarlar ve Android telefonlar içindir: İndirmek için bu sayfayı bilgisayarınızda açın."
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "MDM neden tarayıcıdan daha hızlı? — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "Düzenlenen katalogla <g1>GitHub</g1>'da bir çekme isteği (pull request) açın ya da"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>Yerel</g1>: Sisteminizin renkleri. Windows'un vurgu rengi (Ayarlar → Kişiselleştirme → Renkler) ve etkinse karşıtlık teması; Linux'ta masaüstünün vurgu rengi ve yüksek karşıtlık ayarı (GNOME 47 ve sonrası, KDE Plasma); macOS'ta vurgu rengi kullanılır. Bu ayarları değiştirdiğinizde MDM de değişiklikleri izler."
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "Yakalamayı zorlama veya engelleme tuşları →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>Bir çeviriyi düzeltmek için</g1> kataloğunu bir çekme isteğinde (pull request) düzenleyin:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "Hayır, eğer bu siteden veya GitHub Sürümlerinden indirdiyseniz. Bazı antivirüs programları, bilmedikleri bir programı bilinen bir virüse göre değil, tahmini bir sonuca göre değerlendirir…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "İndirme durumu veya <g1>Tamamlandı</g1>, <g2>Hata</g2> gibi bilgiler."
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>Tarayıcınızda Weblate üzerinden MDM'yi çevirin</g1>: Arayüz çevirileri <g2>Hosted Weblate</g2> üzerinde, her metnin nerede göründüğüne dair notlar ve Weblate'in <x3/> ile <x4/> kısayol harfi denetimleri eşliğinde satır satır düzeltilebilir. Makine çevirileri inceleme bekler şekilde <g5>Çevrildi</g5>, bir kişinin denetlediği çeviriler ise <g6>Onaylandı</g6> olarak görünür; böylece her dilin ilerleme durumu uygulamanın ne kadarına sahip olduğunu gösterir. Bir makine çevirisini orada değiştirmek onu bir kişi çevirisine dönüştürür ve bir kişinin çevirisi hiçbir zaman yeniden makine çevirisine bırakılmaz (bir çeviriyi değiştirmeden onaylamak şimdilik Weblate üzerinde kalır). Weblate'teki çalışmalar uygulamanın kataloglarına kendiliğinden aktarılır; katalogları bir çekme isteğinde düzenlemek de çalışmaya devam eder. Bkz. <g7>Katkıda bulunma</g7>."
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "Teslimat"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "0.6 sürümünün getirdiği her şey, sağladığı yararlara göre gruplandırıldı: toplam 119 yenilik."
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "<g1>Paketlenmemiş yükle</g1>'ye tıklayın ve <x2/> klasörünü seçin."
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "Kurulum son adımında, MDM'nin bu bilgisayarda çalışıp çalışamayacağını denetler. MDM'nin gereksinim duyduğu bir Microsoft bileşeni eksikse (Visual C++ Redistributable), bunu bildirir; Microsoft'tan indirip yüklemeyi önerir ve ardından yeniden denetler; yüklemeden devam etmeyi de seçebilirsiniz. MDM pencerelerini çizecek bir yol bulamazsa (grafik sürücüsü eksikse veya çok eskiyse), kurulum ne yapılması gerektiğini açıklar. Bkz. <g1>Kurulum veya MDM başlamıyor</g1>."
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "<x1/> komutunu çalıştırın: CI'nin denetimlerde kullandığı Weblate katalog kopyasını (<x2/>) yazar."
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

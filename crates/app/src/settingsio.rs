@@ -120,6 +120,10 @@ pub const LEFT_OUT: &[(&str, Left)] = &[
 pub const NOT_SECRET: &[(&str, &str)] = &[
     ("show_hide_hotkey", "a keyboard shortcut"),
     (
+        "capture_bypass_key",
+        "the keyboard key held while clicking a link to leave it to the browser",
+    ),
+    (
         "video_cookies",
         "the name of the browser yt-dlp reads cookies from",
     ),

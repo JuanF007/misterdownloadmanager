@@ -6,6 +6,23 @@
          only from an app that declares this, and then asks the person to allow MDM under
          "Install unknown apps" (#3248). Not in the Google Play edition, whose policy keeps it to
          some kinds of apps (tools/android/verify-release.mjs checks its bundle): there an .apk
-         opens in its folder, and the Files app installs it (Platform.kt, Opener). -->
+         opens in its folder, and the Files app installs it (Platform.kt, Opener).
+         MDM's own updates use it too (SelfUpdate.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- The edition, so that this one updates to this one only (SelfUpdate.kt). -->
+        <meta-data
+            android:name="com.misterdownloadmanager.android.EDITION"
+            android:value="full" />
+        <!-- MDM's own updates: Android's installer's answers (the app's own pending intent) and
+             the system's news that the app was updated. Not exported: no other app reaches it. -->
+        <receiver
+            android:name=".UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

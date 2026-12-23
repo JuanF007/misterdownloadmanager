@@ -2,7 +2,7 @@
 
 [← Back to docs index](README.md)
 
-Add the site to **Options → File types → Don't start downloading automatically from the following sites**, or switch on **Never take downloads from** the site in the browser add-on's popup. Its downloads then stay with the browser. You can also leave out one file type, one browser, a single click (hold **Alt**), or turn the browser integration off altogether.
+Add the site to **Options → File types → Don't start downloading automatically from the following sites**, or switch on **Never take downloads from** the site in the browser add-on's popup. Its downloads then stay with the browser. You can also leave out one file type, one browser, or a single click (hold the key chosen in **Options → General → Keys...**, **Alt** by default), or turn the browser integration off altogether.
 
 ## Leave one site to the browser for good
 
@@ -40,7 +40,7 @@ On the **File types** page, **Don't take files smaller than (KB, 0 = any size):*
 
 ## Leave one download to the browser
 
-Hold **Alt** (**Option** on a Mac) while you click the link. The browser downloads it as a plain click would, and MDM leaves it alone.
+Hold the key chosen in **Options → General → Keys...** (**Alt**, or **Option** on a Mac, by default) while you click the link. The browser opens or downloads it as it would without MDM, and MDM leaves it alone.
 
 ## Leave one browser alone
 

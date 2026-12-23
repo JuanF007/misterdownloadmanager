@@ -517,7 +517,7 @@ impl Ownership {
         let temp = path.with_extension("tmp");
         let mut file = std::fs::File::create(&temp)?;
         file.write_all(&bytes)?;
-        file.sync_all()?;
+        mdm_engine::disk::flush(&file)?;
         drop(file);
         std::fs::rename(temp, path)
     }

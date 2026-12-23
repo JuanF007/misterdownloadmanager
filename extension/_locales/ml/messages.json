@@ -186,7 +186,25 @@
     "message": "ഈ സൈറ്റ് വായിക്കാൻ വിപുലീകരണത്തിന് അനുവാദമില്ല (ബ്രൗസറിന്റെ സൈറ്റ് ആക്സസ്)."
   },
   "popup_alt": {
-    "message": "ബ്രൗസറിനെക്കൊണ്ട് ഡൗൺലോഡ് ചെയ്യാൻ, ഒരു ലിങ്കിൽ ക്ലിക്ക് ചെയ്യുമ്പോൾ Alt അമർത്തിപ്പിടിക്കുക."
+    "message": "ബ്രൗസറിനെക്കൊണ്ട് ഡൗൺലോഡ് ചെയ്യാൻ, ഒരു ലിങ്കിൽ ക്ലിക്ക് ചെയ്യുമ്പോൾ $key$ അമർത്തിപ്പിടിക്കുക.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "ഈ പേജിലെ മീഡിയ"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "സബ്‌ടൈറ്റിലുകൾ മാത്രം"
+  },
+  "video_thumb_only": {
+    "message": "തംബ്നെയിൽ മാത്രം"
   },
   "video_failed": {
     "message": "Mister Download Manager ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല അല്ലെങ്കിൽ ആരംഭിച്ചില്ല"

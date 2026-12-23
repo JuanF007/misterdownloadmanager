@@ -90,7 +90,7 @@ fn asset_of(
 }
 
 /// Where update files are kept until the next start.
-fn folder() -> Option<PathBuf> {
+pub(crate) fn folder() -> Option<PathBuf> {
     mdm_ipc::data_dir().map(|d| d.join("updates"))
 }
 
@@ -282,24 +282,32 @@ fn apply(install: Install, file: &Path, cancelled: &AtomicBool) -> Result<Next, 
             let name = bundle.file_name().ok_or("no app name")?.to_owned();
             let staged = bundle.with_extension("app.new");
             let _ = std::fs::remove_dir_all(&staged);
-            let copied = run(Command::new("ditto").arg(mount.join(&name)).arg(&staged));
+            let copied = run(Command::new("ditto")
+                .arg("--noqtn")
+                .arg(mount.join(&name))
+                .arg(&staged));
             run(Command::new("hdiutil").arg("detach").arg(&mount));
             if !copied {
+                let _ = std::fs::remove_dir_all(&staged);
                 return Err("couldn't copy the new app".into());
             }
-            // The running app is renamed aside (removed on the next start), the new one takes
-            // its place.
-            let old = bundle.with_extension("app.old");
-            let _ = std::fs::remove_dir_all(&old);
-            std::fs::rename(&bundle, &old).map_err(|e| e.to_string())?;
-            std::fs::rename(&staged, &bundle).map_err(|e| e.to_string())?;
-            if cancelled.load(Ordering::Acquire) {
-                return Err("cancelled".into());
-            }
-            let mut cmd = Command::new("open");
-            cmd.arg("-n").arg(&bundle).args(["--args", UPDATED]);
-            cmd.spawn().map_err(|e| e.to_string())?;
-            Ok(Next::Restart)
+            #[cfg(target_os = "macos")]
+            let swap = crate::unix::swap_places;
+            // Only a Mac has this kind of copy; the tests run everywhere.
+            #[cfg(not(target_os = "macos"))]
+            let swap = |_: &Path, _: &Path| Ok(false);
+            put_app(
+                &bundle,
+                &staged,
+                cancelled,
+                &swap,
+                &|from, to| std::fs::rename(from, to),
+                &|app| {
+                    let mut cmd = Command::new("open");
+                    cmd.arg("-n").arg(app).args(["--args", UPDATED]);
+                    cmd.spawn().map(|_| ())
+                },
+            )
         }
         // Installing a package needs the administrator: the system's installer asks.
         Install::Deb | Install::Rpm => {
@@ -312,6 +320,70 @@ fn apply(install: Install, file: &Path, cancelled: &AtomicBool) -> Result<Next, 
         Install::System => Err("installed by the system's package manager: update it there".into()),
         Install::Source => Err("built from source: update it from the repository".into()),
     }
+}
+
+/// A Mac's update, once the new app is copied beside the old one: `staged` takes `bundle`'s place
+/// ([`replace_app`]) and is started. Cancelled before that, the old app stays and the copy goes;
+/// cancelled after it, the new app is in place but isn't started.
+fn put_app(
+    bundle: &Path,
+    staged: &Path,
+    cancelled: &AtomicBool,
+    swap: &dyn Fn(&Path, &Path) -> std::io::Result<bool>,
+    rename: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+    start: &dyn Fn(&Path) -> std::io::Result<()>,
+) -> Result<Next, String> {
+    if cancelled.load(Ordering::Acquire) {
+        let _ = std::fs::remove_dir_all(staged);
+        return Err("cancelled".into());
+    }
+    if let Err(e) = replace_app(bundle, staged, swap, rename) {
+        // With no app in its place, the new copy may be the one the person needs: it stays.
+        if bundle.exists() {
+            let _ = std::fs::remove_dir_all(staged);
+        }
+        return Err(e.to_string());
+    }
+    if cancelled.load(Ordering::Acquire) {
+        return Err("cancelled".into());
+    }
+    start(bundle).map_err(|e| e.to_string())?;
+    Ok(Next::Restart)
+}
+
+/// The app at `bundle` replaced by `staged`; the old one ends as `.app.old`, which the next start
+/// removes ([`tidy`]). MDM can end between any two lines here, so the new app first takes the
+/// `.app.old` name and then trades places with the old one in one step (`swap`, which says false
+/// where the volume can't): a complete app is at `bundle` all along.
+fn replace_app(
+    bundle: &Path,
+    staged: &Path,
+    swap: &dyn Fn(&Path, &Path) -> std::io::Result<bool>,
+    rename: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let old = bundle.with_extension("app.old");
+    if !bundle.exists() {
+        // An earlier update stopped half-way: `.app.old` may be the only app left, so it stays
+        // until the new one is in place.
+        return rename(staged, bundle);
+    }
+    let _ = std::fs::remove_dir_all(&old);
+    rename(staged, &old)?;
+    match swap(&old, bundle) {
+        Ok(true) => return Ok(()),
+        Ok(false) => rename(&old, staged)?,
+        Err(e) => {
+            let _ = rename(&old, staged);
+            return Err(e);
+        }
+    }
+    // Two steps, on a volume that can't swap: the old app comes back if the second one fails.
+    rename(bundle, &old)?;
+    if let Err(e) = rename(staged, bundle) {
+        let _ = rename(&old, bundle);
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// The single-instance lock for a copy started by an update (`/updated`): the old copy may
@@ -614,5 +686,186 @@ mod tests {
 
         let res = apply(Install::Installer, Path::new("setup.exe"), &cancelled);
         assert_eq!(res.unwrap_err(), "cancelled");
+    }
+
+    /// A Mac's Applications folder: the app, and its new version copied beside it.
+    struct Apps {
+        _root: tempfile::TempDir,
+        bundle: PathBuf,
+        staged: PathBuf,
+        old: PathBuf,
+    }
+
+    impl Apps {
+        fn new() -> Apps {
+            let root = tempfile::tempdir().unwrap();
+            let bundle = root.path().join("Mister Download Manager.app");
+            let apps = Apps {
+                staged: bundle.with_extension("app.new"),
+                old: bundle.with_extension("app.old"),
+                bundle,
+                _root: root,
+            };
+            Apps::put(&apps.bundle, "old");
+            Apps::put(&apps.staged, "new");
+            apps
+        }
+
+        fn put(app: &Path, version: &str) {
+            std::fs::create_dir_all(app.join("Contents")).unwrap();
+            std::fs::write(app.join("Contents/version"), version).unwrap();
+        }
+
+        /// Which version is under each name: the app's, `.app.new`, `.app.old`.
+        fn versions(&self) -> [Option<String>; 3] {
+            [&self.bundle, &self.staged, &self.old]
+                .map(|app| std::fs::read_to_string(app.join("Contents/version")).ok())
+        }
+
+        fn is(&self, bundle: Option<&str>, staged: Option<&str>, old: Option<&str>) {
+            let want = [bundle, staged, old].map(|v| v.map(str::to_owned));
+            assert_eq!(self.versions(), want, "[app, .app.new, .app.old]");
+        }
+    }
+
+    /// The system's own swap on a Mac; elsewhere its result, for the steps around it.
+    fn swap(a: &Path, b: &Path) -> std::io::Result<bool> {
+        #[cfg(target_os = "macos")]
+        return crate::unix::swap_places(a, b);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let aside = a.with_extension("aside");
+            std::fs::rename(a, &aside)?;
+            std::fs::rename(b, a)?;
+            std::fs::rename(&aside, b)?;
+            Ok(true)
+        }
+    }
+
+    fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    /// #3651: whatever step MDM ends after, a complete app is under the app's name.
+    #[test]
+    fn a_macs_update_keeps_an_app_in_place_at_every_step() {
+        let apps = Apps::new();
+        let seen = std::cell::RefCell::new(Vec::new());
+        let note = || seen.borrow_mut().push(apps.versions()[0].clone());
+        let started = std::cell::Cell::new(0);
+        let res = put_app(
+            &apps.bundle,
+            &apps.staged,
+            &AtomicBool::new(false),
+            &|a, b| swap(a, b).inspect(|_| note()),
+            &|from, to| rename(from, to).inspect(|()| note()),
+            &|app| {
+                assert_eq!(app, apps.bundle);
+                started.set(started.get() + 1);
+                Ok(())
+            },
+        );
+        assert!(matches!(res, Ok(Next::Restart)), "{res:?}");
+        assert!(
+            seen.borrow().iter().all(Option::is_some),
+            "the app after each step: {:?}",
+            seen.borrow()
+        );
+        apps.is(Some("new"), None, Some("old"));
+        assert_eq!(started.get(), 1);
+    }
+
+    /// #3651: on a volume that can't swap, the old app comes back when the new one can't take
+    /// its place, and a later try works.
+    #[test]
+    fn a_macs_failed_update_puts_the_old_app_back() {
+        let apps = Apps::new();
+        let put = |fails: bool| {
+            put_app(
+                &apps.bundle,
+                &apps.staged,
+                &AtomicBool::new(false),
+                &|_, _| Ok(false),
+                &|from, to| {
+                    if fails && from == apps.staged && to == apps.bundle {
+                        return Err(std::io::Error::other("refused"));
+                    }
+                    rename(from, to)
+                },
+                &|_| if fails { panic!("started") } else { Ok(()) },
+            )
+        };
+        assert_eq!(put(true).unwrap_err(), "refused");
+        apps.is(Some("old"), None, None);
+        Apps::put(&apps.staged, "new");
+        assert!(put(false).is_ok());
+        apps.is(Some("new"), None, Some("old"));
+    }
+
+    /// A swap that fails leaves the old app where it was.
+    #[test]
+    fn a_macs_failed_swap_leaves_the_old_app() {
+        let apps = Apps::new();
+        let res = put_app(
+            &apps.bundle,
+            &apps.staged,
+            &AtomicBool::new(false),
+            &|_, _| Err(std::io::Error::other("refused")),
+            &rename,
+            &|_| panic!("started"),
+        );
+        assert_eq!(res.unwrap_err(), "refused");
+        apps.is(Some("old"), None, None);
+    }
+
+    /// #3651: MDM closed before the swap keeps the old app and drops the copy; closed after it,
+    /// the new app is in place and nothing is started.
+    #[test]
+    fn a_macs_cancelled_update_starts_nothing() {
+        let apps = Apps::new();
+        let cancelled = AtomicBool::new(true);
+        let put = |cancelled: &AtomicBool| {
+            put_app(
+                &apps.bundle,
+                &apps.staged,
+                cancelled,
+                &|a, b| swap(a, b).inspect(|_| cancelled.store(true, Ordering::Release)),
+                &rename,
+                &|_| panic!("started"),
+            )
+        };
+        assert_eq!(put(&cancelled).unwrap_err(), "cancelled");
+        apps.is(Some("old"), None, None);
+        Apps::put(&apps.staged, "new");
+        cancelled.store(false, Ordering::Release);
+        assert_eq!(put(&cancelled).unwrap_err(), "cancelled");
+        apps.is(Some("new"), None, Some("old"));
+    }
+
+    /// #3651: with only `.app.old` left by an earlier update, a try that fails too keeps it, and
+    /// one that works puts the app back.
+    #[test]
+    fn a_macs_update_never_removes_the_only_app_left() {
+        let apps = Apps::new();
+        std::fs::rename(&apps.bundle, &apps.old).unwrap();
+        let put = |fails: bool| {
+            put_app(
+                &apps.bundle,
+                &apps.staged,
+                &AtomicBool::new(false),
+                &swap,
+                &|from, to| {
+                    if fails {
+                        return Err(std::io::Error::other("refused"));
+                    }
+                    rename(from, to)
+                },
+                &|_| Ok(()),
+            )
+        };
+        assert_eq!(put(true).unwrap_err(), "refused");
+        apps.is(None, Some("new"), Some("old"));
+        assert!(put(false).is_ok());
+        apps.is(Some("new"), None, Some("old"));
     }
 }

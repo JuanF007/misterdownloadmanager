@@ -101,6 +101,44 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nati
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `BrowserNative.nativeClickNLoad(path, body, origin, private)`: a page's Click'n'Load post, from
+/// the origin WebView names; what the browser does next (JSON: `reply`, `show`, `say`, `offer`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeClickNLoad<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    path: JString<'local>,
+    body: JString<'local>,
+    origin: JString<'local>,
+    private: jni::sys::jint,
+) -> JString<'local> {
+    env.with_env(|env| {
+        let path = text(env, &path)?;
+        let body = text(env, &body)?;
+        let origin = text(env, &origin)?;
+        let next = mdm_app::phonebrowser::click_n_load(&path, &body, &origin, private != 0);
+        java(env, Some(next))
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `BrowserNative.nativeClickNLoadShown()`: Show was tapped: MDM comes in front for the links.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeClickNLoadShown<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+) {
+    env.with_env(|_| -> jni::errors::Result<()> {
+        mdm_app::phonebrowser::click_n_load_shown();
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `BrowserNative.nativeAddLink(url)`: a page's address to MDM's Add link.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeAddLink<

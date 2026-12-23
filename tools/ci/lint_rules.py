@@ -18,7 +18,7 @@ Exceptions, each with its reason:
 A rule of level "warning" (security-wording) is reported and never fails the run.
 
 The pull request's description (Verified / Not verified lines, ROADMAP.md, the changelog's
-entry in changes/, no private path: private_paths() below) is checked by
+entry in changes/ and the roadmap's in roadmap/, no private path: private_paths() below) is checked by
 tools/ci/pr_body.py; new rows of the translation catalogs that only copy the English
 by tools/i18n/reviewed_guard.py. Standard library only. Tests: tools/ci/tests/test_lint_rules.py.
 """
@@ -45,6 +45,10 @@ try:
     import changelog as mdm_changelog  # noqa: E402
 except ImportError:  # only the changelog rule needs it, and says so
     mdm_changelog = None
+try:
+    import roadmap as mdm_roadmap  # noqa: E402  (tools/release/roadmap.py, found the same way)
+except ImportError:  # only the roadmap rules need it, and say so
+    mdm_roadmap = None
 
 ALLOWLIST = "tools/ci/lint_allowlist.txt"
 # The checker and its tests quote the very patterns they look for.
@@ -782,7 +786,7 @@ SECURITY_WORDS = re.compile(
     r"(?i)\b(?:vulnerab\w*|exploit\w*|CVE-\d+-\d+|RCE|remote code execution|\w*injection"
     r"|bypass(?!\s+list)\w*|XSS|CSRF|SSRF|(?:path|directory) traversal|privilege escalation"
     r"|arbitrary (?:code|file))\b")
-CHANGELOG_PATH = re.compile(r"^(?:CHANGELOG\.md|changes/.+)$")
+CHANGELOG_PATH = re.compile(r"^(?:CHANGELOG\.md|(?:changes|roadmap)/.+)$")
 
 
 def check_security_wording(tree: Tree) -> Iterator[Finding]:
@@ -793,7 +797,7 @@ def check_security_wording(tree: Tree) -> Iterator[Finding]:
         for n in sorted(added):
             if n <= len(lines) and (m := SECURITY_WORDS.search(lines[n - 1])):
                 yield Finding("security-wording", path, n,
-                              f"a changelog line says \"{m.group(0)}\"", lines[n - 1])
+                              f"a changelog or roadmap line says \"{m.group(0)}\"", lines[n - 1])
 
 
 # ---- #24 untranslated text joined to translated text keeps its direction (diff) -----------------
@@ -957,15 +961,11 @@ def check_doc_links(tree: Tree) -> Iterator[Finding]:
 
 # ---- #24 the changelog's entries are files in changes/ ------------------------------------------
 
-FRAGMENT_WHERE = re.compile(r"^changes/[^:\s]+?:(?:(\d+):)?\s*")
+FRAGMENT_WHERE = re.compile(r"^(?:changes|roadmap)/[^:\s]+?:(?:(\d+):)?\s*")
 
 
-def check_changelog(tree: Tree) -> Iterator[Finding]:
-    if mdm_changelog is None:
-        yield Finding("changelog", "tools/release/changelog.py", 0,
-                      "the changelog's reader isn't there (nor beside lint_rules.py)")
-        return
-    folder = mdm_changelog.FOLDER + "/"
+def check_fragments(tree: Tree, rule: str, folder: str, parse: Callable) -> Iterator[Finding]:
+    """The files of a folder of fragments, each read by `parse(name, text)`."""
     for path in tree.paths():
         if not path.startswith(folder):
             continue
@@ -973,20 +973,29 @@ def check_changelog(tree: Tree) -> Iterator[Finding]:
         if name in mdm_changelog.NOT_FRAGMENTS:
             continue
         if "/" in name:
-            yield Finding("changelog", path, 0, f"a file in a folder of {folder}; fragments sit "
+            yield Finding(rule, path, 0, f"a file in a folder of {folder}; fragments sit "
                           f"directly in {folder}", name)
             continue
         text = tree.text(path)
         if text is None:
-            yield Finding("changelog", path, 0, "not a UTF-8 text file", name)
+            yield Finding(rule, path, 0, "not a UTF-8 text file", name)
             continue
         try:
-            mdm_changelog.parse_fragment(name, text)
+            parse(name, text)
         except mdm_changelog.FragmentError as e:
             m = FRAGMENT_WHERE.match(str(e))
             n = int(m.group(1)) if m and m.group(1) else 0
             what = str(e)[m.end():] if m else str(e)
-            yield Finding("changelog", path, n, what, tree.lines(path)[n - 1] if n else name)
+            yield Finding(rule, path, n, what, tree.lines(path)[n - 1] if n else name)
+
+
+def check_changelog(tree: Tree) -> Iterator[Finding]:
+    if mdm_changelog is None:
+        yield Finding("changelog", "tools/release/changelog.py", 0,
+                      "the changelog's reader isn't there (nor beside lint_rules.py)")
+        return
+    yield from check_fragments(tree, "changelog", mdm_changelog.FOLDER + "/",
+                               mdm_changelog.parse_fragment)
     text = tree.text(mdm_changelog.CHANGELOG)
     if text is None:
         return
@@ -1015,6 +1024,69 @@ def check_roadmap_cut(tree: Tree) -> Iterator[Finding]:
         if line.rstrip().endswith(", in") and not nxt.startswith("  "):
             yield Finding("roadmap-cut", "ROADMAP.md", n,
                           "an entry ends at \", in\": its area issue's line is missing", line)
+
+
+# ---- the roadmap's new lines are files in roadmap/ -----------------------------------------------
+
+
+def check_roadmap(tree: Tree) -> Iterator[Finding]:
+    if mdm_roadmap is None:
+        yield Finding("roadmap", "tools/release/roadmap.py", 0,
+                      "the roadmap's reader isn't there (nor beside lint_rules.py)")
+        return
+    yield from check_fragments(tree, "roadmap", mdm_roadmap.KIND.folder + "/",
+                               mdm_roadmap.parse_entry)
+
+
+# Only for the files the change itself adds or edits: an item that another pull request moved
+# meanwhile must not turn everyone else's checks red. `roadmap.py check` and the release read all.
+def check_roadmap_item(tree: Tree) -> Iterator[Finding]:
+    if mdm_roadmap is None:
+        return  # check_roadmap says so
+    folder = mdm_roadmap.KIND.folder + "/"
+    entries = []
+    for path in tree.paths():
+        if path.startswith(folder) and path[len(folder):] not in mdm_changelog.NOT_FRAGMENTS:
+            try:
+                entries.append(mdm_roadmap.parse_entry(path[len(folder):], tree.text(path) or ""))
+            except mdm_changelog.FragmentError:
+                pass  # check_roadmap's
+    _, problems = mdm_roadmap.resolve(tree.lines(mdm_roadmap.ROADMAP), entries)
+    for name, what in problems:
+        path = folder + name
+        if path in (tree.added or {}):
+            n = next((n for n, line in enumerate(tree.lines(path), 1)
+                      if line.startswith("Replaces:")), 0)
+            yield Finding("roadmap-item", path, n, what, name)
+
+
+# ---- a test's App and its runtime end with the test --------------------------------------------
+
+# An App never dropped, or a runtime leaked for it, keeps its threads to the end of the test run:
+# some 200 of them were 900 threads, more than a 32-bit test program has room for (12-22: main's
+# 32-bit Windows jobs, which pull requests don't run).
+KEPT_APP = re.compile(
+    r"\bManuallyDrop\s*<\s*(?:\w+\s*::\s*)*App\s*>"
+    r"|\bManuallyDrop\s*::\s*new\s*\(\s*(?:\w+\s*::\s*)*App\s*::"
+    r"|\bmem\s*::\s*forget\s*\(\s*app\s*\)")
+KEPT_RUNTIME = re.compile(
+    r"\bBox\s*::\s*leak\s*\(\s*Box\s*::\s*new\s*\(\s*(?:\w+\s*::\s*)*"
+    r"(?:Runtime\s*::\s*new\b|Builder\s*::\s*new_(?:current|multi)_thread\b)")
+
+
+def check_test_app(tree: Tree) -> Iterator[Finding]:
+    for path in tree.paths():
+        if not (path.startswith("crates/") and path.endswith(".rs")):
+            continue
+        text = tree.text(path) or ""
+        lines = text.splitlines()
+        for rx, what in ((KEPT_APP, "an App that is never dropped"),
+                         (KEPT_RUNTIME, "a runtime leaked, its threads with it")):
+            for m in rx.finditer(text):
+                n = text.count("\n", 0, m.start()) + 1
+                # Not in a comment (the match starts after one).
+                if m.group(0)[:3] in code_part(lines[n - 1]):
+                    yield Finding("test-app", path, n, what, lines[n - 1])
 
 
 # ---- the rules --------------------------------------------------------------------------------
@@ -1091,8 +1163,21 @@ RULES = [
          "end the entry with its area issue's link and the closing parenthesis."),
     Rule("conflict-marker", check_conflict_marker,
          "a merge-conflict marker left in a file breaks it, silently in Markdown and catalogs.",
-         "resolve the conflict (only ROADMAP.md keeps both sides; changelog entries are files "
-         "in changes/, which don't collide)."),
+         "resolve the conflict (only ROADMAP.md keeps both sides; new lines are files in changes/ "
+         "and roadmap/, which don't collide)."),
+    Rule("roadmap", check_roadmap,
+         "pull requests that all wrote in ROADMAP.md collided there; each change's line is now a "
+         "file of its own in roadmap/, which a release puts in place (tools/release/roadmap.py), "
+         "so a line it can't place or that lost its end is caught here.",
+         "write the line as roadmap/<branch>.md: its section's heading (`### Done`, `### Being "
+         "built`...) and the one `- ` entry under it, without its sign, ending with its issue's "
+         "link (`python tools/release/roadmap.py new <Section>`; roadmap/README.md)."),
+    Rule("roadmap-item", check_roadmap_item,
+         "a roadmap line that replaces an item must name one item of ROADMAP.md, and no other "
+         "file may replace the same one, or the release can't put it in place.",
+         "copy the item's first words from ROADMAP.md after `Replaces:`, enough to name one item; "
+         "an item whose line is a file in roadmap/ is changed in that file.",
+         diff=True),
     Rule("changelog", check_changelog,
          "pull requests that all wrote at the top of CHANGELOG.md collided there; each change is "
          "now a file of its own in changes/, which the changelog's readers put in place "
@@ -1140,6 +1225,12 @@ RULES = [
          "point it at the file's or heading's current name (a heading's anchor is its text in "
          "lower case, spaces as dashes, punctuation dropped); links to other sites are checked "
          "weekly by the Docs workflow, never here."),
+    Rule("test-app", check_test_app,
+         "a test's App or runtime that never ends keeps its threads until the last test: "
+         "together they took all the address space of the 32-bit Windows test programs, which "
+         "run on main only.",
+         "make it with `TestApp` and `TestRuntime` (crates/app/src/testapp.rs), which end with "
+         "the test and save nothing; a runtime that must outlive its test is marked."),
 ]
 BY_ID = {r.id: r for r in RULES}
 

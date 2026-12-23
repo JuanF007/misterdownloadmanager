@@ -308,6 +308,8 @@ struct PickAsk {
     sub_auto: Option<bool>,
     /// The menu's "Subtitles only" (#2731).
     subs_only: bool,
+    /// The menu's "Thumbnail only" (#3524).
+    thumb_only: bool,
 }
 
 /// A download the extension left to the browser: why (a `Declined` code, or `site-access`:
@@ -348,6 +350,11 @@ struct Reply {
     /// For `rules`: also take listed types the browser would open itself (a PDF, an MP3).
     #[serde(skip_serializing_if = "Option::is_none")]
     opened: Option<bool>,
+    /// For `rules`: the key held while clicking a link to leave its download to the browser
+    /// ("Alt", "Ctrl", "Shift" or "Delete"; `CaptureRules::bypass_key`, no Ctrl on a Mac). A host
+    /// before it doesn't say: the extension takes Alt.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bypass_key: Option<String>,
     /// For `rules`: files smaller than this (KB) stay with the browser.
     #[serde(skip_serializing_if = "Option::is_none")]
     min_kb: Option<u64>,
@@ -503,6 +510,7 @@ fn answer(m: Message, rules: &mdm_ipc::capture::CaptureRules) -> Reply {
             excluded_sites: Some(rules.excluded_sites.clone()),
             excluded_addresses: Some(rules.excluded_addresses.clone()),
             opened: Some(rules.capture_opened),
+            bypass_key: Some(rules.bypass_key().to_owned()),
             min_kb: Some(rules.capture_min_kb),
             capture_off: rules.capture_off(browser).map(|d| d.code()),
             torrents: Some(rules.takes_torrents()),
@@ -871,6 +879,7 @@ fn menu_command(
                         .map(str::to_owned),
                     sub_auto: p.sub_auto,
                     subs_only: p.subs_only,
+                    thumb_only: p.thumb_only,
                 }),
                 private: m.private,
                 ..Default::default()
@@ -2728,6 +2737,7 @@ mod tests {
                 sub_lang: None,
                 sub_auto: None,
                 subs_only: false,
+                thumb_only: false,
             })
         );
         assert!(cmd.private && cmd.startup && cmd.wants_reply());
@@ -2802,6 +2812,7 @@ mod tests {
                 sub_lang: Some("ext:0".into()),
                 sub_auto: Some(false),
                 subs_only: false,
+                thumb_only: false,
             })
         );
         // The menu's Subtitles only (#2731): passed on as asked, its place beyond every list.
@@ -2813,6 +2824,15 @@ mod tests {
         assert!(cmd.video_pick.is_some_and(|p| p.subs_only
             && p.sub_lang.is_none()
             && p.choice == mdm_ipc::SUBS_ONLY_CHOICE));
+        // The menu's Thumbnail only (#3524), the same way.
+        let thumb_only: Message = serde_json::from_str(
+            r#"{"videoPick":{"token":"abc","choice":1048577,"thumbOnly":true}}"#,
+        )
+        .unwrap();
+        let cmd = menu_command(MenuAsk::Pick, &thumb_only, &rules, "").unwrap();
+        assert!(cmd.video_pick.is_some_and(|p| p.thumb_only
+            && !p.subs_only
+            && p.choice == mdm_ipc::THUMB_ONLY_CHOICE));
         // The menu's subtitle chips: "None" (an empty subLang) reaches the app as no subtitles,
         // not as nothing asked (which saves Options' subtitles); a language trimmed; an
         // overlong one dropped.
@@ -3148,6 +3168,7 @@ mod tests {
         };
         let r = answer(hello(), &rules);
         assert!(r.ok && r.capture == Some(true) && r.opened == Some(true));
+        assert_eq!(r.bypass_key.as_deref(), Some("Alt"));
         assert_eq!(r.version, Some(env!("CARGO_PKG_VERSION")));
         assert!(r.excluded_sites.unwrap().contains("windowsupdate"));
         rules.browsers = vec![("Mozilla Firefox".into(), false)];
@@ -3157,8 +3178,13 @@ mod tests {
             "this browser off"
         );
         // The wire names.
+        rules.capture_bypass_key = "Del".into();
         let json = serde_json::to_string(&answer(hello(), &rules)).unwrap();
-        assert!(json.contains("\"excludedSites\"") && json.contains("\"capture\":false"));
+        assert!(
+            json.contains("\"excludedSites\"")
+                && json.contains("\"capture\":false")
+                && json.contains("\"bypassKey\":\"Delete\"")
+        );
         // Links that aren't downloads are refused without anything sent.
         let r = answer(
             Message {

@@ -2938,10 +2938,6 @@
    "source": "When MDM starts with the computer, it now waits in the notification area instead of opening its window.",
    "text": "जब MDM कंप्यूटर के साथ शुरू होता है, तो यह अब अपनी विंडो खोलने के बजाय नोटिफिकेशन क्षेत्र में प्रतीक्षा करता है।"
   },
-  "1306cfe3c5be008f": {
-   "source": "<g1>Translate in your browser on Weblate:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>. Sign in, pick your language, and work through the strings not approved yet: a machine translation shows as <g3>Translated</g3>, waiting for review, and a translation a person checked shows as <g4>Approved</g4>. Fix the text if it needs it and save it. Approving a machine translation without changing it is kept on Weblate, but isn't carried back to the catalogs yet (their row keeps its <x5/> line); that is still to come. Keep <x6/> and the one <x7/> (the keyboard shortcut letter); Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and a workflow puts it into the catalogs (<x8/>), so nothing else is needed from you.",
-   "text": "<g1>Weblate पर अपने ब्राउज़र में अनुवाद करें:</g1> <g2>https://hosted.weblate.org/projects/mister-download-manager/</g2>। साइन इन करें, अपनी भाषा चुनें, और उन स्ट्रिंग्स पर काम करें जिन्हें अभी तक मंज़ूरी नहीं मिली है: मशीन अनुवाद समीक्षा की प्रतीक्षा करते हुए <g3>Translated</g3> के रूप में दिखता है, और किसी व्यक्ति द्वारा जाँचा गया अनुवाद <g4>Approved</g4> के रूप में दिखता है। ज़रूरत होने पर टेक्स्ट ठीक करें और उसे सहेजें। मशीन अनुवाद को बिना बदले स्वीकृत करना Weblate पर रखा जाता है, लेकिन अभी इसे कैटलॉग में वापस नहीं ले जाया जाता है (उनकी पंक्ति अपनी <x5/> लाइन बनाए रखती है); यह अभी आना बाकी है। <x6/> और एक <x7/> (कीबोर्ड शॉर्टकट अक्षर) बनाए रखें; किसी के छूट जाने पर Weblate की जाँच चेतावनी देती है। Weblate आपके काम को यहाँ एक पुल अनुरोध के रूप में भेजता है, और एक वर्कफ़्लो इसे कैटलॉग (<x8/>) में डाल देता है, इसलिए आपको कुछ और करने की ज़रूरत नहीं है।"
-  },
   "1307464a5a579c9a": {
    "source": "Paste a shared Drive folder, a Hugging Face model or a GitHub release and pick the files you want from one list.",
    "text": "साझा किया गया Drive फ़ोल्डर, Hugging Face मॉडल या GitHub रिलीज़ चिपकाएँ और एक ही सूची से अपनी पसंद की फ़ाइलें चुनें।"
@@ -3049,6 +3045,10 @@
   "13ba3a9158c6660d": {
    "source": "Tasks → Torrent settings...",
    "text": "कार्य → टॉरेंट सेटिंग्स..."
+  },
+  "13bdaa4486770b55": {
+   "source": "Everything version 0.6 brought, grouped by what it does for you: 118 things in all.",
+   "text": "संस्करण 0.6 में आए सभी बदलाव, उनकी उपयोगिता के अनुसार वर्गीकृत: कुल मिलाकर 118 सुधार।"
   },
   "13bdd66fc5e4c600": {
    "source": "Server allowing 2 connections",
@@ -6069,6 +6069,10 @@
   "281e59d6c56e221a": {
    "source": "<g1><g2>Options: Save to</g2></g1> — categories, their folders, one folder for everything, and the mark of the web.",
    "text": "<g1><g2>विकल्प: इसमें सहेजें</g2></g1> — श्रेणियाँ, उनके फ़ोल्डर, हर चीज़ के लिए एक ही फ़ोल्डर, और मार्क ऑफ़ द वेब।"
+  },
+  "28229ae295418c57": {
+   "source": "Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
+   "text": "रिपॉजिटरी में प्रत्येक भाषा की अपनी कैटलॉग होती है: <x1/>, उदाहरण के लिए जर्मन के लिए <x2/> या पुर्तगाली (ब्राज़ील) के लिए <x3/>। कोड <x4/> में सूचीबद्ध हैं। प्रत्येक कैटलॉग एक टेक्स्ट फ़ाइल होती है जिसमें प्रति पाठ एक पंक्ति होती है, जो टैब द्वारा अलग किए गए तीन कॉलमों में होती है:"
   },
   "2825ed52113e5428": {
    "source": "Up to 128 connections per file, re-split as they go",
@@ -18922,10 +18926,6 @@
    "source": "Your own yt-dlp settings",
    "text": "आपकी अपनी yt-dlp सेटिंग्स"
   },
-  "85160f29c6c7c8c9": {
-   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog (run <x2/> first: it updates Weblate's copy, <x3/>), or",
-   "text": "संपादित कैटलॉग के साथ <g1>GitHub</g1> पर एक पुल अनुरोध खोलें (पहले <x2/> चलाएँ: यह Weblate की प्रति, <x3/> को अपडेट करता है), या"
-  },
   "851625a34ce36017": {
    "source": "A part can't be paused in the middle: it starts again from its beginning.",
    "text": "किसी भाग को बीच में रोका (pause) नहीं जा सकता: यह दोबारा शुरू से प्रारंभ होता है।"
@@ -20198,10 +20198,6 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>माउस पर प्रतिक्रिया न देने वाले नियंत्रण</g1>: पता और इस रूप में सहेजें (URL जोड़ें, फ़ाइल जानकारी डाउनलोड करें) के ▾, ड्रॉप-डाउन सूचियाँ, चेक बॉक्स, रेडियो बटन, श्रेणियाँ फलक का ×, शेड्यूलर का तारीख बटन और कैलेंडर, स्क्रॉल बार और सूची के कॉलम हेडर अब पॉइंटर के उन पर होने और दबाए जाने पर वैसा ही दिखाते हैं, जैसा Windows के अपने नियंत्रण करते हैं; सूची खुली रहने तक तीर दबा रहता है।"
   },
-  "8e15a4db01728602": {
-   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again. A text you change on Weblate loses its <x5/> line the same way. A row you mark <g6>Needs editing</g6> on Weblate (a machine one too) gets a <x7/> line instead: a person's row, waiting for another look.",
-   "text": "बिना <x1/> लाइन वाली पंक्ति उसके बाद से आपकी हो जाती है: <x2/> इसे दोबारा कभी मशीन अनुवाद के लिए नहीं भेजता है, और CI (<x3/>) किसी भी ऐसे पुल अनुरोध को विफल कर देता है जो इसे हटाता है या इसे फिर से <x4/> चिह्नित करता है। Weblate पर आपके द्वारा बदले गए टेक्स्ट से भी <x5/> लाइन इसी तरह हट जाती है। Weblate पर जिस पंक्ति को आप <g6>Needs editing</g6> चिह्नित करते हैं (मशीन वाली भी), उसमें इसके बजाय एक <x7/> लाइन आ जाती है: किसी व्यक्ति की पंक्ति, जिस पर दोबारा नज़र डालने की प्रतीक्षा है।"
-  },
   "8e1e2d3118589330": {
    "source": "Options → Remote → aria2 RPC...",
    "text": "विकल्प → रिमोट → aria2 RPC..."
@@ -20893,6 +20889,10 @@
   "933b61bdff1bc033": {
    "source": "A crash report whose crashed thread is inside the graphics driver while MDM drew with OpenGL is the same: the driver's names above, or <x1/> alone with nothing of MDM's on the thread (NVIDIA's driver on a laptop with two graphics chips shows OpenGL's frames through Direct3D 11). On Windows, MDM remembers it and draws with Direct3D 12 from the next start, on WARP if the card can't; updating the graphics driver is still the real fix.",
    "text": "एक क्रैश रिपोर्ट जिसका क्रैश हुआ थ्रेड ग्राफ़िक्स ड्राइवर के अंदर है जबकि MDM OpenGL के साथ ड्रा कर रहा था, वह भी ऐसा ही है: ऊपर ड्राइवर के नाम, या <x1/> अकेले बिना MDM के थ्रेड पर कुछ भी नहीं (दो ग्राफ़िक्स चिप्स वाले लैपटॉप पर NVIDIA का ड्राइवर Direct3D 11 के माध्यम से OpenGL के फ्रेम दिखाता है)। Windows पर, MDM इसे याद रखता है और अगली शुरुआत से Direct3D 12 के साथ ड्रा करता है, यदि कार्ड नहीं कर सकता तो WARP पर; ग्राफ़िक्स ड्राइवर को अपडेट करना अभी भी असली समाधान है।"
+  },
+  "934b3accdf8bc90e": {
+   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on Hosted Weblate, string by string, with the notes on where each text appears and Weblate's checks for the <x2/> and the <x3/> shortcut letter. Machine translations show as <g4>Translated</g4>, waiting for review, and translations a person checked as <g5>Approved</g5>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g6>Contributing</g6>.",
+   "text": "<g1>Weblate पर अपने ब्राउज़र में MDM का अनुवाद करें</g1>: इंटरफ़ेस के अनुवादों को Hosted Weblate पर स्ट्रिंग दर स्ट्रिंग ठीक किया जा सकता है, साथ ही यह जानकारी भी मिलती है कि प्रत्येक पाठ कहाँ दिखता है और <x2/> और <x3/> शॉर्टकट अक्षर के लिए Weblate की जाँच भी उपलब्ध है। मशीन अनुवाद समीक्षा की प्रतीक्षा करते हुए <g4>Translated</g4> के रूप में दिखते हैं, और किसी व्यक्ति द्वारा जाँचे गए अनुवाद <g5>Approved</g5> के रूप में, जिससे प्रत्येक भाषा की प्रगति से पता चलता है कि ऐप में उसका कितना अनुवाद है; वहाँ मशीन अनुवाद को बदलने पर वह मानव अनुवाद बन जाता है, और किसी व्यक्ति के अनुवाद को कभी वापस मशीन अनुवाद में नहीं बदला जाता है (बिना बदले किसी अनुवाद को स्वीकृत करना अभी Weblate पर ही रहता है)। Weblate का काम अपने आप ऐप के कैटलॉग में वापस आ जाता है, और पुल अनुरोध में कैटलॉग को संपादित करना अब भी काम करता है। <g6>योगदान देना</g6> देखें।"
   },
   "93536c27185c18ed": {
    "source": "Download a video from a page — Mister Download Manager help",
@@ -22378,10 +22378,6 @@
    "source": "A browser installed as a Snap or a Flatpak runs in a sandbox, which decides whether it can start MDM's helper:",
    "text": "Snap या Flatpak के रूप में इंस्टॉल किया गया ब्राउज़र सैंडबॉक्स में चलता है, जो यह तय करता है कि वह MDM के हेल्पर को शुरू कर सकता है या नहीं:"
   },
-  "9d2c625401d95a5f": {
-   "source": "You can also edit the files directly. Each language has its own catalog in the repository: <x1/>, for example <x2/> for German or <x3/> for Portuguese (Brazil). The codes are listed in <x4/>. Each catalog is a text file with one row per text, in three columns separated by tabs:",
-   "text": "आप सीधे फ़ाइलों को भी संपादित कर सकते हैं। रिपॉजिटरी में प्रत्येक भाषा की अपनी कैटलॉग होती है: <x1/>, उदाहरण के लिए जर्मन के लिए <x2/> या पुर्तगाली (ब्राज़ील) के लिए <x3/>। कोड <x4/> में सूचीबद्ध हैं। प्रत्येक कैटलॉग एक टेक्स्ट फ़ाइल होती है जिसमें प्रति पाठ एक पंक्ति होती है, जो टैब द्वारा अलग किए गए तीन कॉलमों में होती है:"
-  },
   "9d2e5b317ca7d67a": {
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "कतार शुरू होने पर नेटवर्क चालू हो, इसके लिए MDM कंप्यूटर को शुरू होने के समय से एक मिनट पहले जगा देता है।"
@@ -22389,10 +22385,6 @@
   "9d2f137bcae3b9fb": {
    "source": "Firefox's add-ons page, Mister Download Manager's Permissions and data tab: Access your data for all websites turned on",
    "text": "Firefox का ऐड-ऑन पृष्ठ, Mister Download Manager का अनुमतियाँ और डेटा टैब: सभी वेबसाइटों के लिए अपने डेटा तक पहुँच सक्षम है"
-  },
-  "9d30b83a487454f8": {
-   "source": "Translate in your browser",
-   "text": "अपने ब्राउज़र में अनुवाद करें"
   },
   "9d379caad2efbf52": {
    "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
@@ -23678,10 +23670,6 @@
    "source": "Windows: <g1>Open</g1> starts the program Windows has for the file's type, as a double-click in Explorer does: a <x2/> opens in 7-Zip when 7-Zip opens <x3/> files there. It handed the file to <x4/>, which failed (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") and showed the file's folder instead (<g5>#811</g5>; thanks to <g6>@arifrhm</g6> for the fix, <g7>#854</g7>).",
    "text": "Windows: <g1>खोलें</g1> उस प्रोग्राम को शुरू करता है जो Windows में उस फ़ाइल प्रकार के लिए सेट है, जैसे Explorer में डबल-क्लिक करने पर होता है: <x2/> 7-Zip में खुलती है यदि 7-Zip वहाँ <x3/> फ़ाइलें खोलता है। पहले यह फ़ाइल <x4/> को सौंपी जाती थी, जो विफल हो जाती थी (\"Launcher \"explorer.exe\" ... failed with ExitStatus(1)\") और इसके बजाय फ़ाइल का फ़ोल्डर खुल जाता था (<g5>#811</g5>; समाधान के लिए <g6>@arifrhm</g6> का धन्यवाद, <g7>#854</g7>)।"
   },
-  "a63bbdbd5ff5c54f": {
-   "source": "The easiest way is in your browser, on <g1>Weblate</g1>: pick your language and go through the texts that aren't approved yet, with the notes on where each one appears. A machine translation shows there as <g2>Translated</g2>, waiting for review; a translation a person checked shows as <g3>Approved</g3>. A text you change comes back to the app by itself. Approving a machine translation without changing it is kept on Weblate but doesn't reach the app's files yet. The rules below hold there too, and Weblate warns when a <x4/> slot or the <x5/> letter goes missing.",
-   "text": "सबसे आसान तरीका आपके ब्राउज़र में, <g1>Weblate</g1> पर है: अपनी भाषा चुनें और उन पाठों को देखें जो अभी तक स्वीकृत नहीं हैं, साथ ही यह भी देखें कि प्रत्येक पाठ कहाँ दिखाई देता है। मशीन अनुवाद वहाँ समीक्षा की प्रतीक्षा में <g2>अनुवादित</g2> के रूप में दिखता है; किसी व्यक्ति द्वारा जाँचा गया अनुवाद <g3>स्वीकृत</g3> के रूप में दिखता है। आपके द्वारा बदला गया पाठ अपने आप ऐप में आ जाता है। मशीन अनुवाद को बिना बदले स्वीकृत करना Weblate पर तो रहता है, लेकिन अभी ऐप की फ़ाइलों तक नहीं पहुँचता है। नीचे दिए गए नियम वहाँ भी लागू होते हैं, और Weblate चेतावनी देता है जब कोई <x4/> स्लॉट या <x5/> अक्षर छूट जाता है।"
-  },
   "a6471abff621f6c7": {
    "source": "<g1>Statistics</g1>: how much, how fast, from where and how reliably MDM downloaded.",
    "text": "<g1>आँकड़े</g1>: MDM ने कितना, कितनी गति से, कहाँ से और कितनी विश्वसनीयता से डाउनलोड किया।"
@@ -23958,10 +23946,6 @@
    "source": "Start and stop a queue",
    "text": "एक कतार शुरू और बंद करें"
   },
-  "a8027035a68f47b7": {
-   "source": "<g1>Or edit the catalogs in a pull request</g1>, if you prefer:",
-   "text": "<g1>या यदि आप चाहें, तो पुल अनुरोध में कैटलॉग संपादित करें</g1>:"
-  },
   "a803de6bf433f0f5": {
    "source": "Straight into a queue",
    "text": "सीधे एक कतार में"
@@ -24221,10 +24205,6 @@
   "a9c0ebf6a6817e58": {
    "source": "The browser opens PDFs and music instead of sending them",
    "text": "ब्राउज़र PDF और संगीत को भेजने के बजाय खोलता है"
-  },
-  "a9c1a0764ff93ceb": {
-   "source": "Every language's texts are on Weblate: rewrite a poor translation or approve a good one, and the change comes back to MDM.",
-   "text": "प्रत्येक भाषा के टेक्स्ट Weblate पर हैं: किसी ख़राब अनुवाद को सुधारें या किसी अच्छे अनुवाद को मंज़ूरी दें, और बदलाव वापस MDM में आ जाते हैं।"
   },
   "a9ce73226610c66b": {
    "source": "Excluded file names",
@@ -30942,6 +30922,10 @@
    "source": "A playlist's or channel's videos, one line each as they're listed: its place, length, title and address. Then how many were listed, and yt-dlp's last warning when it gave one (a list that came short says why there: yt-dlp gave up on the site's next page).",
    "text": "किसी प्लेलिस्ट या चैनल के वीडियो, सूची के क्रम में प्रति पंक्ति एक: उसका स्थान, अवधि, शीर्षक और पता। फिर यह कि कितने वीडियो सूचीबद्ध किए गए, और यदि yt-dlp ने कोई अंतिम चेतावनी दी हो तो वह (यदि सूची अधूरी रह गई हो, तो उसका कारण वहाँ दिखता है: yt-dlp साइट के अगले पृष्ठ को लोड नहीं कर सका)।"
   },
+  "d6f7760f32ed2ee3": {
+   "source": "A row without its <x1/> line is yours from then on: <x2/> never sends it to machine translation again, and CI (<x3/>) fails any pull request that drops it or marks it <x4/> again.",
+   "text": "बिना <x1/> लाइन वाली पंक्ति उसके बाद से आपकी हो जाती है: <x2/> इसे दोबारा कभी मशीन अनुवाद के लिए नहीं भेजता है, और CI (<x3/>) किसी भी ऐसे पुल अनुरोध को विफल कर देता है जो इसे हटाता है या इसे फिर से <x4/> चिह्नित करता है।"
+  },
   "d6f7e49bf7283d95": {
    "source": "It's for computers and Android phones: open this page on your computer to download it.",
    "text": "यह कंप्यूटर और Android फ़ोन के लिए है: इसे डाउनलोड करने के लिए इस पेज को अपने कंप्यूटर पर खोलें।"
@@ -32222,6 +32206,10 @@
    "source": "Why is MDM faster than a browser? — Mister Download Manager",
    "text": "MDM ब्राउज़र से तेज़ क्यों है? — Mister Download Manager"
   },
+  "e04b6de25915105e": {
+   "source": "Open a pull request on <g1>GitHub</g1> with the edited catalog, or",
+   "text": "संपादित कैटलॉग के साथ <g1>GitHub</g1> पर एक पुल अनुरोध खोलें, या"
+  },
   "e04f69d547a21d71": {
    "source": "<g1>Native</g1>: your system's colours. Windows' accent colour (Settings → Personalization → Colors) and, when it is on, its contrast theme; the desktop's accent colour and its higher contrast setting on Linux (GNOME 47 and later, KDE Plasma); the accent colour on macOS. It follows them when you change them.",
    "text": "<g1>नेटिव</g1>: आपके सिस्टम के रंग। Windows का एक्सेंट रंग (सेटिंग्स → पर्सनलाइज़ेशन → रंग) और, चालू होने पर, उसकी कंट्रास्ट थीम; Linux पर डेस्कटॉप का एक्सेंट रंग और उच्च कंट्रास्ट सेटिंग (GNOME 47 और बाद के संस्करण, KDE Plasma); macOS पर एक्सेंट रंग। इनके बदलने पर MDM भी उनके अनुसार बदलता है।"
@@ -33190,6 +33178,10 @@
    "source": "Keys to force or prevent capture →",
    "text": "डाउनलोड पकड़ने या रोकने की कुंजियाँ →"
   },
+  "e6b648a9c32fa1d4": {
+   "source": "<g1>To fix a translation</g1>, edit its catalog in a pull request:",
+   "text": "<g1>किसी अनुवाद को ठीक करने के लिए</g1>, पुल अनुरोध में उसका कैटलॉग संपादित करें:"
+  },
   "e6b85e1428494d1c": {
    "source": "No, if it came from this site or GitHub Releases. Some antivirus programs judge a program they don't know by an educated guess, not by a known virus…",
    "text": "नहीं, अगर यह इस साइट या GitHub रिलीज़ से आया है। कुछ एंटीवायरस प्रोग्राम किसी अज्ञात प्रोग्राम को ज्ञात वायरस के बजाय अनुमान के आधार पर आँकते हैं…"
@@ -33725,10 +33717,6 @@
   "ea31cb1a2b06654d": {
    "source": "How far it is, or <g1>Complete</g1>, <g2>Error</g2> and so on.",
    "text": "यह कितनी दूर है, या <g1>पूर्ण</g1>, <g2>त्रुटि</g2> और इसी तरह।"
-  },
-  "ea3338f72e086fdf": {
-   "source": "<g1>Translate MDM in your browser on Weblate</g1>: the interface's translations can be fixed on <g2>Hosted Weblate</g2>, string by string, with the notes on where each text appears and Weblate's checks for the <x3/> and the <x4/> shortcut letter. Machine translations show as <g5>Translated</g5>, waiting for review, and translations a person checked as <g6>Approved</g6>, so each language's progress shows how much of it the app has; changing a machine translation there makes it a person's, and a person's translation is never handed back to machine translation (approving one without changing it stays on Weblate for now). Weblate's work comes back into the app's catalogs by itself, and editing the catalogs in a pull request still works. See <g7>Contributing</g7>.",
-   "text": "<g1>Weblate पर अपने ब्राउज़र में MDM का अनुवाद करें</g1>: इंटरफ़ेस के अनुवादों को <g2>Hosted Weblate</g2> पर स्ट्रिंग दर स्ट्रिंग ठीक किया जा सकता है, साथ ही यह जानकारी भी मिलती है कि प्रत्येक पाठ कहाँ दिखता है और <x3/> और <x4/> शॉर्टकट अक्षर के लिए Weblate की जाँच भी उपलब्ध है। मशीन अनुवाद समीक्षा की प्रतीक्षा करते हुए <g5>Translated</g5> के रूप में दिखते हैं, और किसी व्यक्ति द्वारा जाँचे गए अनुवाद <g6>Approved</g6> के रूप में, जिससे प्रत्येक भाषा की प्रगति से पता चलता है कि ऐप में उसका कितना अनुवाद है; वहाँ मशीन अनुवाद को बदलने पर वह मानव अनुवाद बन जाता है, और किसी व्यक्ति के अनुवाद को कभी वापस मशीन अनुवाद में नहीं बदला जाता है (बिना बदले किसी अनुवाद को स्वीकृत करना अभी Weblate पर ही रहता है)। Weblate का काम अपने आप ऐप के कैटलॉग में वापस आ जाता है, और पुल अनुरोध में कैटलॉग को संपादित करना अब भी काम करता है। <g7>योगदान देना</g7> देखें।"
   },
   "ea3ad8a0f6db59b2": {
    "source": "<g1>Zen, Helium, Brave Origin or another browser built on Firefox or Chromium, as your only browser on Linux or macOS?</g1> Older versions of MDM set browser integration up only for the browsers they knew; the current one also knows Brave Origin and the Beta, Dev and Nightly versions of Brave, Chrome and Edge. Update MDM and start it once.",
@@ -36254,10 +36242,6 @@
    "source": "Delivery",
    "text": "डिलीवरी"
   },
-  "fba6d22988eb81c7": {
-   "source": "Everything version 0.6 brought, grouped by what it does for you: 119 things in all.",
-   "text": "संस्करण 0.6 में आए सभी बदलाव, उनकी उपयोगिता के अनुसार वर्गीकृत: कुल मिलाकर 119 सुधार।"
-  },
   "fbb161a5ca59215d": {
    "source": "Click <g1>Load unpacked</g1> and choose the <x2/> folder.",
    "text": "<g1>अनपैक्ड लोड करें</g1> पर क्लिक करें और <x2/> फ़ोल्डर चुनें।"
@@ -36789,10 +36773,6 @@
   "ff09282549651a2d": {
    "source": "As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft and install it, then checks again; you can also go on without it. If MDM can't find a way to draw its windows (a graphics driver missing or too old), the setup explains what to do. See <g1>The setup or MDM won't start</g1>.",
    "text": "अपने अंतिम चरण के रूप में, सेटअप यह जाँचता है कि MDM इस PC पर चल सकता है या नहीं। यदि MDM के लिए ज़रूरी Microsoft घटक (Visual C++ Redistributable) मौजूद नहीं है, तो यह इसकी सूचना देता है और इसे Microsoft से डाउनलोड करके इंस्टॉल करने की पेशकश करता है, फिर दोबारा जाँच करता है; आप इसके बिना भी आगे बढ़ सकते हैं। यदि MDM अपनी विंडो रेंडर करने का तरीका नहीं ढूँढ पाता है (ग्राफ़िक्स ड्राइवर अनुपलब्ध या बहुत पुराना होने पर), तो सेटअप बताता है कि क्या करना है। <g1>The setup or MDM won't start</g1> देखें।"
-  },
-  "ff0a0edd8910b190": {
-   "source": "Run <x1/>: it writes Weblate's copy of the catalogs (<x2/>), which CI checks against them.",
-   "text": "<x1/> चलाएँ: यह कैटलॉग की Weblate प्रति (<x2/>) लिखता है, जिसकी CI उनके विरुद्ध जाँच करता है।"
   },
   "ff14f69242c927bf": {
    "source": "Videos protected with DRM, as most paid streaming services use, can't be downloaded, and MDM doesn't try. Downloading may be against some sites' terms: checking that is up to you.",

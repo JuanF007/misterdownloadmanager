@@ -606,8 +606,8 @@ id = "general-keys"
 page = "options-general.md"
 under = "Let some downloads stay in the browser"
 take = "options:general+options:keys"
-alt = "The Keys window: hold Alt while clicking a link to let the browser download it, and Also take files the browser would open"
-caption = "Keys: Alt keeps a download in the browser; the box decides about PDF, music and video."
+alt = "The Keys window: the key to hold while clicking a link to let the browser download it, and Also take files the browser would open"
+caption = "Keys: the chosen key (Alt by default) keeps a download in the browser; the box decides about PDF, music and video."
 
 [[shot]]
 id = "general-panels"
@@ -672,7 +672,7 @@ id = "options-progress-dialog"
 page = "options-downloads.md"
 under = "Hide the progress window when a download starts"
 take = "options:progress"
-alt = "The Download progress window's settings: Show normally, Show minimized or Don't show, and Stack download windows in a corner of the screen"
+alt = "The Download progress window's settings: Show normally, Show minimized or Don't show, and how several download windows open"
 caption = "Customize \"Download progress\" dialog: show it, start it minimized or not at all."
 
 [[shot]]

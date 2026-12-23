@@ -298,10 +298,11 @@ that all carry one certificate, and writes the release's name, notes and `SHA256
 
 - the AAB: `bundletool validate`; its manifest (as bundletool reads it) targets API 36, asks
   for no `REQUEST_INSTALL_PACKAGES` or `INSTALL_PACKAGES`, locks no orientation and refuses no
-  resizing; its code has no package installer (no updater); every ABI has `libmdm.so` and the
-  frozen yt-dlp;
+  resizing; no part of the full edition's updater is in its code, its manifest or its
+  `libmdm.so`; every ABI has `libmdm.so` and the frozen yt-dlp;
 - the APK: exactly one, with every ABI's libraries (the release's three), no frozen yt-dlp;
-  API 36 and the AAB's version;
+  API 36 and the AAB's version; its updater there; not debuggable (a debug build takes a test's
+  update address);
 - the signatures: v1 (JAR signing), APK Signature Scheme v2 and v3 on every APK, the AAB JAR-signed, one
   certificate for all, and with `--expect-cert` the one above.
 
@@ -333,5 +334,6 @@ Each release then: upload the `-play.aab` (the tag's run's `android-release-play
 `release-notes.txt` as its notes, and roll it out on the track.
 
 The full edition's universal APK goes to the GitHub release with its SHA256SUMS (the tag's
-`attach` job, above); its signing certificate is the one above, not Play's, so an APK from GitHub and the app from Play can't
+`attach` job, above). Installed copies update themselves from those two files, found by their exact
+names and signed with the same certificate, so neither may change. Its signing certificate is the one above, not Play's, so an APK from GitHub and the app from Play can't
 update each other (Android asks to uninstall one first).

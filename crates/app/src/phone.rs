@@ -1245,9 +1245,11 @@ impl App {
                         // A tap (or a long press) adds the row or takes it away.
                         self.selection
                             .apply(crate::selection::Pick::Toggle(i), &ids);
+                        self.recheck_chosen(None);
                     } else if held {
                         // A long press picks the row and starts selection mode.
                         self.selection.apply(crate::selection::Pick::Only(i), &ids);
+                        self.recheck_chosen(None);
                         picking = true;
                     } else {
                         // A tap opens it, as Android's lists do: a torrent its page of tabs, a
@@ -1558,6 +1560,7 @@ impl App {
         {
             // The picked downloads' other commands: a sheet of the phone's own (phonedl.rs).
             self.phone_pick_more = self.selection.ids().first().copied();
+            self.recheck_chosen(None);
         }
         // Back ends the search (a menu over it closes first), and the search ends with it.
         if searching
@@ -2557,29 +2560,10 @@ fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
     crate::phonekit::draw_from_start(ui, g, start, top.center().y - gh / 2.0);
 }
 
-/// MDM's icon at English `at` (mirrored in a right-to-left interface).
+/// MDM's icon at English `at` (mirrored in a right-to-left interface), from the picture made for
+/// the pixels it covers: 72 dp is 189 pixels at 420 dpi (#2481).
 pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
-    let screen = winui::rect(at);
-    // The picture at least as large as the screen's pixels it covers: 72 dp is 189 pixels at
-    // 420 dpi, which the 48-pixel one blurred (#2481).
-    let px = screen.width().max(screen.height()) * ui.ctx().pixels_per_point();
-    let (uri, bytes): (&str, &'static [u8]) = if px > 128.0 {
-        (
-            "bytes://mdm-256.png",
-            include_bytes!("../assets/icons/app/mdm-256.png"),
-        )
-    } else if px > 64.0 {
-        (
-            "bytes://mdm-128.png",
-            include_bytes!("../assets/icons/app/mdm-128.png"),
-        )
-    } else {
-        (
-            "bytes://mdm-64.png",
-            include_bytes!("../assets/icons/app/mdm-64.png"),
-        )
-    };
-    egui::Image::from_bytes(uri, bytes).paint_at(ui, screen);
+    crate::logo::paint(ui, winui::rect(at));
 }
 
 /// A button's look ([`phone_button`]).
@@ -4319,13 +4303,7 @@ mod icon_tests {
 mod page_stack_tests {
     use super::*;
 
-    fn app() -> std::mem::ManuallyDrop<App> {
-        let rt = Box::leak(Box::new(
-            tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .unwrap(),
-        ));
+    fn app() -> TestApp {
         let loaded = store::Loaded {
             next_id: 1,
             items: Vec::new(),
@@ -4333,14 +4311,7 @@ mod page_stack_tests {
             settings: Settings::default(),
             queues: Vec::new(),
         };
-        let (_, commands) = std::sync::mpsc::channel();
-        std::mem::ManuallyDrop::new(App::assemble(
-            &egui::Context::default(),
-            rt.handle().clone(),
-            commands,
-            loaded,
-            crate::Start::Shown,
-        ))
+        TestApp::new(TestRuntime::idle(), loaded, crate::Start::Shown)
     }
 
     const FULL: egui::Rect = egui::Rect {

@@ -6,16 +6,21 @@
 //! it reads how far the making got ([`Beside::made`]), which never waits either. The rule of the
 //! notification-area icon's questions on Windows (`watch.rs`, #747) and of the clipboard's reads.
 //!
-//! Until the icon is made the window behaves as with no tray host (closing quits, #59). After
+//! Windows' icon is made and kept the same way (#3183: adding it waits for Explorer, 8 s in the
+//! report, and so does all it does after). It has a window of its own there, whose messages (the
+//! clicks, the menu, `TaskbarCreated`) come to the thread that made it: that thread waits for
+//! messages, not for jobs ([`Turn`], [`Beside::start_turning`]), and each job wakes it.
+//!
+//! Until Linux's icon is made the window behaves as with no tray host (closing quits, #59). After
 //! [`WAIT`] it says in the log that it carries on without one ([`Phase::GaveUp`]); a bus that
 //! answers later still brings the icon, and closing then hides the window in it.
 
-// Only Linux makes its tray here; the state machine is tested everywhere.
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+// Linux and Windows each use their part of this, macOS none; all of it is tested everywhere.
+#![allow(dead_code)]
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::mpsc::{Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::time::Duration;
 
 /// How long the window waits for the icon before it says it carries on without it.
@@ -66,7 +71,23 @@ type Job<T> = Box<dyn FnOnce(&T) + Send>;
 /// can't cross threads); the window hands it jobs.
 pub struct Beside<T> {
     made: Arc<AtomicU8>,
-    jobs: Sender<Job<T>>,
+    /// None once the window lets the thing go ([`Beside::end`]).
+    jobs: Option<Sender<Job<T>>>,
+    /// How a thread that waits for something else than jobs is told of one.
+    turn: Option<Arc<dyn Turn>>,
+    /// Closed once the thread has dropped the thing.
+    gone: Receiver<()>,
+}
+
+/// How the thread waits between jobs where its thing needs more than them (Windows: messages,
+/// `win32::MessageTurn`).
+pub trait Turn: Send + Sync + 'static {
+    /// On the thread, before the thing is made: from here on [`Turn::wake`] is never lost.
+    fn begin(&self);
+    /// On the thread: wait for something to do, and do it. Returns after each, and after a wake.
+    fn wait(&self);
+    /// From any thread: end a [`Turn::wait`] under way, or the next one.
+    fn wake(&self);
 }
 
 impl<T: 'static> Beside<T> {
@@ -78,18 +99,55 @@ impl<T: 'static> Beside<T> {
         make: impl FnOnce() -> Option<T> + Send + 'static,
         wake: impl FnOnce() + Send + 'static,
     ) -> Beside<T> {
+        Beside::on_a_thread(name, make, wake, None)
+    }
+
+    /// [`Beside::start`] for a thing whose thread waits as `turn` says, the jobs run in between.
+    pub fn start_turning(
+        name: &str,
+        make: impl FnOnce() -> Option<T> + Send + 'static,
+        wake: impl FnOnce() + Send + 'static,
+        turn: impl Turn,
+    ) -> Beside<T> {
+        Beside::on_a_thread(name, make, wake, Some(Arc::new(turn)))
+    }
+
+    fn on_a_thread(
+        name: &str,
+        make: impl FnOnce() -> Option<T> + Send + 'static,
+        wake: impl FnOnce() + Send + 'static,
+        turn: Option<Arc<dyn Turn>>,
+    ) -> Beside<T> {
         let made = Arc::new(AtomicU8::new(NOT));
         let (jobs, rx) = channel::<Job<T>>();
+        let (here, gone) = channel::<()>();
         let state = made.clone();
+        let turns = turn.clone();
         let spawned = std::thread::Builder::new()
             .name(name.into())
             .spawn(move || {
+                // Dropped last, after the thing: `Beside::end` waits for it.
+                let _here = here;
+                if let Some(turn) = &turns {
+                    turn.begin();
+                }
                 let thing = make();
                 state.store(if thing.is_some() { UP } else { FAILED }, Ordering::Release);
                 wake();
-                if let Some(thing) = thing {
+                let Some(thing) = thing else {
+                    return;
+                };
+                let Some(turn) = turns else {
                     for job in rx {
                         job(&thing);
+                    }
+                    return;
+                };
+                loop {
+                    match rx.try_recv() {
+                        Ok(job) => job(&thing),
+                        Err(TryRecvError::Empty) => turn.wait(),
+                        Err(TryRecvError::Disconnected) => return,
                     }
                 }
             });
@@ -97,7 +155,12 @@ impl<T: 'static> Beside<T> {
             tracing::warn!("{name}: no thread to make it on ({e})");
             made.store(FAILED, Ordering::Release);
         }
-        Beside { made, jobs }
+        Beside {
+            made,
+            jobs: Some(jobs),
+            turn,
+            gone,
+        }
     }
 
     /// How far the making got. Never waits.
@@ -112,7 +175,34 @@ impl<T: 'static> Beside<T> {
     /// Have `job` run on the thing, in the order given. Never waits (a thread stuck on the bus
     /// only holds up the jobs after it).
     pub fn run(&self, job: impl FnOnce(&T) + Send + 'static) {
-        let _ = self.jobs.send(Box::new(job));
+        if let Some(jobs) = &self.jobs {
+            let _ = jobs.send(Box::new(job));
+        }
+        if let Some(turn) = &self.turn {
+            turn.wake();
+        }
+    }
+
+    /// Let the thing go, and wait until its thread has dropped it, `within` at most: false when it
+    /// was still busy then. (Dropping this lets it go too, and waits for nothing.)
+    pub fn end(&mut self, within: Duration) -> bool {
+        self.jobs = None;
+        if let Some(turn) = &self.turn {
+            turn.wake();
+        }
+        !matches!(
+            self.gone.recv_timeout(within),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        )
+    }
+}
+
+impl<T> Drop for Beside<T> {
+    fn drop(&mut self) {
+        self.jobs = None;
+        if let Some(turn) = &self.turn {
+            turn.wake();
+        }
     }
 }
 
@@ -200,5 +290,77 @@ mod tests {
         woken.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(b.made(), Made::Failed);
         b.run(|_: &Cell<u32>| panic!("no thing to run on"));
+    }
+
+    /// A thread that waits for messages, as Windows' does: the test's stand-in for them.
+    #[derive(Clone, Default)]
+    struct Messages(Arc<(std::sync::Mutex<u32>, std::sync::Condvar)>);
+
+    impl Turn for Messages {
+        fn begin(&self) {}
+        fn wait(&self) {
+            let mut n = self.0.0.lock().unwrap();
+            while *n == 0 {
+                n = self.0.1.wait(n).unwrap();
+            }
+            *n -= 1;
+        }
+        fn wake(&self) {
+            *self.0.0.lock().unwrap() += 1;
+            self.0.1.notify_all();
+        }
+    }
+
+    /// Says when it is dropped, as the icon is taken out of the notification area.
+    struct Icon(mpsc::Sender<&'static str>);
+
+    impl Drop for Icon {
+        fn drop(&mut self) {
+            let _ = self.0.send("taken out");
+        }
+    }
+
+    /// #3183: a shell that takes its time to add the icon holds up nothing: the jobs handed over
+    /// meanwhile wait for it, run in order once it is there, and each later one wakes a thread
+    /// that waits for messages. At the end the icon is taken out before MDM goes on.
+    #[test]
+    fn a_thread_waiting_for_messages_takes_each_job_and_lets_the_icon_go_at_the_end() {
+        let (answer, until) = mpsc::channel::<()>();
+        let (said, says) = mpsc::channel();
+        let icon = said.clone();
+        let mut b = Beside::start_turning(
+            "test tray",
+            move || until.recv().ok().map(|()| Icon(icon)),
+            || {},
+            Messages::default(),
+        );
+        let start = Instant::now();
+        for job in ["first", "second"] {
+            let said = said.clone();
+            b.run(move |_| said.send(job).unwrap());
+        }
+        assert_eq!(b.made(), Made::Not);
+        let handed = start.elapsed();
+        assert!(handed < Duration::from_secs(2), "{handed:?}");
+        answer.send(()).unwrap();
+        let wait = Duration::from_secs(5);
+        assert_eq!(says.recv_timeout(wait), Ok("first"));
+        assert_eq!(says.recv_timeout(wait), Ok("second"));
+        let late = said.clone();
+        b.run(move |_| late.send("later").unwrap());
+        assert_eq!(says.recv_timeout(wait), Ok("later"));
+        assert!(b.end(wait), "the thread ended");
+        assert_eq!(says.try_recv(), Ok("taken out"));
+    }
+
+    /// Quitting waits for a shell that doesn't answer no longer than it is told to.
+    #[test]
+    fn the_end_waits_no_longer_than_told_for_a_silent_shell() {
+        let (_never, until) = mpsc::channel::<bool>();
+        let mut b = Beside::start_turning("test tray", held(until), || {}, Messages::default());
+        let start = Instant::now();
+        assert!(!b.end(Duration::from_millis(50)));
+        let waited = start.elapsed();
+        assert!(waited < Duration::from_secs(2), "{waited:?}");
     }
 }

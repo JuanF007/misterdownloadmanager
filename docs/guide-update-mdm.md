@@ -13,7 +13,7 @@ Choose **Help → Check for updates...**. When a newer version is out, the windo
 ![Check for updates, here up to date, with Check for updates at every start ringed](images/help/howto-update.webp)
 *Up to date here; when a newer version is out, this window shows Update now.*
 
-MDM installs an update only when it is signed by MDM's release key and the file matches; anything else is refused, and **Download** opens the [Releases](https://github.com/anefzaoui/misterdownloadmanager/releases) page instead.
+On a computer, MDM installs an update only when it is signed by MDM's release key and the file matches; anything else is refused, and **Download** opens the [Releases](https://github.com/anefzaoui/misterdownloadmanager/releases) page instead.
 
 ## What Update now does, by how you installed MDM
 
@@ -24,6 +24,7 @@ MDM installs an update only when it is signed by MDM's release key and the file 
 | Mac | Replaces the app in Applications. |
 | Linux, the AppImage or the .tar.gz | Replaces the AppImage, or the programs in their folder. |
 | Linux, the .deb or .rpm | Opens the checked package in your system's package installer, which asks for your password. |
+| Android, the APK from GitHub (after 0.6.1) | Downloads the new APK, checks it and asks Android to install it; Android asks you to confirm ([more](android.md#update-it)). Google Play updates its own version. |
 | Linux, another package manager's package | Nothing: the window says so, and your system's updates bring the new version. |
 
 ## Which version do I have?

@@ -186,7 +186,25 @@
     "message": "لا يسمح للملحق بقراءة هذا الموقع (وصول الملحق إلى الموقع)."
   },
   "popup_alt": {
-    "message": "اضغط على Alt أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله."
+    "message": "اضغط على $key$ أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "الوسائط في هذه الصفحة"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "الترجمات فقط"
+  },
+  "video_thumb_only": {
+    "message": "الصورة المصغرة فقط"
   },
   "video_failed": {
     "message": "لم يتم تثبيت Mister Download Manager أو لم يبدأ"

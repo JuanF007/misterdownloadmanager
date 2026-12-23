@@ -20,7 +20,7 @@ use reqwest::header::{self, HeaderMap, HeaderValue};
 use serde::Deserialize;
 use url::Url;
 
-use crate::download::{Error, Options, http_client};
+use crate::download::{Error, Options, asking_client, build};
 use crate::sites::gdrive;
 use crate::verify::{Algo, Hash};
 
@@ -449,13 +449,19 @@ async fn ask(
     headers: &HeaderMap,
     opts: &Options,
 ) -> Result<Answer, HubError> {
-    let client = http_client(opts, url)?;
-    let mut resp = client
-        .get(url.clone())
-        .headers(headers.clone())
-        .send()
-        .await
-        .map_err(Error::from)?;
+    let client = asking_client(opts, url)?;
+    // The credentials are the download's, which a site rule's may replace; the rest is the API's.
+    let mut own = HeaderMap::new();
+    for name in [header::AUTHORIZATION, header::COOKIE] {
+        if let Some(v) = headers.get(&name) {
+            own.insert(name, v.clone());
+        }
+    }
+    let mut req = build(&client, url.clone(), None, &own, false, None);
+    for (name, value) in headers.iter().filter(|(n, _)| !own.contains_key(*n)) {
+        req = req.header(name.clone(), value);
+    }
+    let mut resp = req.send().await.map_err(Error::from)?;
     if !same_origin(resp.url(), url) {
         return Err(HubError::Unreadable(site));
     }
@@ -933,12 +939,11 @@ fn exported_name(name: String, doc: gdrive::DocKind) -> String {
 /// sign-in page is [`HubError::SignIn`]; an answer from anywhere but Drive is no answer.
 async fn ask_drive(url: &Url, headers: &HeaderMap, opts: &Options) -> Result<Answer, HubError> {
     let site = Site::GoogleDrive;
-    let client = http_client(opts, url)?;
-    let mut resp =
-        crate::download::build(&client, url.clone(), None, headers, opts.site_agent(), None)
-            .send()
-            .await
-            .map_err(Error::from)?;
+    let client = asking_client(opts, url)?;
+    let mut resp = build(&client, url.clone(), None, headers, opts.site_agent(), None)
+        .send()
+        .await
+        .map_err(Error::from)?;
     if gdrive::is_sign_in(resp.url()) {
         return Err(HubError::SignIn(site));
     }

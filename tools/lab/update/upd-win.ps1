@@ -14,6 +14,10 @@
 #   other-key       the checksum list signed by another key: refused, nothing replaced or started
 #   close-download  the window closed while it downloads (1 MB/s): nothing replaced or started
 #   close-install   the window closed during "Installing the update...": replaced, nothing started
+#   killed          MDM ended while the files are being put in place: its program is there, starts,
+#                   and that start puts the old version back whole
+#
+# -DataRoot <folder on another drive>: the copies' data, so the update's files too, are kept there.
 param(
   [Parameter(Mandatory)][string]$Exe,
   [Parameter(Mandatory)][string]$Server,
@@ -21,6 +25,7 @@ param(
   [string[]]$Only = @(),
   [switch]$Shots,
   [string]$ShotDir = "",
+  [string]$DataRoot = "",
   [int]$Port = 8298,
   [int]$SlowPort = 8297
 )
@@ -28,6 +33,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $Exe = (Resolve-Path $Exe).Path
 $Server = (Resolve-Path $Server).Path
+$Exe0 = $Exe
 if (-not $Work) { $Work = Join-Path $root "target\update-e2e" }
 if (Test-Path $Work) { Remove-Item -Recurse -Force $Work }
 New-Item -ItemType Directory -Force $Work | Out-Null
@@ -76,14 +82,42 @@ function Release([string]$name, [string[]]$more) {
   if ($LASTEXITCODE) { throw "mkrel.py failed" }
   $out
 }
+# The small files of the "killed" scenario.
+$many = 10000
 Log "making the fake releases (throwaway keys in $keys)"
 $rel = @{
   "good" = Release "good" @()
   "bad-hash" = Release "bad-hash" @("--sums", "bad")
   "other-key" = Release "other-key" @("--signer", "other")
+  "many" = Release "many" @("--files", "$many")
   "slow" = Release "slow" @("--pad", "30", "--asset-base", "http://127.0.0.1:$SlowPort")
 }
 $key = "$keys\test-key.asc"
+
+# --- "killed": MDM ended with some of the files in place and some still waiting, then started again.
+function Stop-Halfway($app, [string]$copy) {
+  $update = "$copy\.mdm-update"; $exe = "$copy\misterdownloadmanager.exe"
+  $r = @{ halfway = $false; program = $false; starts = $false; whole = $false }
+  $until = (Get-Date).AddSeconds(90)
+  while ((Get-Date) -lt $until) {
+    if ([IO.File]::Exists("$update\list") -and -not [IO.File]::Exists("$update\new\many\00100.txt")) { break }
+  }
+  # Not Stop-Process: the update can be over by the time it ends MDM.
+  $app.Kill()
+  $app.WaitForExit()
+  $new = @([IO.Directory]::GetFiles("$copy\many") | Where-Object { [IO.File]::ReadAllText($_) -eq "new`n" }).Count
+  $waiting = if (Test-Path "$update\new\many") { [IO.Directory]::GetFiles("$update\new\many").Count } else { 0 }
+  Log "  MDM ended: $new files of the new version in place, $waiting waiting"
+  $r.halfway = $new -gt 0 -and $waiting -gt 0
+  $r.program = (Test-Path $exe) -and (Get-FileHash $exe).Hash -eq (Get-FileHash $Exe0).Hash
+  $again = Start-Process -PassThru $exe
+  for ($i = 0; $i -lt 300 -and -not $r.starts; $i++) { Start-Sleep -Milliseconds 100; $r.starts = @([UW]::Of([uint32]$again.Id)).Count -gt 0 }
+  $new = @([IO.Directory]::GetFiles("$copy\many") | Where-Object { [IO.File]::ReadAllText($_) -ne "old`n" }).Count
+  $left = (Get-ChildItem $copy -Force -Name | Sort-Object) -join ", "
+  Log "  started again: $new files of the new version left; folder: $left"
+  $r.whole = $new -eq 0 -and $left -eq "data, many, misterdownloadmanager.exe" -and [IO.Directory]::GetFiles("$copy\many").Count -eq $many
+  $r
+}
 
 # --- One run: a copy in its own folder (portable: data\ beside it), its update window, Update now.
 function Run([string]$name, [string]$relDir, [int]$hold = 0, [string]$close = "", [string]$lang = "en",
@@ -91,6 +125,12 @@ function Run([string]$name, [string]$relDir, [int]$hold = 0, [string]$close = ""
   $w = "$Work\$name"; $copy = "$w\copy"
   New-Item -ItemType Directory -Force "$copy\data", "$w\Downloads" | Out-Null
   Copy-Item $Exe "$copy\misterdownloadmanager.exe"
+  $data = "$copy\data"
+  if ($DataRoot) { $data = Join-Path $DataRoot "mdm-update-$name-$PID"; New-Item -ItemType Directory -Force $data | Out-Null }
+  if ($close -eq "kill") {
+    New-Item -ItemType Directory "$copy\many" | Out-Null
+    0..($many - 1) | ForEach-Object { [IO.File]::WriteAllText(("$copy\many\{0:D5}.txt" -f $_), "old`n") }
+  }
   # The settings every run starts from (docs-shots.ps1's), written by Python: exact JSON, no BOM.
   @'
 import json, sys
@@ -102,13 +142,14 @@ s = dict(language=lang, language_asked=True, helpers_asked=True, extension_never
          torrent_lsd=False, dark_mode_support=dark, always_dark=dark,
          category_dirs=[[c, dl] for c in cats])
 json.dump({"next_id": 1, "items": [], "version": 2, "settings": s}, open(path, "w"))
-'@ | python - "$copy\data\downloads.json" $lang $(if ($dark) { "1" } else { "0" }) "$w\Downloads"
+'@ | python - "$data\downloads.json" $lang $(if ($dark) { "1" } else { "0" }) "$w\Downloads"
   $srv = Start-Process -PassThru -WindowStyle Hidden $Server -ArgumentList "--bind", "127.0.0.1:$Port", "--files", $relDir
   $slow = $null
   if ($close -eq "download") {
     $slow = Start-Process -PassThru -WindowStyle Hidden python -ArgumentList "`"$PSScriptRoot\slowserve.py`"", "`"$relDir`"", "$SlowPort", "1000000"
   }
   $env:MDM_OFFSCREEN = "1"
+  $env:MDM_DATA_DIR = $data
   $env:MDM_UPDATE_FEED = "$base/latest.json"
   $env:MDM_TEST_UPDATE_KEY = $key
   if ($hold) { $env:MDM_TEST_UPDATE_HOLD = "$hold" } else { Remove-Item Env:MDM_TEST_UPDATE_HOLD -ErrorAction SilentlyContinue }
@@ -138,6 +179,7 @@ json.dump({"next_id": 1, "items": [], "version": 2, "settings": s}, open(path, "
     Start-Sleep 2
     & "$copy\misterdownloadmanager.exe" /show update-now | Out-Null
     Log "  Update now pressed ($($upd.Value))"
+    if ($close -eq "kill") { return Stop-Halfway $app $copy }
     if ($close -eq "download") {
       Start-Sleep -Milliseconds 1500
       [UW]::PostMessage($upd.Key, $WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
@@ -178,7 +220,8 @@ json.dump({"next_id": 1, "items": [], "version": 2, "settings": s}, open(path, "
     if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
     if ($slow) { Stop-Process -Id $slow.Id -Force -ErrorAction SilentlyContinue }
-    Remove-Item Env:MDM_OFFSCREEN, Env:MDM_UPDATE_FEED, Env:MDM_TEST_UPDATE_KEY, Env:MDM_TEST_UPDATE_HOLD -ErrorAction SilentlyContinue
+    if ($DataRoot -and (Test-Path -LiteralPath $data)) { Remove-Item -LiteralPath $data -Recurse -Force }
+    Remove-Item Env:MDM_DATA_DIR, Env:MDM_OFFSCREEN, Env:MDM_UPDATE_FEED, Env:MDM_TEST_UPDATE_KEY, Env:MDM_TEST_UPDATE_HOLD -ErrorAction SilentlyContinue
     Start-Sleep 1
   }
 }
@@ -190,6 +233,7 @@ $scenarios = [ordered]@{
   "other-key"      = @{ rel = "other-key"; hold = 0; close = "";         want = @{ started = $false; oldEnded = $false; marker = $false } }
   "close-download" = @{ rel = "slow";      hold = 0; close = "download"; want = @{ started = $false; oldEnded = $false; marker = $false } }
   "close-install"  = @{ rel = "good";      hold = 8; close = "install";  want = @{ started = $false; oldEnded = $false; marker = $true } }
+  "killed"         = @{ rel = "many";      hold = 0; close = "kill";     want = @{ halfway = $true; program = $true; starts = $true; whole = $true } }
 }
 $failed = @()
 foreach ($name in $scenarios.Keys) {
@@ -198,7 +242,7 @@ foreach ($name in $scenarios.Keys) {
   Log "=== $name"
   $got = Run $name $rel[$s.rel] $s.hold $s.close
   $bad = @($s.want.Keys | Where-Object { $got[$_] -ne $s.want[$_] })
-  $line = "started=$($got.started) old-ended=$($got.oldEnded) replaced=$($got.marker)"
+  $line = ($got.Keys | Sort-Object | ForEach-Object { "$_=$($got[$_])" }) -join " "
   if ($bad.Count) { $failed += $name; Log "FAIL $name`: $line (expected $(($bad | ForEach-Object { "$_=$($s.want[$_])" }) -join ' '))" }
   else { Log "PASS $name`: $line" }
 }

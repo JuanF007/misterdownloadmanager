@@ -16,17 +16,45 @@ edition's app bundle and the full edition's APK, signed by the maintainer) are m
 
 The Gradle build has two flavors, and they differ in few places: `editions` in
 `app/build.gradle.kts`, `crates/app/src/edition.rs` for the app's code, the full edition's
-`app/src/full/AndroidManifest.xml` (its install permission) and, for an .apk opened from MDM,
-`Opener` in `Platform.kt`.
+`app/src/full` (its updater, its manifest with the install permission) beside `app/src/play`
+(nothing in its place) and, for an .apk opened from MDM, `Opener` in `Platform.kt`.
 
 | | `full` (GitHub, F-Droid) | `play` (Google Play) |
 |---|---|---|
 | Downloads from YouTube (youtube.com, youtu.be, music.youtube.com, m.youtube.com, youtube-nocookie.com, googlevideo.com) | yes | no: a shared, opened, copied or typed address there is refused with a short message, and a download from there in a list never starts |
 | Video pages (the APK's Python, ffmpeg and QuickJS) | yes, with the yt-dlp MDM installs and keeps up to date | yes, with the yt-dlp the APK carries (2026.11.23, pinned by its SHA-256), updated only with the app |
 | A downloaded .apk opened from MDM | Android's installer (the edition asks for `REQUEST_INSTALL_PACKAGES`; Android asks once to allow MDM under "Install unknown apps") | its folder in Files, which installs it: the edition asks for no install permission |
-| Updating itself or its helpers from outside its store | not yet (part 3 adds the full edition's updater) | never: no helper (yt-dlp, ffmpeg, gallery-dl, Node.js) is downloaded at all (`mdm_tools::freeze_helpers`), and Options has no Helpers |
+| Updating itself or its helpers from outside its store | yes, from the GitHub release ([below](#the-full-edition-updates-itself)) | never: the updater's code, texts, receiver and permission aren't in it, and no helper (yt-dlp, ffmpeg, gallery-dl, Node.js) is downloaded at all (`mdm_tools::freeze_helpers`), and Options has no Helpers |
 
 Everything else is the same: files, torrents, queues, the Scheduler, the phone layout.
+
+## The full edition updates itself
+
+`crates/app/src/android/selfupdate.rs` decides, `crates/app/src/phoneupdate.rs` draws the page,
+and `app/src/full/java/.../SelfUpdate.kt` asks Android. The check follows the setting **Check for
+updates at every start**; nothing downloads before the person taps **Update now**.
+
+1. The release's `MisterDownloadManager-<version>-android-universal.apk` and
+   `...-android-SHA256SUMS.txt`, by those exact names. One missing (they come some time after the
+   release itself): no offer.
+2. The first time, a consent; on a metered connection, a question with the size.
+3. The APK, compared with its SHA-256. The sums file isn't signed, so this finds damage, nothing
+   more.
+4. What makes the file trusted: MDM's package name, a higher versionCode, the full edition, and
+   the signing certificate of the installed copy. Android checks the certificate again.
+5. Android's permission to install apps, then a `PackageInstaller` session with Android's own
+   question. Nothing is installed without it.
+6. With downloads running: when they finish, or now, paused and resumed after.
+7. The APK is deleted after the update, after a failure that makes it useless, and at a start
+   that finds one left over.
+
+A copy whose installer of record is Google Play is offered nothing. One from another store is
+offered the update with a line that says where it comes from.
+
+`tools/android/smoke.sh` does a real update in CI's emulators, from a test server on 127.0.0.1
+(`tools/android/update-steps.sh`, `update_lab.py`: throwaway keys, made for that run). The app takes
+another address than GitHub's only as a debug build and only on 127.0.0.1; `verify-release.mjs`
+refuses a release that is debuggable.
 
 ## What you need
 
@@ -121,7 +149,8 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
       youtube-nocookie.com and googlevideo.com refused everywhere an address comes in, the video
       page look-up included (`crates/app/src/edition.rs`), and the listing says so plainly.
 - [ ] **No self-updating in `play`**: no updater, no `REQUEST_INSTALL_PACKAGES`, no executable
-      code downloaded from outside Play: its yt-dlp is frozen in the APK, and every download of a
+      code downloaded from outside Play (the full edition's updater isn't compiled in:
+      `verify-release.mjs` and the smoke test look for it): its yt-dlp is frozen in the APK, and every download of a
       helper fails (`mdm_tools::freeze_helpers`). A new yt-dlp comes with an app update
       (`ytDlpVersion` and `ytDlpSha256` in `app/build.gradle.kts`).
 - [ ] **Background work**: Android 14 and later keep downloads going with a user-initiated data
@@ -216,8 +245,8 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
   screen turned, another display), with the font size set in Android's settings applied on top
   of MDM's interface size
 - Links in: Share (text with links), a file's link opened with MDM (also a browser's "open the
-  download with another app", such as Firefox for Android's), a magnet, a `.torrent` opened or
-  shared; files out: **Open**, **Open with...**, **Share...** and **Open folder** through
+  download with another app", such as Firefox for Android's), a download another app hands over
+  with what it knows of the request (below), a magnet, a `.torrent` opened or shared; files out: **Open**, **Open with...**, **Share...** and **Open folder** through
   Android's apps
 - Sign-ins in Android's keystore, the Scheduler's exact alarms, the clipboard
 - The **...** buttons through Android's pickers: a folder on the phone's storage (or a card), a
@@ -232,7 +261,7 @@ The bottom bar's **Browser** opens MDM's own web browser (`BrowserActivity.kt` a
 beside it; the app's side is `crates/app/src/phonebrowser.rs`, its native calls
 `crates/android/src/browser.rs`, the blocker `crates/adblock`). It can also be the phone's
 browser: Android offers MDM for web links (a link with no type; a file's link handed over with
-its type still goes to Add link). What it does for a user: [docs/android-browser.md](../docs/android-browser.md).
+its type, or with a file name, still goes to Add link). What it does for a user: [docs/android-browser.md](../docs/android-browser.md).
 
 - **Why an activity of its own:** Android's WebView in a second activity over the app's, in the
   same task, with its chrome in Android's own views in MDM's colours (the phone's design tokens,
@@ -261,6 +290,23 @@ its type still goes to Add link). What it does for a user: [docs/android-browser
   **Video found** chip, which opens MDM's Download video window for the page. The Google Play
   edition shows no chip, no download and no Add to MDM on YouTube (`edition.rs`, asked for the
   page and for each stream).
+- **Downloads other browsers hand over** (`HandedDownload.kt`, `crates/app/src/android/handed.rs`;
+  what they send: [docs/android.md](../docs/android.md#downloads-from-your-browser)). A typed
+  address reaches `.DownloadLink`; one with no type reaches `MainActivity`, and its file name tells
+  it from a page's link. Kiwi lists the apps Android names for one fixed address, and Android leaves
+  every browser but the default one out of that answer, so `MainActivity` has a filter for that
+  address alone; ordinary links offer MDM no more than before. Any app can send one, so the core checks each part,
+  logs only which parts came, and always asks (`ipc::Command::ask_first`), whatever Settings say
+  about the start window and duplicates.
+- **Click'n'Load** (`ClickNLoad.kt`, off until Settings → Link grabber turns it on; the full
+  edition only, `edition::CLICK_N_LOAD`): a script at each document's start takes what a page
+  posts to `127.0.0.1:9666/flash/add` and `/flash/addcrypted2` (a form, `fetch`,
+  `XMLHttpRequest`) and hands it over by WebView's message channel, which names the page's origin.
+  `shouldInterceptRequest` can't: it isn't given what a request posts. `mdm_cnl::Intake` reads it
+  under the desktop listener's limits, and MDM's screen asks about the site, then shows Link
+  grabber. No port is opened. Another browser's pages aren't served: Android freezes or ends an
+  app that isn't in front, a service kept running for this alone would need a permanent
+  notification and a reason Google Play accepts, and any app on the phone could post to the port.
 - **Ad and tracker blocking**, on by default: Brave's
   [adblock-rust](https://github.com/brave/adblock-rust) 0.13.6 (MPL-2.0) over
   [EasyList and EasyPrivacy](https://easylist.to/) (GPL-3.0 or CC BY-SA 3.0). The lists are not
@@ -284,6 +330,15 @@ its type still goes to Add link). What it does for a user: [docs/android-browser
   and change the same settings (`phonebrowser::setting`, `set_setting`, `act`): blocking on or
   off, the lists updated now, the search engine, the home page, clear the history, clear
   cookies and site data.
+- **Start:** WebView starts once in each run of the app, partly on Android's main thread. Its
+  library loads in the background two seconds after the app's first frame, and the browser's
+  screen draws first (a spinner where the page goes), reads WebView's files into memory in the
+  background (4 s at most, so its start doesn't wait for the storage on the main thread:
+  `WebViewFiles.kt`), then makes the page once WebView has started (`BrowserStart.kt`,
+  `WebViewGate.kt`, androidx.webkit's `startUpWebView`). The log says what it
+  cost: `mdm-browser`: `webview start (whole): started in X ms, main thread Y ms`.
+  The spinner stays until the tab's first page comes: WebView itself draws the area plain black
+  on a dark phone until then.
 - **Memory:** four tabs at most keep their page loaded; the others keep their history and place
   and load again when chosen. A page whose process ended loads again instead of taking the app
   with it.

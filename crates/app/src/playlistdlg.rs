@@ -129,6 +129,23 @@ fn picks(merge: bool) -> Vec<Pick> {
     out
 }
 
+/// The best quality of a video not looked up yet (the first of [`picks`]; `merge`: with ffmpeg),
+/// its sound in Options' language when it has it: yt-dlp's selector and the file's type.
+pub fn best(merge: bool) -> (String, &'static str) {
+    let pick = picks(merge).swap_remove(0);
+    (in_sound_language(&pick.selector), pick.ext)
+}
+
+/// `selector` with the sound in Options' language when a video has it, else its original (#1961).
+fn in_sound_language(selector: &str) -> String {
+    crate::settings::sound_language()
+        .and_then(|l| mdm_tools::resolve::language_filter(&l, true))
+        .map_or_else(
+            || selector.to_owned(),
+            |f| mdm_tools::resolve::with_language(selector, &f),
+        )
+}
+
 pub struct PlaylistView {
     exe: PathBuf,
     page: String,
@@ -858,12 +875,7 @@ impl PlaylistView {
             .filter_map(|(e, _)| Some((url::Url::parse(&e.url).ok()?, self.name_of(e, width))))
             .collect();
         // Every video's sound in Options' language when it has it, else its original (#1961).
-        let selector = crate::settings::sound_language()
-            .and_then(|l| mdm_tools::resolve::language_filter(&l, true))
-            .map_or_else(
-                || pick.selector.clone(),
-                |f| mdm_tools::resolve::with_language(&pick.selector, &f),
-            );
+        let selector = in_sound_language(&pick.selector);
         PlaylistAdd {
             entries,
             selector,

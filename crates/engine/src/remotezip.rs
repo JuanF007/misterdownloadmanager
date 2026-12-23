@@ -23,13 +23,13 @@ use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use reqwest::header::{self, HeaderMap, HeaderValue};
-use reqwest::{Client, Response, StatusCode};
+use reqwest::{Response, StatusCode};
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
 use crate::download::{
-    ConnStatus, ConnView, Error, Options, SegmentView, Snapshot, State, build, cancellable,
-    http_client, is_web_page, parse_content_range, retry_after,
+    Client, ConnStatus, ConnView, Error, Options, SegmentView, Snapshot, State, asking_client,
+    build, cancellable, is_web_page, parse_content_range, retry_after,
 };
 use crate::limiter::Limiter;
 
@@ -599,7 +599,7 @@ struct Server<'a> {
 impl<'a> Server<'a> {
     fn new(url: &'a Url, headers: &'a HeaderMap, opts: &'a Options) -> Result<Self, Error> {
         Ok(Server {
-            client: http_client(opts, url)?,
+            client: asking_client(opts, url)?,
             url,
             headers,
             opts,
@@ -618,7 +618,7 @@ impl<'a> Server<'a> {
                 None,
                 &asked,
                 self.opts.site_agent(),
-                // `http_client`'s: no download's cookie jar, the headers' own cookies.
+                // `asking_client`'s: no download's cookie jar, the headers' own cookies.
                 None,
             )
             .send()

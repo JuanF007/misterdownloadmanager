@@ -57,7 +57,7 @@ fn real_free(dir: &Path) -> Option<u64> {
 /// must not leave a copy whose bytes were still in the cache.
 fn copy_flushed(from: &Path, to: &Path) -> io::Result<()> {
     std::fs::copy(from, to)?;
-    std::fs::OpenOptions::new().write(true).open(to)?.sync_all()
+    mdm_engine::disk::flush(&std::fs::OpenOptions::new().write(true).open(to)?)
 }
 
 /// The folder `to` goes into, made if it isn't there (as a download's folder is made as it

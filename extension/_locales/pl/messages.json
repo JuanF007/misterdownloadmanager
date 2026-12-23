@@ -186,7 +186,25 @@
     "message": "Rozszerzenie nie ma uprawnień do odczytu tej witryny (dostęp rozszerzenia do witryny w przeglądarce)."
   },
   "popup_alt": {
-    "message": "Przytrzymaj klawisz Alt, klikając łącze, aby przeglądarka je pobrała."
+    "message": "Przytrzymaj klawisz $key$, klikając łącze, aby przeglądarka je pobrała.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Multimedia na tej stronie"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Tylko napisy"
+  },
+  "video_thumb_only": {
+    "message": "Tylko miniatura"
   },
   "video_failed": {
     "message": "Mister Download Manager nie jest zainstalowany lub nie uruchomił się"

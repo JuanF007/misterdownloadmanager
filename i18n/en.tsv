@@ -506,6 +506,9 @@
 #. text in netcheck.rs
 #. added to a download's error (#2545): the system itself refused MDM's connection
 	a firewall or security program blocks MDM	a firewall or security program blocks MDM
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: under "Accept Click'n'Load in MDM's browser"; Click'n'Load is a button on link sites that sends their links to a download manager
+	A link site's Click'n'Load button opens its links in Link grabber. MDM asks once for each site.	A link site's Click'n'Load button opens its links in Link grabber. MDM asks once for each site.
 #. message or event log entry in the main window
 #. Link grabber added a magnet link whose torrent could not be found; {error} says why
 #. {error} = an error message (keep the braces as they are)
@@ -625,6 +628,9 @@
 #. text in the Options window; text in settingsnames.rs
 #. Options → Archives → Link grabber check box: Click'n'Load, a link site's button that sends its links to a program on this computer (port 9666, as JDownloader)
 	Accept Click'n'Load from web pages (port 9666)	Accept Click'n'Load from web pages (port 9666)
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: a switch: a link site's Click'n'Load button, in the phone's own browser, hands its links to Link grabber
+	Accept Click'n'Load in MDM's browser	Accept Click'n'Load in MDM's browser
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #. Torrent settings: other peers may connect to this computer
 	Accept incoming connections	Accept incoming connections
@@ -992,9 +998,9 @@
 	Also on a metered connection	Also on a metered connection
 #. checkbox in the Options window; text in settingsnames.rs
 	Also take files the browser would open (PDF, music, video)	Also take files the browser would open (PDF, music, video)
-#. text in the Link grabber window
-#. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through. The sentence, with the same advice, is the cell's hover tip
-	Alt+click the link	Alt+click the link
+#. text in the settings
+#. Options → General → Keys: the Alt key (Option on a Mac), held while clicking a link to leave its download to the browser
+	Alt	Alt
 #. text in requestedit.rs
 #. Site rule: check box; on, MDM connects the way a browser does from the first request to these sites, instead of only after a site turned it away ("this site lets only browsers through")
 	Always connect the way a browser does	Always connect the way a browser does
@@ -1416,7 +1422,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. text in android/notices.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in torrentfiles.rs; text in torrentphone.rs; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. text in android/notices.rs; text in android/selfupdate.rs; button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; text in phonesettings.rs; text in phoneupdate.rs; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in sharelimits.rs; text in sharelimits.rs; button in softgl.rs; button in the Add torrent window; button in torrentfiles.rs; text in torrentphone.rs; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -1526,10 +1532,10 @@
 #. text in rssdlg.rs
 #. RSS feeds window, at the bottom: "Check feeds every [30] minutes"
 	Check feeds every	Check feeds every
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in helpersphone.rs; text in phoneoptions.rs; text in settingsnames.rs
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in helpersphone.rs; text in phoneoptions.rs; text in phoneupdate.rs; text in settingsnames.rs
 #. Helpers: button: look for newer versions of MDM's own helpers now, and install them
 	Check for updates	Check for updates
-#. checkbox in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. checkbox in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneupdate.rs
 #. check box in the update window: look for a new version every time MDM starts
 	Check for updates at every start	Check for updates at every start
 #. text in phonesystem.rs
@@ -1578,7 +1584,7 @@
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 	Checking every piece again	Checking every piece again
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in phonesystem.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in phonesystem.rs; text in phoneupdate.rs
 #. Helpers: MDM is asking whether a newer version of a helper exists
 #. the trailing ... means it is still going on: keep it
 	Checking for updates...	Checking for updates...
@@ -1669,6 +1675,18 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Christmas Island	Christmas Island
+#. text in extension.rs
+#. a check of Test browser integration (Windows): Chrome and Edge can start MDM's small helper program (misterdownloadmanager-nmhost)
+	Chrome and Edge can start the helper program	Chrome and Edge can start the helper program
+#. text in extension.rs
+#. a check of Test browser integration (Windows): Chrome and Edge can't start MDM's small helper program (misterdownloadmanager-nmhost); what happened shows on the line under it
+	Chrome and Edge can't start the helper program	Chrome and Edge can't start the helper program
+#. text in extension.rs
+#. under "Chrome and Edge can't start the helper program" (Test browser integration, Windows): the environment variable ComSpec names another program than Windows' Command Prompt; {path} is what it should be. Command Prompt is Windows' own program: use Windows' name for it in this language
+	Chrome and Edge start it through Windows' Command Prompt, which the environment variable ComSpec names. Set ComSpec to {path}, then sign out of Windows and in again.	Chrome and Edge start it through Windows' Command Prompt, which the environment variable ComSpec names. Set ComSpec to {path}, then sign out of Windows and in again.
+#. text in extension.rs
+#. under "Chrome and Edge can't start the helper program" (Test browser integration, Windows). Command Prompt is Windows' own program: use Windows' name for it in this language
+	Chrome and Edge start it through Windows' Command Prompt; Firefox doesn't need it. Security software or a policy can stop that: allow misterdownloadmanager-nmhost.exe there, then restart the browser.	Chrome and Edge start it through Windows' Command Prompt; Firefox doesn't need it. Security software or a policy can stop that: allow misterdownloadmanager-nmhost.exe there, then restart the browser.
 #. button in the download list; button in the Options window; text in phonekit.rs
 #. verb: clears this filter
 	Clear	Clear
@@ -1712,7 +1730,7 @@
 	Clipboard	Clipboard
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
 	Clock:	Clock:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); text in crashui.rs; button in a dialog box; text in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; text in minimode.rs; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in statswin.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in android/selfupdate.rs; text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); text in crashui.rs; button in a dialog box; text in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; text in minimode.rs; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in statswin.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1735,6 +1753,9 @@
 #. text in phonesystem.rs
 #. the phone's queue page: when the queue is done, the app closes
 	Close the app	Close the app
+#. message or event log entry in the main window
+#. the notice shown as the user turns off MDM's icon in the notification area (system tray), while closing the window keeps MDM running
+	Closing the window keeps MDM running, without an icon. Start MDM again to bring the window back, or choose Tasks → Exit to quit.	Closing the window keeps MDM running, without an icon. Start MDM again to bring the window back, or choose Tasks → Exit to quit.
 #. text in a dialog box
 #. Certificate warning: the certificate's subject Common Name (CN)
 	CN: {cn}	CN: {cn}
@@ -1961,6 +1982,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Croatia	Croatia
+#. text in the settings
+#. Options → General → Keys: the Ctrl key, held while clicking a link to leave its download to the browser
+	Ctrl	Ctrl
+#. text in the Options window
+#. Options → General → Keys, under the key list: Ctrl+click and Shift+click still open a new tab or window; with Ctrl or Shift chosen here, a download that starts stays with the browser
+	Ctrl+click and Shift+click still open a new tab or window; with Ctrl or Shift chosen, the download stays with the browser.	Ctrl+click and Shift+click still open a new tab or window; with Ctrl or Shift chosen, the download stays with the browser.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cuba	Cuba
@@ -2040,6 +2067,9 @@
 	Default download settings	Default download settings
 #. text in the Options window
 	Default max. conn. number	Default max. conn. number
+#. text in the settings
+#. Options → General → Keys: the Delete key (Del on some keyboards), held while clicking a link to leave its download to the browser
+	Del/Delete	Del/Delete
 #. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonedl.rs; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
@@ -2202,7 +2232,7 @@
 #. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account down the list
 	Down	Down
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
+#. text in android/selfupdate.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #. the phone's Updates page: open the new version's page to download it
 	Download	Download
@@ -2295,9 +2325,6 @@
 #. Import settings: a download's progress window opens with its details (connections, segments) shown, as Show details / Hide details last left it
 	Download progress: show details	Download progress: show details
 #. text in settingsnames.rs
-#. Import settings: download windows (progress, Download complete) open stacked in a corner of the screen
-	Download progress: stack in a corner	Download progress: stack in a corner
-#. text in settingsnames.rs
 #. Import settings: a download's progress window opens minimized, on the taskbar
 	Download progress: start minimized	Download progress: start minimized
 #. text in rssdlg.rs
@@ -2325,6 +2352,9 @@
 #. text in helpers.rs
 #. the headline of the first start's helpers window
 	Download videos from YouTube and 1,000+ sites	Download videos from YouTube and 1,000+ sites
+#. text in settingsnames.rs
+#. Import settings: download windows (progress, Download complete) open side by side in a corner of the screen, not over each other
+	Download windows: side by side in a corner	Download windows: side by side in a corner
 #. text in the Download video window
 #. the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3237,7 +3267,9 @@
 #. the phone's browser's menu: the pages seen
 	History	History
 #. text in the Options window
-	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.
+#. Options → General → Keys: the key named by {key} (Alt, Ctrl, Shift or Delete) is held while clicking a link to leave its download to the browser
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+	Hold {key} while clicking a link to let the browser download it instead of Mister Download Manager.	Hold {key} while clicking a link to let the browser download it instead of Mister Download Manager.
 #. text in phone.rs; text in phonebrowser.rs
 #. the phone's bottom bar: the dashboard page (the speed, the counts, the storage)
 #. the phone's browser: a button, the home page
@@ -3681,6 +3713,11 @@
 #. text in the Add torrent window
 #. Edit tracker: under the box
 	Kept with the torrent, in the tracker's place. Empty, it is removed.	Kept with the torrent, in the tracker's place. Empty, it is removed.
+#. text in settingsnames.rs
+#. Import settings: Options → General → Keys: the key held while clicking a link to leave its download to the browser
+	Key held while clicking a link to leave it to the browser	Key held while clicking a link to leave it to the browser
+#. text in the Options window
+	Key to hold:	Key to hold:
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Keyboard shortcuts	Keyboard shortcuts
 #. window title in the Options window
@@ -3739,7 +3776,7 @@
 #. text in a download's Properties window
 #. {last} = the date and time of the last attempt to download
 	Last try  {last}	Last try  {last}
-#. button in gallerydlg.rs; text in galleryphone.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. text in android/selfupdate.rs; button in gallerydlg.rs; text in galleryphone.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. button: not now (download the update later)
 #. button: add it now, start downloading later
 	Later	Later
@@ -4038,6 +4075,9 @@
 #. text in netcheck.rs
 #. the network notice's headline (#2545): servers' names (such as github.com) can't be turned into addresses
 	MDM can't find servers' addresses.	MDM can't find servers' addresses.
+#. text in phonebrowser.rs
+#. the phone's browser: a message: a page's Click'n'Load button (it sends a site's links to MDM) sent nothing MDM can use
+	MDM can't read the links this page sent.	MDM can't read the links this page sent.
 #. text in startcheck.rs
 #. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
 	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.
@@ -4097,9 +4137,15 @@
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM has no copy for this system: install Node.js or Deno, or use another program
 #. text in softgl.rs
 	MDM has no data folder	MDM has no data folder
+#. message or event log entry in the main window
+#. the notice shown as the user turns off MDM's icon in the notification area (system tray), while closing the window quits MDM
+	MDM no longer shows an icon in the notification area. If its window is hidden, start MDM again to bring it back.	MDM no longer shows an icon in the notification area. If its window is hidden, start MDM again to bring it back.
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 	MDM shows no code now. Click Pair a device there first.	MDM shows no code now. Click Pair a device there first.
+#. text in the main window's messages (deleting downloads' files)
+#. after "{file} could not be deleted from the disk: ": MDM was closed while it was still deleting, and at its next start can't be sure it is still the same file
+	MDM was closed first, and the file may have changed since, so it was kept	MDM was closed first, and the file may have changed since, so it was kept
 #. text in videophone.rs
 #. the phone's Download video page: "Signed in, try again" found no sign-in for the site in MDM's browser; {site} the site
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
@@ -4113,6 +4159,13 @@
 #. text in settingsnames.rs
 #. Import settings: the public trackers' list MDM uses when none is typed
 	MDM's default list	MDM's default list
+#. text in the download list (sizes, speeds, status)
+#. why a video download failed: MDM's copy of ffmpeg stopped working and couldn't be installed again; {error} = why, in plain words; Resume = the button
+#. {error} = an error message (keep the braces as they are)
+	MDM's ffmpeg can't start, and MDM couldn't install it again: {error}. Resume tries once more	MDM's ffmpeg can't start, and MDM couldn't install it again: {error}. Resume tries once more
+#. text in the download list (sizes, speeds, status)
+#. why a video download failed: MDM's copy of ffmpeg stopped working, MDM installed it again, and it still doesn't start; {folder} = the folder ffmpeg is in, to allow in the security program (antivirus); Resume = the button. Keep it short: it has five lines
+	MDM's ffmpeg can't start, even installed again: a security program may be removing or blocking it. Allow this folder there, then press Resume after 10 minutes: {folder}	MDM's ffmpeg can't start, even installed again: a security program may be removing or blocking it. Allow this folder there, then press Resume after 10 minutes: {folder}
 #. text in startcheck.rs
 #. the helpers' folder window (Linux, macOS), at a start where the folder is on a drive mounted "noexec" (keep the word): no program can run from it; {folder} = the folder's path; MDM_DATA_DIR = keep the name
 	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.
@@ -4670,15 +4723,15 @@
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of feeds
 	No feeds yet	No feeds yet
+#. message or event log entry in the main window
+#. Add URL window, in red: "Add the page's files instead of the page" was ticked and the address had no files to list (or wasn't a web page); untick the box to download the address itself
+	No files found at this address	No files found at this address
 #. text in the Scheduler window
 #. Scheduler → Files in the queue: the title in the empty list
 	No files in this queue	No files in this queue
 #. text in phonefiletree.rs
 #. the phone's torrent files: the search and the kind filter show no file
 	No files match	No files match
-#. message or event log entry in the main window
-#. message after Add URL was given a web page's address with "Add the page's files instead of the page" ticked, when no file was found (or the address wasn't a web page): the address is then added as a download as usual
-	No files were found on this page, or the address isn't a web page. The address itself is added instead.	No files were found on this page, or the address isn't a web page. The address itself is added instead.
 #. text in a dialog box
 	No folders yet	No folders yet
 #. text in a dialog box
@@ -4687,6 +4740,9 @@
 #. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.
+#. message or event log entry in the main window
+#. the status strip under the list: Windows hasn't accepted MDM's icon for the notification area (system tray), so the window can't be hidden there
+	No icon in the notification area	No icon in the notification area
 #. text in phonesystem.rs
 #. why a download failed (phone): no network at all
 	No internet connection. It goes on when you're back online.	No internet connection. It goes on when you're back online.
@@ -5046,6 +5102,9 @@
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (macOS): scheduling a wake needs an administrator's password
 	On macOS, only an administrator can schedule a wake	On macOS, only an administrator can schedule a wake
+#. text in the Options window
+#. Options → Downloads → Edit..., macOS: under two greyed choices of how several download windows open
+	On macOS, they always open over each other.	On macOS, they always open over each other.
 #. text in galleryphone.rs
 	On most sites the newest come first.	On most sites the newest come first.
 #. text in remote.rs
@@ -5057,6 +5116,9 @@
 #. text in whereis.rs
 #. where a download's server is, on a phone: on this very phone (no country)
 	on this phone (local)	on this phone (local)
+#. text in the Options window
+#. Options → Downloads → Edit..., Linux: under two greyed choices of how several download windows open (Wayland is a display system's name)
+	On Wayland, your desktop decides where windows open.	On Wayland, your desktop decides where windows open.
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites, a Chrome-like browser chosen on Windows
 	On Windows, Chrome, Edge and Brave may lock their cookies. Firefox works.	On Windows, Chrome, Edge and Brave may lock their cookies. Firefox works.
@@ -5275,6 +5337,9 @@
 #. text in settingsio.rs
 #. Import settings: heading over the rest of the changes
 	Other settings	Other settings
+#. text in the Options window
+#. Options → Downloads → Edit...: several download windows open over each other, each a small step further down and to the side, like a fan of cards, so that every title bar can be seen
+	Over each other, a step apart	Over each other, a step apart
 #. text in the Add torrent window
 #. Own trackers window title
 	Own trackers	Own trackers
@@ -5659,6 +5724,10 @@
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
 	Reading the file list...	Reading the file list...
+#. text in a dialog box
+#. Add URL window: shown while the web page at the address is read for its files ("Add the page's files instead of the page" ticked)
+#. the trailing ... means it is still going on: keep it
+	Reading the page...	Reading the page...
 #. text in statswin.rs
 #. Statistics window: while the record is being read
 #. the trailing ... means it is still going on: keep it
@@ -5900,7 +5969,7 @@
 #. text in the Options window; text in settingsnames.rs
 #. Options → Connection (#2694): label before a number box: how many times a download that failed for a reason that may pass (the network, a busy server) starts again by itself; 0 = never
 	Retries when a download fails:	Retries when a download fails:
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonedl.rs; text in phonesystem.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonedl.rs; text in phonesystem.rs; text in phoneupdate.rs
 #. button: check for updates again
 	Retry	Retry
 #. text in phone.rs
@@ -6320,6 +6389,12 @@
 #. the phone's browser: the shield (ad blocking) for this site, on; {n} = ads and trackers blocked on this page
 #. {n} = a number (keep the braces as they are)
 	Shield up: {n} blocked on this page	Shield up: {n} blocked on this page
+#. text in the settings
+#. Options → General → Keys: the Shift key, held while clicking a link to leave its download to the browser
+	Shift	Shift
+#. text in the Options window
+#. Options → General → Keys, under the key list (Mac): Shift+click still opens a new window; with Shift chosen here, a download that starts stays with the browser
+	Shift+click still opens a new window; with Shift chosen, the download stays with the browser.	Shift+click still opens a new window; with Shift chosen, the download stays with the browser.
 #. text in the Options window; text in settingsnames.rs
 #. Options → General: label for the global keyboard shortcut that shows or hides MDM's main window (#558)
 	Shortcut to show or hide window:	Shortcut to show or hide window:
@@ -6383,6 +6458,9 @@
 	Show queue selection panel on pressing "Download Later" button	Show queue selection panel on pressing "Download Later" button
 #. checkbox in the Options window; text in settingsnames.rs
 	Show start download dialog	Show start download dialog
+#. text in the Options window; text in settingsnames.rs
+#. checkbox, Options → General: MDM has its icon in the notification area (system tray; the menu bar on macOS); unticked, MDM shows no icon there and goes on running without it
+	Show the icon in the notification area	Show the icon in the notification area
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window; text in settingsnames.rs
 	Show warning before stopping downloads	Show warning before stopping downloads
 #. text in phonetorrent.rs; text in a download's progress window
@@ -6390,6 +6468,9 @@
 #. text in the queues
 #. what the computer does when the queue is done (verb: shut down the computer)
 	Shut down	Shut down
+#. text in the Options window
+#. Options → Downloads → Edit...: several download windows open one beside the other in the bottom corner of the screen, none over another
+	Side by side in a corner of the screen	Side by side in a corner of the screen
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sierra Leone	Sierra Leone
@@ -6648,9 +6729,6 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sri Lanka	Sri Lanka
-#. checkbox in the Options window
-#. Options → Downloads → Edit...: progress and Download complete windows open one beside the other in the bottom corner of the screen, not over the main window
-	Stack download windows in a corner of the screen	Stack download windows in a corner of the screen
 #. text in the Link grabber window; text in grabberphone.rs; text in phonesystem.rs; text in remote.rs
 #. Link grabber button: download the ticked links now
 #. the phone's queue card: start the queue now
@@ -6721,6 +6799,9 @@
 #. text in the Options window
 #. tooltip of "Launch Mister Download Manager on startup": started with the computer, MDM's window stays hidden, its icon in the notification area (system tray)
 	Started with the computer, it waits in the notification area	Started with the computer, it waits in the notification area
+#. text in the Options window
+#. tooltip of "Launch Mister Download Manager on startup" while "Show the icon in the notification area" is unticked: started with the computer, MDM's window stays hidden and there is no icon
+	Started with the computer, its window stays hidden. Start MDM again to show it	Started with the computer, its window stays hidden. Start MDM again to show it
 #. message or event log entry in the main window
 #. {version} = a version number; {format} = a video format code (keep the braces as they are)
 	Started with yt-dlp {version} ({format})	Started with yt-dlp {version} ({format})
@@ -7492,9 +7573,9 @@
 #. text in errors.rs
 	the server sent an unexpected part of the file ({detail})	the server sent an unexpected part of the file ({detail})
 #. text in errors.rs
-#. why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
-#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
-	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it
+#. why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. {key}: the key held while clicking the link (Alt by default), which leaves the download to the browser
+#. {size} = a file size such as "4.2 MB"; {key} = a key name such as "Alt" (keep the braces as they are)
+	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): {key}+click the link to let the browser download it	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): {key}+click the link to let the browser download it
 #. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
 	the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)	the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)
@@ -7514,6 +7595,9 @@
 #. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Part is greyed in Download video: the site doesn't say how long the video is (a live stream, for one)
 	The site doesn't say how long this video is	The site doesn't say how long this video is
+#. text in the Download video window
+#. why Download Now is greyed in Download video: "Thumbnail only" is chosen (the picture the site shows for the video), and the site has none
+	The site gives no thumbnail for this video	The site gives no thumbnail for this video
 #. text in stats.rs
 #. Statistics window, Reliability: a failure reason: the site sent a web page, a bot check or asked to wait
 	The site held it back	The site held it back
@@ -7874,6 +7958,13 @@
 #. the phone's browser: a page couldn't be loaded; {error} = why, as WebView says
 #. {error} = an error message (keep the braces as they are)
 	This page couldn't be loaded: {error}	This page couldn't be loaded: {error}
+#. text in phonebrowser.rs
+#. the phone's browser: a message: a page's Click'n'Load button (it sends a site's links to MDM) sent too much; {n} is 500
+#. {n} = a number (keep the braces as they are)
+	This page sent too many links. MDM takes {n} at a time.	This page sent too many links. MDM takes {n} at a time.
+#. text in phonebrowser.rs
+#. the phone's browser: a message with a Show button: the page's Click'n'Load button sent its links, waiting in MDM's Link grabber
+	This page's links wait in Link grabber.	This page's links wait in Link grabber.
 #. text in moved.rs
 #. a start's notice in a portable copy (one that keeps its list and settings in a "data" folder next to it): that folder can't be written (a write-protected USB stick, or a folder such as Program Files); {folder} and {place} = folders' paths
 	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.
@@ -7902,8 +7993,8 @@
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 	This shortcut is already in use	This shortcut is already in use
 #. text in errors.rs
-#. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
-	this site lets only browsers through; Alt+click the link	this site lets only browsers through; Alt+click the link
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+	this site lets only browsers through; {key}+click the link	this site lets only browsers through; {key}+click the link
 #. text in the Download video window
 #. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
 	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.
@@ -7984,6 +8075,12 @@
 #. message or event log entry in the main window
 #. event log: a torrent goes through the user's debrid account, not to peers; {service} its name ("Real-Debrid")
 	Through {service}: the service downloads the torrent, then MDM its files	Through {service}: the service downloads the torrent, then MDM its files
+#. text in the Download video window
+#. a choice in the Download video window, after the "Audio only" ones: only the picture the site shows for the video (its thumbnail, its cover), saved as an image file (.jpg), without the video
+	Thumbnail only	Thumbnail only
+#. text in the Download video window
+#. why Part and Subtitles are greyed in Download video: "Thumbnail only" is chosen, which saves the video's picture and nothing else
+	Thumbnail only saves the picture, without the video	Thumbnail only saves the picture, without the video
 #. text in the Scheduler window
 	Thursday	Thursday
 #. text in the Scheduler window
@@ -8138,13 +8235,16 @@
 #. text in phone.rs; text in phonetorrent.rs; text in a download's progress window
 #. the phone's summary card: over the speed of every running download together
 	Transfer rate	Transfer rate
+#. message or event log entry in the main window
+#. title of the notice shown as the user turns off MDM's icon in the notification area (system tray)
+	Tray icon off	Tray icon off
 #. text in phonesystem.rs
 #. the phone's queue page: how many times a failed download is tried again
 	Tries for a failed download	Tries for a failed download
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad and Tobago
-#. text in a dialog box; text in phonebrowser.rs; text in videophone.rs
+#. text in android/selfupdate.rs; text in a dialog box; text in phonebrowser.rs; text in videophone.rs
 #. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 	Try again	Try again
@@ -8293,6 +8393,9 @@
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
 	Uncheck all	Uncheck all
+#. text in the Options window
+#. tooltip of "Show the icon in the notification area", unticked: MDM runs with no icon; how its window comes back
+	Unchecked, MDM runs without an icon: start MDM again to bring back a closed window	Unchecked, MDM runs without an icon: start MDM again to bring back a closed window
 #. text in phonedl.rs; text in phonekit.rs
 	Undo	Undo
 #. item in the Categories tree in the main window; text in phone.rs; text in remote.rs
@@ -8348,7 +8451,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a button, download the block lists again
 	Update block lists	Update block lists
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
+#. text in android/selfupdate.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
 #. button: download and install the new version, then restart
 #. the phone's Helpers: look for a newer version of this helper and download it
 #. the phone's browser: a button, download the block lists now
@@ -8371,11 +8474,11 @@
 #. the phone's browser's settings: when the lists were updated; {when} = a date and time
 #. {n} = a number (keep the braces as they are)
 	Updated {when}, {n} rules	Updated {when}, {n} rules
-#. text in phoneoptions.rs; text in phonesystem.rs
+#. text in phoneoptions.rs; text in phonesystem.rs; text in phoneupdate.rs
 #. the phone's About: the Google Play edition is updated by Google Play
 #. the phone's Updates page (Google Play's edition): where updates come from
 	Updates come from Google Play	Updates come from Google Play
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs; text in phoneupdate.rs
 #. {error} = an error message (keep the braces as they are)
 	Updates could not be checked: {error}	Updates could not be checked: {error}
 #. text in phonebrowser.rs
@@ -8763,6 +8866,9 @@
 	When a link is already in the list	When a link is already in the list
 #. text in the Options window
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.
+#. text in the Options window
+#. Options → Downloads → Edit...: over two choices, how the progress and Download complete windows open when there are several: "Over each other" or "Side by side in a corner of the screen"
+	When several download windows are open	When several download windows are open
 #. text in phonesystem.rs
 #. the phone's queue page: what happens when every download of the queue is done
 	When the queue is done	When the queue is done
@@ -8831,6 +8937,9 @@
 #. Torrent settings, under "Connect over uTP too": Windows Firewall's rules for MDM are being read
 #. the trailing ... means it is still going on: keep it
 	Windows Firewall: checking...	Windows Firewall: checking...
+#. message or event log entry in the main window
+#. tooltip of "No icon in the notification area"
+	Windows hasn't accepted Mister Download Manager's icon for the notification area, so closing or minimizing the window leaves it on the taskbar. Mister Download Manager keeps trying. If the icon doesn't come, restart Windows Explorer in Task Manager, or sign out of Windows and in again.	Windows hasn't accepted Mister Download Manager's icon for the notification area, so closing or minimizing the window leaves it on the taskbar. Mister Download Manager keeps trying. If the icon doesn't come, restart Windows Explorer in Task Manager, or sign out of Windows and in again.
 #. text in winupdate.rs
 #. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
 	Windows is installing {kb}: follow its window.	Windows is installing {kb}: follow its window.
@@ -8912,14 +9021,14 @@
 #. "Keep sharing?" window, a point: where the answer can be changed later
 #. the Windows Firewall question, a point: where the answer can be changed later
 	You can change this any time in Torrent settings.	You can change this any time in Torrent settings.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs; text in phoneupdate.rs
 #. {version} = a version number (keep the braces as they are)
 	You have the latest version of Mister Download Manager ({version}).	You have the latest version of Mister Download Manager ({version}).
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the new version's line, when MDM was installed by the Linux system's package manager (pacman, ...), which MDM can't update itself
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}, from your system's package manager: update it there.	You have version {version}, from your system's package manager: update it there.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
+#. text in android/selfupdate.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs; text in phoneupdate.rs
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}.	You have version {version}.
 #. text in phonesystem.rs
@@ -9114,9 +9223,8 @@
 #. text in partpack.rs
 #. an imported unfinished download's file changed on the server since it was exported, so its data can't be used: MDM downloads it again from the start; {file} = its name
 	{file} changed on the server since it was exported, so the data brought with it can't be used: it is downloading again from the beginning.	{file} changed on the server since it was exported, so the data brought with it can't be used: it is downloading again from the beginning.
-#. text in the main window's messages (deleting downloads' files); text in torrent downloads
+#. text in the main window's messages (deleting downloads' files)
 #. a message: a deleted download's file stayed on the disk; {file} = its name
-#. error dialog when a torrent's files could not be deleted; {file} is the download's name, {error} why
 #. {error} = an error message (keep the braces as they are)
 	{file} could not be deleted from the disk: {error}	{file} could not be deleted from the disk: {error}
 #. text in a dialog box
@@ -9261,6 +9369,10 @@
 #. Windows 7: the update couldn't be downloaded or installed; {error} = why
 #. {error} = an error message (keep the braces as they are)
 	{kb} wasn't installed: {error}	{kb} wasn't installed: {error}
+#. text in the Link grabber window
+#. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through; {key} is the key held while clicking the link (Alt by default)
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+	{key}+click the link	{key}+click the link
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 	{language}, audio description	{language}, audio description
@@ -9593,6 +9705,9 @@ column	File Name	File Name
 #. column title in the download list in the download list
 column	Last Try Date	Last Try Date
 #. column title in the download list in the download list
+#. column title: the short form of the word Number (never the negative No): it counts the rows shown, 1, 2, 3...; use your language's usual short form (German: Nr., Russian: №)
+column	No.	No.
+#. column title in the download list in the download list
 #. column title: how many peers a torrent is connected to now (seeders and leechers)
 column	Peers	Peers
 #. column title in the download list in the download list
@@ -9649,6 +9764,9 @@ extension	All qualities and subtitles...	All qualities and subtitles...
 #. text in the browser extension
 #. button after popup_access in the toolbar button's popup: the browser then asks the user to let the extension read every web site (its access to their pages, cookies and downloads)
 extension	Allow on all sites	Allow on all sites
+#. text in the browser extension
+#. name of the Alt key (Option on a Mac) in the popup's hint; the app's Options → General → Keys chooses it
+extension	Alt	Alt
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 extension	Another Mister Download Manager (a server)	Another Mister Download Manager (a server)
@@ -9727,6 +9845,12 @@ extension	Copy link	Copy link
 #. text in the browser extension
 #. in the menu under the download button over a video: finding the video's qualities failed; the app's own explanation follows on the next line
 extension	Could not look it up	Could not look it up
+#. text in the browser extension
+#. name of the Ctrl key in the popup's hint; the app's Options → General → Keys chooses it
+extension	Ctrl	Ctrl
+#. text in the browser extension
+#. name of the Delete key (Del on some keyboards) in the popup's hint; the app's Options → General → Keys chooses it
+extension	Del/Delete	Del/Delete
 #. text in the browser extension
 #. button of the question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): deletes the file; verb
 extension	Delete	Delete
@@ -9839,8 +9963,9 @@ extension	Hide on this video	Hide on this video
 #. Option in the toolbar button's popup: while a web page is in full screen, the Download video button over its videos stays hidden
 extension	Hide the download button in full screen	Hide the download button in full screen
 #. text in the browser extension
-#. hint in the toolbar button's popup; Alt is the keyboard key
-extension	Hold Alt while clicking a link to let the browser download it.	Hold Alt while clicking a link to let the browser download it.
+#. hint in the toolbar button's popup; $key$ is the keyboard key held while clicking a link (Alt by default, set in the app's Options → General → Keys)
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+extension	Hold {key} while clicking a link to let the browser download it.	Hold {key} while clicking a link to let the browser download it.
 #. text in the browser extension
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
 extension	How to fix it	How to fix it
@@ -10154,6 +10279,9 @@ extension	Settings	Settings
 #. the trailing ... means it is still going on: keep it
 extension	Share...	Share...
 #. text in the browser extension
+#. name of the Shift key in the popup's hint; the app's Options → General → Keys chooses it
+extension	Shift	Shift
+#. text in the browser extension
 #. button on the download button over a video after a download was added: shows that download in the app's window; verb; very short
 #. name of the row of filters in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) (All, Running, Done, Failed), read by screen readers; verb
 #. label read by screen readers for the row of chips (All, Video, Audio only) that filters the list of qualities in the menu of the download button over a video; a verb, short
@@ -10275,6 +10403,9 @@ extension	This system can't do that.	This system can't do that.
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app is too old to list its downloads here
 extension	This version can't list its downloads here yet.	This version can't list its downloads here yet.
+#. text in the browser extension
+#. command in the menu of the download button over a video, shown when the site has a picture of the video (its thumbnail, its cover): saves only that picture (as a .jpg file), no video and no sound, without opening the app's window; also the short name of that download shown on the button afterwards
+extension	Thumbnail only	Thumbnail only
 #. text in the browser extension
 #. button on the download button over a video when it is off on this web site: turns it on again here; verb; very short
 extension	Turn on	Turn on
@@ -10552,6 +10683,7 @@ menu	&Stop Download	&Stop Download
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&System font	&System font
 #. menu command in the main window
+#. View menu: a check item: MDM's icon in the notification area (system tray) shows
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	&Tray icon	&Tray icon
 #. menu command in the main window
@@ -10801,6 +10933,8 @@ menu	Luna	Luna
 #. the window menu (a right-click on the title bar)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Ma&ximize	Ma&ximize
+#. menu command in the main window
+menu	MDM crashed inside the graphics driver with it	MDM crashed inside the graphics driver with it
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Apple's), usually kept as is
 menu	Metal	Metal
@@ -11127,3 +11261,170 @@ unit	{n} MB/sec	{n} MB/sec
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 unit	{n} Mbit/s	{n} Mbit/s
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the button that says yes
+updater	Agree	Agree
+#. text in android/selfupdate.rs
+#. Android's updater: Android's own window asks whether to update
+updater	Android asks you to confirm	Android asks you to confirm
+#. text in android/selfupdate.rs
+#. why Android's update stopped, Android giving no reason
+updater	Android couldn't install the update.	Android couldn't install the update.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {why} Android's own message, in English
+updater	Android couldn't install the update: {why}	Android couldn't install the update: {why}
+#. text in android/selfupdate.rs
+#. Android's updater: the person came back from Android's page without allowing it
+updater	Android doesn't let the app install its update yet	Android doesn't let the app install its update yet
+#. text in android/selfupdate.rs
+#. Android's updater: Android must allow MDM to install apps first
+updater	Android needs your permission first	Android needs your permission first
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	Android waited too long for your answer. Try again.	Android waited too long for your answer. Try again.
+#. text in android/selfupdate.rs
+#. Android's updater: the downloaded file is being checked before it's installed
+#. the trailing ... means it is still going on: keep it
+updater	Checking the download...	Checking the download...
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the button that says no
+updater	Don't agree	Don't agree
+#. text in android/selfupdate.rs
+#. Android's updater, on mobile data, the size not known: the question's title
+updater	Download the update on this connection?	Download the update on this connection?
+#. text in android/selfupdate.rs
+#. Android's updater, on mobile data: the question's title; {size} the download's size ("92.10 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+updater	Download {size} on this connection?	Download {size} on this connection?
+#. text in android/selfupdate.rs
+#. Android's updater: the new version is being downloaded; {version} its number
+#. {version} = a version number (keep the braces as they are)
+updater	Downloading version {version}	Downloading version {version}
+#. text in android/selfupdate.rs
+#. Android's updater: the update is ready, but downloads run
+updater	Downloads are running	Downloads are running
+#. text in android/selfupdate.rs
+#. Android's updater: what else the person can do when they don't want to give the permission
+updater	If you'd rather not, cancel and get the new version from GitHub.	If you'd rather not, cancel and get the new version from GitHub.
+#. text in android/selfupdate.rs
+#. Android's updater: the button that installs the update without waiting for the downloads
+updater	Install now	Install now
+#. text in android/selfupdate.rs
+#. Android's updater: the choice between waiting for the downloads and installing now
+updater	Installing closes the app. The update can wait until they finish. If you install it now, they're paused, and go on when you open the app again.	Installing closes the app. The update can wait until they finish. If you install it now, they're paused, and go on when you open the app again.
+#. text in android/selfupdate.rs
+#. Android's updater: where the new version comes from
+updater	It comes from Mister Download Manager's page on GitHub.	It comes from Mister Download Manager's page on GitHub.
+#. text in android/selfupdate.rs
+#. Android's updater, while the update waits for the downloads
+updater	It's installed when they finish and the app is open.	It's installed when they finish and the app is open.
+#. text in android/selfupdate.rs
+#. Android's updater: asking GitHub for the new version's size and checksum
+#. the trailing ... means it is still going on: keep it
+updater	Looking at the new version...	Looking at the new version...
+#. text in android/selfupdate.rs
+#. Android's updater, once the update is in; {version} the version it is now
+#. {version} = a version number (keep the braces as they are)
+updater	Mister Download Manager was updated to version {version}.	Mister Download Manager was updated to version {version}.
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: what the person agrees to
+updater	Mister Download Manager will download its new versions from its page on GitHub and install them. Each time, you start it, and Android asks you before anything is installed.	Mister Download Manager will download its new versions from its page on GitHub and install them. Each time, you start it, and Android asks you before anything is installed.
+#. text in android/selfupdate.rs
+#. Android's updater: what to do on Android's own page; "Allow from this source" is that page's switch, as Android names it in the reader's language
+updater	On the page Android opens for Mister Download Manager, turn on "Allow from this source", then come back.	On the page Android opens for Mister Download Manager, turn on "Allow from this source", then come back.
+#. text in phoneupdate.rs
+#. Android's updater: opens the version's page on GitHub, where its files are
+updater	Open its page on GitHub	Open its page on GitHub
+#. text in android/selfupdate.rs
+#. Android's updater: the button that opens Android's page where MDM is allowed to install apps
+updater	Open settings	Open settings
+#. text in android/selfupdate.rs
+#. Android's updater: Android's installer is about to ask
+#. the trailing ... means it is still going on: keep it
+updater	Opening Android's installer...	Opening Android's installer...
+#. text in phoneupdate.rs
+#. Android's updater: the notice's button, which opens the page of the new version
+updater	See the update	See the update
+#. text in phoneupdate.rs
+#. Android's updater: this version isn't offered again; the next one is
+updater	Skip this version	Skip this version
+#. text in android/selfupdate.rs
+#. Android's updater: the notification's text once the update is in, under "Mister Download Manager was updated to version {version}."
+updater	Tap to open it.	Tap to open it.
+#. text in android/selfupdate.rs
+#. Android's updater: what happens once the person confirms in Android's window
+updater	The app closes while it's updated. Open it again after that.	The app closes while it's updated. Open it again after that.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	The downloaded file is damaged, so it was deleted. Try again.	The downloaded file is damaged, so it was deleted. Try again.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	The downloaded file isn't newer than the version you have, so it was deleted.	The downloaded file isn't newer than the version you have, so it was deleted.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	The downloaded file isn't this edition of Mister Download Manager, so it was deleted.	The downloaded file isn't this edition of Mister Download Manager, so it was deleted.
+#. text in android/selfupdate.rs
+#. why Android's update stopped: Android puts an app over another only when the same publisher signed both
+updater	The new version and your copy are signed by different publishers, so Android can't update one with the other. A copy from an app store, such as F-Droid, is updated there.	The new version and your copy are signed by different publishers, so Android can't update one with the other. A copy from an app store, such as F-Droid, is updated there.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {why} what went wrong with the network
+updater	The new version couldn't be downloaded: {why}	The new version couldn't be downloaded: {why}
+#. text in android/selfupdate.rs
+#. why Android's update stopped: Google's Play Protect, a phone maker's check or a company's administrator refused it
+updater	The phone blocked the installation. Play Protect, the phone's maker or its administrator can do that: look in the phone's security settings.	The phone blocked the installation. Play Protect, the phone's maker or its administrator can do that: look in the phone's security settings.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	The release on GitHub has no file for Android yet. Try again later.	The release on GitHub has no file for Android yet. Try again later.
+#. text in android/selfupdate.rs
+#. Android's updater: the update waits for the downloads
+updater	The update waits for your downloads	The update waits for your downloads
+#. text in android/selfupdate.rs
+#. Android's updater: the update stopped; the reason is under it
+updater	The update wasn't installed	The update wasn't installed
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	There isn't enough free space on the phone. Make some room, then try again.	There isn't enough free space on the phone. Make some room, then try again.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {size} the free space it needs ("300.00 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+updater	There isn't enough free space: {size} is needed. Make some room, then try again.	There isn't enough free space: {size} is needed. Make some room, then try again.
+#. text in android/selfupdate.rs
+#. Android's updater: the copy came from an app store (F-Droid, IzzyOnDroid...); {store} its name
+updater	This copy was installed with {store}. This update comes from Mister Download Manager's page on GitHub instead.	This copy was installed with {store}. This update comes from Mister Download Manager's page on GitHub instead.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+updater	This phone can't run the new version.	This phone can't run the new version.
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the question's title
+updater	Update from GitHub?	Update from GitHub?
+#. text in android/selfupdate.rs; text in phoneupdate.rs
+#. Android's updater: a newer version of MDM is out; {version} its number
+#. {version} = a version number (keep the braces as they are)
+updater	Version {version} is available	Version {version} is available
+#. text in phoneupdate.rs
+#. Android's updater: the new version was published, its Android file comes a little later; {version} its number
+#. {version} = a version number (keep the braces as they are)
+updater	Version {version} is out, but its file for Android isn't on GitHub yet. Try again later.	Version {version} is out, but its file for Android isn't on GitHub yet. Try again later.
+#. text in android/selfupdate.rs
+#. Android's updater: Android's own page is open, where the person allows MDM to install apps
+#. the trailing ... means it is still going on: keep it
+updater	Waiting for Android's permission...	Waiting for Android's permission...
+#. text in phoneupdate.rs
+#. Android's updater: opens the new version's page, with the list of changes
+updater	What's new	What's new
+#. text in android/selfupdate.rs
+#. Android's updater: the button that installs the update once the downloads finish
+updater	When they finish	When they finish
+#. text in android/selfupdate.rs
+#. why Android's update stopped: the person said no in Android's window
+updater	You cancelled the installation. The new version is still ready to install.	You cancelled the installation. The new version is still ready to install.
+#. text in android/selfupdate.rs
+#. Android's updater, on a version the person chose to skip before
+updater	You chose to skip this version.	You chose to skip this version.
+#. text in android/selfupdate.rs
+#. Android's updater: why it asks before downloading on mobile data
+updater	You're on mobile data, or another connection that may cost money.	You're on mobile data, or another connection that may cost money.
+#. text in android/selfupdate.rs
+#. Android's updater: how much of the update is downloaded: "12.00 MB of 92.10 MB"
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+updater	{got} of {size}	{got} of {size}

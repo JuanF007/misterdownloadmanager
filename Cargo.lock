@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "accesskit"
 version = "0.25.2"
-source = "git+https://github.com/anefzaoui/accesskit.git?rev=5845050dc32367d57f2dc26e8c48e82323bfc818#5845050dc32367d57f2dc26e8c48e82323bfc818"
+source = "git+https://github.com/anefzaoui/accesskit.git?rev=720b909ce7082f12d83edd4841c18aef3c0790ef#720b909ce7082f12d83edd4841c18aef3c0790ef"
 dependencies = [
  "uuid",
 ]
@@ -13,7 +13,7 @@ dependencies = [
 [[package]]
 name = "accesskit_android"
 version = "0.9.1"
-source = "git+https://github.com/anefzaoui/accesskit.git?rev=5845050dc32367d57f2dc26e8c48e82323bfc818#5845050dc32367d57f2dc26e8c48e82323bfc818"
+source = "git+https://github.com/anefzaoui/accesskit.git?rev=720b909ce7082f12d83edd4841c18aef3c0790ef#720b909ce7082f12d83edd4841c18aef3c0790ef"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -38,7 +38,7 @@ dependencies = [
 [[package]]
 name = "accesskit_consumer"
 version = "0.39.2"
-source = "git+https://github.com/anefzaoui/accesskit.git?rev=5845050dc32367d57f2dc26e8c48e82323bfc818#5845050dc32367d57f2dc26e8c48e82323bfc818"
+source = "git+https://github.com/anefzaoui/accesskit.git?rev=720b909ce7082f12d83edd4841c18aef3c0790ef#720b909ce7082f12d83edd4841c18aef3c0790ef"
 dependencies = [
  "accesskit",
  "hashbrown 0.17.1",
@@ -93,12 +93,12 @@ dependencies = [
 [[package]]
 name = "accesskit_windows"
 version = "0.35.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "498668b90da9995302a0055aaecad4756932333da2ddef6baee1c00844c430fc"
+source = "git+https://github.com/anefzaoui/accesskit.git?rev=720b909ce7082f12d83edd4841c18aef3c0790ef#720b909ce7082f12d83edd4841c18aef3c0790ef"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
  "hashbrown 0.17.1",
+ "log",
  "static_assertions",
  "windows",
  "windows-core",
@@ -5351,6 +5351,7 @@ dependencies = [
  "flate2",
  "futures",
  "hex",
+ "image",
  "lzma-rs",
  "mdm-engine",
  "mdm-ipc",
@@ -10479,7 +10480,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "git+https://github.com/anefzaoui/winit.git?rev=1743232236b0f92a95b87f016f59385e64690e71#1743232236b0f92a95b87f016f59385e64690e71"
+source = "git+https://github.com/anefzaoui/winit.git?rev=6c8710c37be625b59ed8906b98783d44c7408dd3#6c8710c37be625b59ed8906b98783d44c7408dd3"
 dependencies = [
  "ahash",
  "android-activity",

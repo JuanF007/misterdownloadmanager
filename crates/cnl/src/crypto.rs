@@ -58,7 +58,9 @@ pub(crate) fn lines(text: &str) -> Vec<String> {
     let mut inside = 0;
     let links: Vec<String> = text
         .split(['\r', '\n'])
-        .map(|l| l.trim_matches(|c: char| c == '\0' || c.is_whitespace()))
+        // The padding left at the end: zeros as documented, or PKCS#7's bytes (1 to 16), which
+        // common libraries add by themselves.
+        .map(|l| l.trim_matches(|c: char| c.is_control() || c.is_whitespace()))
         .filter(|l| {
             url::Url::parse(l).is_ok_and(|u| {
                 let web = matches!(u.scheme(), "http" | "https" | "ftp");
@@ -158,6 +160,15 @@ mod tests {
         let t = "http://a.example/1\r\n\nhttps://b.example/2\nnot a link\nhttp://a.example/1\0\0";
         assert_eq!(lines(t), vec!["http://a.example/1", "https://b.example/2"]);
         assert_eq!(base64("aGVs\nbG8"), Some(b"hello".to_vec()));
+        // Padded as OpenSSL does by default.
+        for n in 1..=16u8 {
+            let pad = char::from(n).to_string().repeat(n.into());
+            assert_eq!(
+                lines(&format!("http://a.example/1\nhttp://a.example/2{pad}")),
+                vec!["http://a.example/1", "http://a.example/2"],
+                "{n}"
+            );
+        }
     }
 
     #[test]

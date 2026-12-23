@@ -151,8 +151,8 @@ node tools/extension/test.mjs
 ```
 
 The pull request's description ends with a `Verified:` line (how you ran the change) and a
-`Not verified:` line (what you couldn't check); a change users see adds its ROADMAP.md line and
-its changelog entry (below), and a change people can see shows its [screenshots](#screenshots).
+`Not verified:` line (what you couldn't check); a change users see adds its roadmap line and
+its changelog entry (a small file each, below), and a change people can see shows its [screenshots](#screenshots).
 CI checks these (`tools/ci/pr_body.py`).
 
 ### Changelog entries
@@ -177,6 +177,26 @@ in; `python tools/release/changelog.py check` checks every entry (CI does too, w
 the entries in its `[Unreleased]` section. Within a section, entries follow their files' names. A
 release moves them all into its own section of CHANGELOG.md and deletes the files
 ([RELEASING.md](RELEASING.md)).
+
+### Roadmap lines
+
+The change's line in [ROADMAP.md](ROADMAP.md) is a small file too, in [`roadmap/`](roadmap) and
+named the same way (`roadmap/fix-video-names.md`). It holds a heading that says where the line
+goes (`### Done`, `### Being built`, `### Bugs being looked into`, `### Planned: Downloads` or
+`### Planned: Look and performance`) and one entry that ends with its issue's link:
+
+```markdown
+### Done
+
+- Videos saved from a page are named after the page's title
+  ([#123](https://github.com/anefzaoui/misterdownloadmanager/issues/123))
+```
+
+When ROADMAP.md already has the item (as planned, for example), a line `Replaces: <its first
+words>` above the entry moves it. `python tools/release/roadmap.py new Done` writes the file for
+your branch, and `python tools/release/roadmap.py check` checks it;
+[roadmap/README.md](roadmap/README.md) has the rest. A pull request that already edits ROADMAP.md
+itself stays valid: nothing to redo.
 
 Keep changes focused and match the code around them. A few rules hold everywhere:
 
@@ -225,29 +245,15 @@ pull request that changes the crates they read through, and for longer every wee
 The interface is in every language Windows 11 offers. The catalogs in [`i18n/`](i18n) were made
 by machine translation, and each machine row waits for a native speaker.
 
-**Translate in your browser on Weblate:**
-<https://hosted.weblate.org/projects/mister-download-manager/>. Sign in, pick your language, and
-work through the strings not approved yet: a machine translation shows as *Translated*, waiting
-for review, and a translation a person checked shows as *Approved*. Fix the text if it needs it
-and save it. Approving a machine translation without changing it is kept on Weblate, but isn't
-carried back to the catalogs yet (their row keeps its `#, machine` line); that is still to come.
-Keep `{placeholders}` and the one `&` (the keyboard shortcut letter);
-Weblate's checks warn when one goes missing. Weblate sends your work here as a pull request, and
-a workflow puts it into the catalogs (`tools/i18n/po.py`), so nothing else is needed from you.
-
-**Or edit the catalogs in a pull request**, if you prefer:
+**To fix a translation**, edit its catalog in a pull request:
 
 1. Open `i18n/<code>.tsv` (the codes are in [`i18n/languages.tsv`](i18n/languages.tsv)).
 2. Fix the translation in the row's third column and delete its `#, machine` line.
 3. Keep `{placeholders}` and the one `&` (the keyboard shortcut letter) as they are.
-4. Run `python tools/i18n/po.py export`: it writes Weblate's copy of the catalogs
-   (`i18n/po/<code>.po`), which CI checks against them.
 
 A row without its `#, machine` line is yours from then on: `tools/i18n/translate.py` never sends
 it to machine translation again, and CI (`tools/i18n/reviewed_guard.py`) fails any pull request
-that drops it or marks it `#, machine` again. A text you change on Weblate loses its `#, machine`
-line the same way. A row you mark *Needs editing* on Weblate (a machine one too) gets a
-`#, fuzzy` line instead: a person's row, waiting for another look.
+that drops it or marks it `#, machine` again.
 
 `cargo test -p mdm-app every_catalog` checks every catalog. To see whether your texts fit, set
 `MDM_FIT_AUDIT` to a file and take the screenshots in your language

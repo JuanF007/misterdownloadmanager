@@ -30,7 +30,8 @@ section, entries follow their files' names (letters' case ignored), so a name ne
 than its place. One change per file; another change gets a file of its own (`<branch>-2.md`).
 
 tools/android/release-meta.mjs reads the fragments the same way (Node only); both are tested
-against tools/release/changelog-cases.json. Standard library only, Python 3.10 or later.
+against tools/release/changelog-cases.json. tools/release/roadmap.py reads the roadmap's files
+(roadmap/) with this file's reader: a `Kind` says what differs. Standard library only, Python 3.10 or later.
 Tests: tools/release/tests/test_changelog.py.
 """
 
@@ -65,29 +66,43 @@ class FragmentError(ValueError):
 
 
 @dataclass(frozen=True)
+class Kind:
+    """A folder of fragments: the changelog's, or the roadmap's (roadmap.py)."""
+    folder: str
+    page: str                   # what its entries end up in, for messages
+    sections: tuple[str, ...]
+    replaces: bool = False      # a `Replaces: <words>` line may stand before the entry
+
+
+CHANGES = Kind(FOLDER, "the changelog", SECTIONS)
+REPLACES = re.compile(r"Replaces:[ \t]*(.*?)[ \t]*")
+
+
+@dataclass(frozen=True)
 class Fragment:
     name: str      # the file's name in changes/
     section: str   # one of SECTIONS
     entry: str     # "- ..." with its indented lines, no trailing newline
+    replaces: str = ""  # the first words of the item it replaces (the roadmap's only)
 
 
 def sort_key(name: str) -> tuple[str, str]:
     return (name.lower(), name)
 
 
-def fix_hint() -> str:
-    return f"one of {', '.join('`### ' + s + '`' for s in SECTIONS)}"
+def fix_hint(kind: Kind = CHANGES) -> str:
+    return f"one of {', '.join('`### ' + s + '`' for s in kind.sections)}"
 
 
-def parse_fragment(name: str, text: str) -> Fragment:
+def parse_fragment(name: str, text: str, kind: Kind = CHANGES) -> Fragment:
     """A fragment's section and entry, or FragmentError saying what is wrong and where."""
-    where = f"{FOLDER}/{name}"
+    where = f"{kind.folder}/{name}"
     if name in NOT_FRAGMENTS:
         raise FragmentError(f"{where}: not a fragment")
     if not NAME.fullmatch(name):
         raise FragmentError(
             f"{where}: a fragment's name is letters, digits, `.`, `_` and `-`, ending in `.md` "
-            "(the branch's name, `/` written `-`: changes/fix-video-names.md)")
+            f"(the branch's name, `/` written `-`: {kind.folder}/fix-video-names.md)")
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     if lines and lines[0].startswith("﻿"):
         lines[0] = lines[0][1:]
@@ -95,25 +110,34 @@ def parse_fragment(name: str, text: str) -> Fragment:
     while i < len(lines) and not lines[i].strip():
         i += 1
     if i == len(lines):
-        raise FragmentError(f"{where}: empty; a fragment is its section's heading ({fix_hint()}) "
+        raise FragmentError(f"{where}: empty; a fragment is its section's heading ({fix_hint(kind)}) "
                             "and the entry under it")
     m = HEADING.match(lines[i])
     if not m:
         raise FragmentError(f"{where}:{i + 1}: a fragment starts with its section's heading, "
-                            f"{fix_hint()}; found `{lines[i].strip()[:60]}`")
+                            f"{fix_hint(kind)}; found `{lines[i].strip()[:60]}`")
     section = m.group(2)
-    if len(m.group(1)) != 3 or section not in SECTIONS:
-        raise FragmentError(f"{where}:{i + 1}: `{lines[i].strip()[:60]}` isn't a section the "
-                            f"changelog has: {fix_hint()}")
+    if len(m.group(1)) != 3 or section not in kind.sections:
+        raise FragmentError(f"{where}:{i + 1}: `{lines[i].strip()[:60]}` isn't a section "
+                            f"{kind.page} has: {fix_hint(kind)}")
     i += 1
     while i < len(lines) and not lines[i].strip():
         i += 1
+    replaces = ""
+    if kind.replaces and i < len(lines) and (m := REPLACES.fullmatch(lines[i])):
+        replaces = m.group(1)
+        if not replaces:
+            raise FragmentError(f"{where}:{i + 1}: `Replaces:` names no item; write the first "
+                                "words of the item this entry takes the place of")
+        i += 1
+        while i < len(lines) and not lines[i].strip():
+            i += 1
     if i == len(lines):
         raise FragmentError(f"{where}: `### {section}` and no entry under it; write the change "
-                            "as the changelog will show it, a line starting with `- `")
+                            f"as {kind.page} will show it, a line starting with `- `")
     if not lines[i].startswith("- ") or not lines[i][2:].strip():
         raise FragmentError(f"{where}:{i + 1}: the entry is a line starting with `- ` and its "
-                            f"text, as the changelog shows it; found `{lines[i].strip()[:60]}`")
+                            f"text, as {kind.page} shows it; found `{lines[i].strip()[:60]}`")
     body = [lines[i]]
     i += 1
     for j in range(i, len(lines)):
@@ -124,7 +148,7 @@ def parse_fragment(name: str, text: str) -> Fragment:
             body.append(line)
         elif line.startswith("- "):
             raise FragmentError(f"{where}:{j + 1}: a second entry; one change per file (put this "
-                                f"one in a file of its own, such as {FOLDER}/<branch>-2.md)")
+                                f"one in a file of its own, such as {kind.folder}/<branch>-2.md)")
         elif HEADING.match(line):
             raise FragmentError(f"{where}:{j + 1}: a second heading; a fragment has one section "
                                 "and one entry (another section's change goes in a file of its own)")
@@ -135,11 +159,11 @@ def parse_fragment(name: str, text: str) -> Fragment:
         body.pop()
     # Past the trailing blank lines, a blank line inside the entry is followed by an indented
     # one (anything else failed above), so the entry stays one list item.
-    return Fragment(name, section, "\n".join(body))
+    return Fragment(name, section, "\n".join(body), replaces)
 
 
-def fragment_paths(root: Path) -> list[Path]:
-    folder = root / FOLDER
+def fragment_paths(root: Path, kind: Kind = CHANGES) -> list[Path]:
+    folder = root / kind.folder
     if not folder.is_dir():
         return []
     return sorted((p for p in folder.iterdir() if p.name not in NOT_FRAGMENTS),
@@ -151,20 +175,21 @@ def taken_names(folder: Path) -> set[str]:
     return {p.name.lower() for p in folder.iterdir()} | {name.lower() for name in NOT_FRAGMENTS}
 
 
-def read_fragments(root: Path) -> list[Fragment]:
-    """Every fragment in changes/, in order; FragmentError lists every problem at once."""
+def read_fragments(root: Path, kind: Kind = CHANGES, parse=parse_fragment) -> list[Fragment]:
+    """Every fragment in the folder, in order; FragmentError lists every problem at once."""
     out, errors = [], []
-    for p in fragment_paths(root):
+    for p in fragment_paths(root, kind):
         if p.is_dir():
-            errors.append(f"{FOLDER}/{p.name}: a folder; fragments sit directly in {FOLDER}/")
+            errors.append(f"{kind.folder}/{p.name}: a folder; fragments sit directly in "
+                          f"{kind.folder}/")
             continue
         try:
             text = p.read_bytes().decode("utf-8")
         except UnicodeDecodeError:
-            errors.append(f"{FOLDER}/{p.name}: not UTF-8 text")
+            errors.append(f"{kind.folder}/{p.name}: not UTF-8 text")
             continue
         try:
-            out.append(parse_fragment(p.name, text))
+            out.append(parse(p.name, text, kind))
         except FragmentError as e:
             errors.append(str(e))
     if errors:
@@ -401,15 +426,16 @@ def branch_name(root: Path) -> str:
     return "" if name in ("", "HEAD", "main") else name
 
 
-def new(root: Path, section: str, name: str = "") -> Path:
-    match = [s for s in SECTIONS if s.lower() == section.lower()]
+def new(root: Path, section: str, name: str = "", kind: Kind = CHANGES,
+        replaces: str = "") -> Path:
+    match = [s for s in kind.sections if s.lower() == section.lower()]
     if not match:
-        raise FragmentError(f"no section {section!r}: {', '.join(SECTIONS)}")
+        raise FragmentError(f"no section {section!r}: {', '.join(kind.sections)}")
     base = name or branch_name(root)
     if not base:
         raise FragmentError("on main or no branch: give the fragment a name with --name")
     base = base[:-3] if base.endswith(".md") else base
-    folder = root / FOLDER
+    folder = root / kind.folder
     folder.mkdir(exist_ok=True)
     taken = taken_names(folder)
     file, n = f"{base}.md", 2
@@ -418,7 +444,8 @@ def new(root: Path, section: str, name: str = "") -> Path:
     if not NAME.fullmatch(file):
         raise FragmentError(f"{file}: letters, digits, `.`, `_` and `-` only")
     p = folder / file
-    p.write_bytes(f"### {match[0]}\n\n- \n".encode("utf-8"))
+    named = f"Replaces: {replaces}\n\n" if replaces else ""
+    p.write_bytes(f"### {match[0]}\n\n{named}- \n".encode("utf-8"))
     return p
 
 

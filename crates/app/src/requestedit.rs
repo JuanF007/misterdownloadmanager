@@ -5,15 +5,15 @@
 
 use egui::{Pos2, Ui, vec2};
 use mdm_ipc::siterules::{self, HeaderError};
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, USER_AGENT};
 
 use crate::model::OwnRequest;
 use crate::winui::{self, LIGHT_DISABLED, LIGHT_TEXT, r};
 
-/// Headers a site rule or a download's own settings add (#1778): each replaces the one of its
-/// name. A User-Agent among them goes to `agent` instead (the engine sends the download's
-/// User-Agent on each of its connections, the browser-like one too). One the engine couldn't send
-/// (a hand-edited file) is left out.
+/// Headers a download's own settings add (#1778): each replaces the one of its name. A
+/// User-Agent among them goes to `agent` instead (the engine sends the download's User-Agent on
+/// each of its connections, the browser-like one too). One the engine couldn't send (a
+/// hand-edited file) is left out.
 pub fn add_headers(headers: &mut HeaderMap, agent: &mut Option<String>, list: &[(String, String)]) {
     for (name, value) in list {
         if name.eq_ignore_ascii_case("user-agent") {
@@ -35,8 +35,8 @@ pub fn add_headers(headers: &mut HeaderMap, agent: &mut Option<String>, list: &[
     }
 }
 
-/// `agent` chosen by the user (a site rule's, a download's own): sent as it is, never another
-/// in its place (no fallback to MDM's former or own name when a site refuses it).
+/// `agent` chosen by the user: sent as it is, never another in its place (no fallback to MDM's
+/// former or own name when a site refuses it).
 pub fn choose_agent(opts: &mut mdm_engine::Options, agent: String) {
     opts.speak_as(agent);
     opts.agent_fallback = None;
@@ -55,7 +55,21 @@ pub fn apply_own(
 ) {
     let mut agent = None;
     add_headers(headers, &mut agent, &own.headers);
-    if let Some(agent) = own.user_agent.clone().or(agent) {
+    let agent = own.user_agent.clone().or(agent);
+    // Before the site rules' of the same names, wherever the download goes.
+    if let Some(rules) = &mut opts.rule_headers {
+        for (name, _) in &own.headers {
+            if let Ok(name) = HeaderName::from_bytes(name.as_bytes())
+                && name != USER_AGENT
+            {
+                rules.keep_own(name);
+            }
+        }
+        if agent.is_some() {
+            rules.keep_own(USER_AGENT);
+        }
+    }
+    if let Some(agent) = agent {
         choose_agent(opts, agent);
     }
     if let Some(n) = own.connections {

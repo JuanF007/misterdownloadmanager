@@ -49,6 +49,12 @@ The tray menu also has **Add new download**, **Add batch download**, **Add batch
 clipboard**, the **Speed Limiter**, the
 **Scheduler**, the main download queue and **Options**.
 
+## No icon, if you'd rather
+
+The version after 0.6.1 can run without its icon: untick **View → Tray icon**, or **Show the icon in
+the notification area** in **Options → General**. Closing the window still keeps MDM running if you
+chose that, with nothing to click: start MDM again and its window is back.
+
 ## Never over your game or your slides
 
 While a full-screen game, a film or a presentation is on, or the screen is locked,

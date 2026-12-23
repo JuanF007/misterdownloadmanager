@@ -186,7 +186,25 @@
     "message": "Проширењу није дозвољено да чита овај сајт (приступ сајту прегледача)."
   },
   "popup_alt": {
-    "message": "Држите Alt док кликћете на везу да би је прегледач преузео."
+    "message": "Држите $key$ док кликћете на везу да би је прегледач преузео.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Медији на овој страници"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Само титлови"
+  },
+  "video_thumb_only": {
+    "message": "Само сличица"
   },
   "video_failed": {
     "message": "Mister Download Manager није инсталиран или није покренут"

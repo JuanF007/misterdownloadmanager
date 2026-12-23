@@ -148,6 +148,43 @@ fn the_declared_video_is_looked_up_and_downloaded() {
     assert_eq!(file.file_name().unwrap().to_string_lossy(), "The Film.mp4");
 }
 
+/// A page whose declared video is gone (404, 410) still has the one yt-dlp found on it; one its
+/// server refuses (403) is told as it is.
+#[test]
+#[ignore]
+fn a_declared_video_that_is_gone_leaves_the_pages_own() {
+    let exe = std::path::PathBuf::from(std::env::var("MDM_TEST_YTDLP").expect("MDM_TEST_YTDLP"));
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let lab = rt.block_on(LabServer::start(Config::default())).unwrap();
+    let page = |status: u16| {
+        let film = format!("/gen/2M/film.mp4?seed=3&inline=1&refuse={status}");
+        lab.url(&format!("/declared?film={}", urlencode(&film)))
+    };
+    let reader = mdm_tools::streams::Engine {
+        handle: rt.handle().clone(),
+        opts: Default::default(),
+    };
+    for status in [404, 410] {
+        let at = lab.log().len();
+        let (looked, declared) = look_up(&exe, &rt, &page(status));
+        let (title, formats) = video(&looked);
+        println!("{status}: {title} {formats:?}");
+        assert_eq!(declared, None, "{status}");
+        assert!(!formats.is_empty(), "{status}");
+        assert!(
+            lab.log()
+                .iter()
+                .skip(at)
+                .any(|e| e.path == "/gen/2M/film.mp4" && e.status == status),
+            "{status}: the declared video was asked for"
+        );
+    }
+    let refused = declared::look_up(&exe, &page(403), &FromBrowser::default(), &reader);
+    let error = refused.err().expect("the refusal").to_string();
+    println!("403: {error}");
+    assert!(error.contains("HTTP Error 403"), "{error}");
+}
+
 /// `s` %-encoded as a query's value.
 fn urlencode(s: &str) -> String {
     percent_encoding::utf8_percent_encode(s, percent_encoding::NON_ALPHANUMERIC).to_string()

@@ -225,16 +225,28 @@ pub type Slot = Arc<Mutex<Option<Result<Found, String>>>>;
 /// goes wrong, even a panic in the check, lands there as a failed check (#1123): the slot never
 /// stays empty, which would leave Check for updates waiting for good.
 pub fn check(rt: &tokio::runtime::Handle, ctx: &egui::Context) -> Slot {
-    check_against(rt, ctx, VERSION)
+    check_against(rt, ctx, VERSION, None)
+}
+
+/// [`check`] by Android's own updater (android/selfupdate.rs): against the package's version,
+/// from a test's `feed` when it took one.
+#[cfg(self_update)]
+pub fn check_from(rt: &tokio::runtime::Handle, ctx: &egui::Context, feed: Option<String>) -> Slot {
+    check_against(rt, ctx, shown_version(), feed)
 }
 
 /// [`check`] against `current` instead of this copy's version: a Windows 7 copy's offer to switch
 /// to the regular build (`Updates::switch`) takes the latest release even when it is this
 /// version.
-fn check_against(rt: &tokio::runtime::Handle, ctx: &egui::Context, current: &'static str) -> Slot {
+fn check_against(
+    rt: &tokio::runtime::Handle,
+    ctx: &egui::Context,
+    current: &'static str,
+    feed: Option<String>,
+) -> Slot {
     let slot: Slot = Arc::new(Mutex::new(None));
     let (out, ctx) = (slot.clone(), ctx.clone());
-    let task = rt.spawn(latest(current));
+    let task = rt.spawn(latest(current, feed));
     rt.spawn(async move {
         let res = settled(task.await);
         *out.lock()
@@ -261,14 +273,14 @@ struct Sources {
     raw: String,
 }
 
-async fn latest(current: &str) -> Result<Found, String> {
+async fn latest(current: &str, feed: Option<String>) -> Result<Found, String> {
     // MDM_UPDATE_FEED: another address for the latest release (tests of Update now, as
     // MDM_DATA_DIR is for a separate list); MDM_UPDATE_WEB and MDM_UPDATE_RAW: other addresses
     // for GitHub's pages and files (tests of the way around the API's rate limit: the lab
     // server's fake GitHub, `/gh/web` and `/gh/raw`).
     let var = |name: &str, default: &str| std::env::var(name).unwrap_or_else(|_| default.into());
     let sources = Sources {
-        feed: var("MDM_UPDATE_FEED", LATEST),
+        feed: feed.unwrap_or_else(|| var("MDM_UPDATE_FEED", LATEST)),
         web: var("MDM_UPDATE_WEB", mdm_tools::github::WEB),
         raw: var("MDM_UPDATE_RAW", mdm_tools::github::RAW),
     };
@@ -368,6 +380,8 @@ async fn from_pages(
     };
     let mut names = vec!["SHA256SUMS.txt".to_owned(), "SHA256SUMS.txt.sig".to_owned()];
     names.extend(install.assets(version));
+    #[cfg(self_update)]
+    names.extend(crate::android::selfupdate::files_of(version));
     let mut assets = Vec::new();
     for name in names {
         let url = github::download_url(&sources.web, REPO_PATH, &tag, &name);
@@ -508,7 +522,7 @@ impl Updates {
     /// of the latest release (update.rs `offers_switch`); "Not now" leaves this copy as it is.
     pub fn switch(rt: &tokio::runtime::Handle, ctx: &egui::Context) -> Self {
         Updates {
-            slot: Some(check_against(rt, ctx, "0.0.0")),
+            slot: Some(check_against(rt, ctx, "0.0.0", None)),
             result: None,
             job: None,
             status: None,
@@ -918,16 +932,26 @@ impl Updates {
     }
 }
 
-/// Release notes (Markdown) as plain lines: headings, bullets, emphasis marks and link
-/// addresses dropped (a link keeps its text). A paragraph or bullet wrapped over several lines
-/// in the Markdown is one line again (the box wraps it to its own width).
+/// Release notes (Markdown) as plain lines: headings, bullets, emphasis marks, link addresses
+/// and the full list's `<details>` tags dropped (a link keeps its text, the list its title). A
+/// paragraph or bullet wrapped over several lines in the Markdown is one line again (the box
+/// wraps it to its own width).
 fn plain_notes(md: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut joinable = false;
     for raw in md.lines() {
         let l = raw.trim();
-        if l.is_empty() {
-            out.push(String::new());
+        // The fold a release keeps its full list in (tools/release/notes.py, #3246): its tags go,
+        // its title stays.
+        let l = l.strip_prefix("<details>").unwrap_or(l);
+        let l = (l.strip_prefix("<summary>"))
+            .and_then(|s| s.strip_suffix("</summary>"))
+            .unwrap_or(l);
+        if l.is_empty() || l == "</details>" {
+            // One empty line however many in a row (the fold's end stands between two).
+            if out.last().is_some_and(|x| !x.is_empty()) {
+                out.push(String::new());
+            }
             joinable = false;
             continue;
         }
@@ -1026,11 +1050,7 @@ impl About {
             |ui, o| {
                 let p = ui.painter().clone();
                 let ink = winui::TEXT();
-                egui::Image::from_bytes(
-                    "bytes://mdm-48.png",
-                    include_bytes!("../assets/icons/app/mdm-48.png"),
-                )
-                .paint_at(ui, winui::r(o, 16.0, 16.0, 48.0, 48.0));
+                crate::logo::paint(ui, winui::r(o, 16.0, 16.0, 48.0, 48.0));
                 winui::text(
                     &p,
                     o.x + 80.0,
@@ -1246,6 +1266,12 @@ const SHORTCUTS: [(&str, &str); 30] = [
     ),
     ("Ctrl+0", "Everything at its normal size (100%)"),
 ];
+
+/// The list's keys, as written in it (`chrome::key_label`'s test).
+#[cfg(test)]
+pub fn shortcut_keys() -> impl Iterator<Item = &'static str> {
+    SHORTCUTS.iter().map(|s| s.0)
+}
 
 /// A block of a help window for a screen reader: painted text is invisible to one on its own,
 /// and a reader reads what has the focus, so each block becomes a focusable label of its own —
@@ -1891,6 +1917,20 @@ mod tests {
         assert_eq!(
             plain_notes("Fixes for\nthe Mac.\n\n### Fixed\n\n- **Menus** did\n  nothing.\n- Paste"),
             "Fixes for the Mac.\n\nFixed\n\n• Menus did nothing.\n• Paste"
+        );
+        // The fold a release keeps its full list in (#3246), as 0.6.0's notes have it: its title
+        // stays, its tags go, and the empty lines round its end make one.
+        assert_eq!(
+            plain_notes(
+                "- New\n\n<details><summary>All 2 changes</summary>\n\n### Added\n\n- A\n- B\n\n\
+                 </details>\n\nIn full: [the log](x)"
+            ),
+            "• New\n\nAll 2 changes\n\nAdded\n\n• A\n• B\n\nIn full: the log"
+        );
+        // Its tags on lines of their own, as GitHub's own examples write them.
+        assert_eq!(
+            plain_notes("<details>\n<summary>All</summary>\n\n- A\n</details>\nEnd"),
+            "All\n\n• A\n\nEnd"
         );
     }
 

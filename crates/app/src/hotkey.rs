@@ -564,31 +564,17 @@ impl Shortcut {
         parts.join("+")
     }
 
-    /// Display text in the Options box (`Cmd` / `Option` on macOS, `Ctrl` / `Alt` elsewhere).
+    /// Display text in the Options box: the Mac's signs (⇧⌘M) on macOS, `Ctrl` / `Alt` elsewhere.
     pub fn display(self) -> String {
-        let mut parts = Vec::with_capacity(5);
-        if self.ctrl {
-            parts.push("Ctrl");
-        }
-        if self.alt {
-            parts.push(if cfg!(target_os = "macos") {
-                "Option"
-            } else {
-                "Alt"
-            });
-        }
-        if self.shift {
-            parts.push("Shift");
-        }
-        if self.cmd {
-            parts.push(if cfg!(target_os = "macos") {
-                "Cmd"
-            } else {
-                "Super"
-            });
-        }
-        parts.push(self.key.name());
-        parts.join("+")
+        self.shown(cfg!(target_os = "macos"))
+    }
+
+    fn shown(self, mac: bool) -> String {
+        shown_keys(
+            [self.ctrl, self.alt, self.shift, self.cmd],
+            self.key.name(),
+            mac,
+        )
     }
 
     /// Carbon modifier mask (`cmdKey`, `shiftKey`, `optionKey`, `controlKey`).
@@ -684,34 +670,33 @@ pub fn capture_from_egui(input: &egui::InputState) -> CaptureEvent {
     CaptureEvent::None
 }
 
-/// Live preview of held modifiers while recording (e.g. `"Cmd+Shift+..."`).
+/// Live preview of held modifiers while recording (`"Ctrl+Shift+..."`, `"⇧⌘..."` on macOS).
 pub fn pending_modifiers_preview(modifiers: egui::Modifiers) -> Option<String> {
-    let mut parts = Vec::with_capacity(4);
-    if modifiers.ctrl {
-        parts.push("Ctrl");
-    }
-    if modifiers.alt {
-        parts.push(if cfg!(target_os = "macos") {
-            "Option"
-        } else {
-            "Alt"
-        });
-    }
-    if modifiers.shift {
-        parts.push("Shift");
-    }
-    if modifiers.mac_cmd {
-        parts.push(if cfg!(target_os = "macos") {
-            "Cmd"
-        } else {
-            "Super"
-        });
-    }
-    if parts.is_empty() {
-        None
+    let held = [
+        modifiers.ctrl,
+        modifiers.alt,
+        modifiers.shift,
+        modifiers.mac_cmd,
+    ];
+    held.contains(&true)
+        .then(|| shown_keys(held, "...", cfg!(target_os = "macos")))
+}
+
+/// `key` with the modifiers `held` (Ctrl, Alt, Shift, Cmd), as this system writes them: on a Mac
+/// (`mac`) its signs, by the one function that draws the menus' (`chrome::mac_keys`).
+fn shown_keys(held: [bool; 4], key: &str, mac: bool) -> String {
+    let names = if mac {
+        ["Control", "Alt", "Shift", "Cmd"]
     } else {
-        parts.push("...");
-        Some(parts.join("+"))
+        ["Ctrl", "Alt", "Shift", "Super"]
+    };
+    let mut parts: Vec<&str> = (0..4).filter(|&i| held[i]).map(|i| names[i]).collect();
+    parts.push(key);
+    let combo = parts.join("+");
+    if mac {
+        crate::chrome::mac_keys(&combo, None)
+    } else {
+        combo
     }
 }
 
@@ -869,5 +854,22 @@ mod tests {
         assert!(Shortcut::parse("Ctrl+Shift+A").is_some());
         assert!(Shortcut::parse("Cmd+Shift+C").is_some());
         assert!(Shortcut::parse("Ctrl+Alt+V").is_some());
+    }
+
+    #[test]
+    fn a_macs_shortcut_box_shows_its_signs() {
+        let shown = |s, mac| Shortcut::parse(s).unwrap().shown(mac);
+        assert_eq!(shown("Cmd+Shift+M", true), "⇧⌘M");
+        assert_eq!(shown("Ctrl+Alt+D", true), "⌃⌥D");
+        assert_eq!(shown("Cmd+/", true), "⌘/");
+        assert_eq!(shown("Alt+Shift+PageUp", true), "⌥⇧⇞");
+        // Elsewhere as before.
+        assert_eq!(shown("Ctrl+Alt+D", false), "Ctrl+Alt+D");
+        assert_eq!(shown("Cmd+Shift+M", false), "Shift+Super+M");
+        assert_eq!(
+            shown_keys([true, false, true, false], "...", false),
+            "Ctrl+Shift+..."
+        );
+        assert_eq!(shown_keys([false, false, true, true], "...", true), "⇧⌘...");
     }
 }

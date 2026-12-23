@@ -362,8 +362,8 @@ right-to-left window.
 **Videos, galleries and torrents**
 
 - **Downloads videos** from web pages: pick the quality, the sound language, the subtitles (or
-  only the subtitles, in one click, from the window or the browser's button), a part of the
-  video, MP4 or MKV; playlists named from a template (a video opened from a playlist asks: this
+  only the subtitles, or only the thumbnail, in one click, from the window or the browser's
+  button), a part of the video, MP4 or MKV; playlists named from a template (a video opened from a playlist asks: this
   video or the whole playlist); a thumbnail as the cover
   ([how](docs/video.md)). Videos that need you signed in use your browser's cookies or a
   `cookies.txt`, which never leave your computer. **Image galleries** come with gallery-dl.
@@ -381,8 +381,10 @@ right-to-left window.
 **Many links, the way you work**
 
 - **Catches downloads from Firefox, Chrome, Edge, Brave, Opera, Vivaldi and Helium**, and gives
-  them back when MDM isn't running. **Pause on** a site, and **all the images on a page**, are in
-  the extension ([how](docs/browser-integration.md)).
+  them back when MDM isn't running; **Options → General → Keys...** chooses the key to hold while
+  clicking a link to leave that download to the browser (**Alt** by default). **Pause on** a
+  site, and **all the images on a page**, are in the extension
+  ([how](docs/browser-integration.md)).
 - **Link grabber**: sorts links into packages, lists magnet links next to web links, takes an FTP
   folder or an "Index of" page, a Hugging Face model or a GitHub release, and adds them **to the
   queue you choose**. **Batch download** is a tab of the same window ([how](docs/link-grabber.md)).
@@ -391,11 +393,13 @@ right-to-left window.
 - **Categories** by file type, each with its own folder (or **one folder for every download**), and
   a category can take files from some sites only ([how](docs/options-save-to.md#category-sites)).
 - **A list laid out your way**: columns you choose (**Save To**, **Download duration**, **Average
-  speed**), a preview pane, drag finished files out, greyed-out downloads whose file is gone
-  ([how](docs/download-list.md)). Deleted files go to the **Recycle Bin** (the Trash on macOS and
-  Linux), or for good if you ask.
+  speed**, or **No.** to number the downloads), a preview pane, drag finished files out,
+  greyed-out downloads whose file is gone ([how](docs/download-list.md)). Deleted files go to the
+  **Recycle Bin** (the Trash on macOS and Linux), or for good if you ask.
 - **Mini mode**: a small window of the running downloads that stays on top
   ([how](docs/getting-started.md#mini-mode)).
+- **Several download windows** open over each other, a step apart, with every title bar in sight, or
+  side by side in a corner of the screen ([how](docs/options-downloads.md#progress-window)).
 - **Downloads overnight** with queues and a scheduler that can wake the computer, then shut it
   down or exit MDM if you like. Drag downloads onto a queue to move them
   ([how](docs/queues-and-scheduler.md)).
@@ -410,7 +414,12 @@ right-to-left window.
 **On every device**
 
 - **On your phone**: MDM for Android has its own interface, its own browser with an ad blocker, and
-  sends videos and downloads to MDM ([docs](docs/android-browser.md)). Control MDM on your computer
+  sends videos and downloads to MDM, and link sites' Click'n'Load buttons too if you turn that on
+  (after 0.6.1; not in the Google Play version) ([docs](docs/android-browser.md)). It takes the
+  downloads of phone browsers that hand them to another app, such as Kiwi and Firefox (after 0.6.1)
+  ([how](docs/android.md#downloads-from-your-browser)). The APK from GitHub updates itself in the
+  app (after 0.6.1), and nothing is installed before you confirm ([how](docs/android.md#update-it)).
+  Control MDM on your computer
   from a phone's browser, or **Send to** another MDM on your network
   ([how](docs/remote-control.md#send-downloads-to-a-phone-or-another-computer)).
 - **On a server**: run it without a window on a NAS (Docker, Unraid) ([how](docs/server.md)).
@@ -421,7 +430,8 @@ right-to-left window.
 - **Through your VPN only**, if you want: hold every download to one network adapter, with a kill
   switch, and choose an encrypted DNS.
 - **Stays out of your way**: pop-ups wait while a full-screen game, video or presentation is on;
-  a long list of 10,000 downloads still scrolls smoothly.
+  a long list of 10,000 downloads still scrolls smoothly; and it runs **without its tray icon** if
+  you'd rather ([how](docs/options-general.md#tray-icon)).
 - **Day and dark mode, and themes**: Classic, Native, High contrast, Metro, Adwaita, Breeze, Luna,
   Aero, Aqua and Emerald, or your own in a text file ([how](docs/themes.md)). 87 languages, and a
   portable version for USB sticks.
@@ -566,13 +576,10 @@ pieces fit.
 MDM is young: the engine, the main window and the browser integration are solid on Windows and
 Linux, and some corners are still "good enough for now".
 
-- **Translations are machine-made, and you can fix them on
-  [Weblate](https://hosted.weblate.org/projects/mister-download-manager/).** Every language's texts
-  are there in your browser: machine translations show as Translated and checked ones as
-  Approved, so rewrite a poor one or approve a good one, and Weblate sends the changes here as a
-  pull request. Rows marked `#, machine` in [`i18n/`](i18n) wait for a native speaker;
-  a pull request on the catalog works too ([how](docs/languages.md)). Malay's menus, toolbar and
-  download-list columns have been reviewed by a native speaker.
+- **Translations are machine-made, and you can fix them.** Each language's texts are in one file,
+  `i18n/<code>.tsv`: rows marked `#, machine` in [`i18n/`](i18n) wait for a native speaker. Fix a
+  row and send a pull request, or open an issue with the better wording ([how](docs/languages.md)).
+  Malay's menus, toolbar and download-list columns have been reviewed by a native speaker.
 - Not yet: code signing. The macOS builds are untested; on Linux, screen readers (Orca) and
   Flatpak browsers aren't supported yet.
 

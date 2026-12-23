@@ -121,10 +121,7 @@ jobs:
       # CMake and libclang for BoringSSL, built from source for Android.
       - name: Linux packages
         timeout-minutes: 20
-        run: |
-          echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y cmake libclang-dev
+        run: bash tools/ci/apt-install.sh cmake libclang-dev
 
       # Both editions' jobs share one cache per ABI, so the cached folder has one path for both:
       # the edition's own target folder (android-<edition> under CARGO_TARGET_DIR, as Gradle

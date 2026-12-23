@@ -550,16 +550,20 @@ impl VideoDialog {
         &self.page
     }
 
+    /// Nothing asked in it yet: opened from the menu, with no address in it.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.page.trim().is_empty() && self.lookup.is_none()
+    }
+
+    /// Whether it asks about the video that `page`, handed over with `context`, names.
+    pub(crate) fn is_for(&self, page: &str, context: &mdm_ipc::Command) -> bool {
+        self.page.trim() == page_context(page, context.clone()).0
+    }
+
     /// Opened for `page` (Add URL was given a video's page, or the browser's button was
     /// clicked with `context`): looks it up at once.
-    pub fn for_page(folder: PathBuf, page: &str, mut context: mdm_ipc::Command) -> Self {
-        let own = mdm_tools::pages::video_address(page);
-        // An embedded player taken to the video's own page (#359): the site that embedded it
-        // isn't that page's referer, and Dailymotion refuses its own page asked with one (403).
-        if own != page {
-            context.referer = None;
-        }
-        let page = own;
+    pub fn for_page(folder: PathBuf, page: &str, context: mdm_ipc::Command) -> Self {
+        let (page, context) = page_context(page, context);
         // The browser's "Download a part from here..." (#1662): Part ticked, From there.
         let part_at = context.video_part_from;
         VideoDialog {
@@ -748,7 +752,7 @@ impl VideoDialog {
         self.sound_pick = kept.or(preferred).unwrap_or(0);
         self.sound_langs = langs;
         // With Subtitles only last when the page has subtitles (#2542).
-        let choices = mdm_tools::resolve::with_subtitles_only(
+        let choices = mdm_tools::resolve::with_lines_alone(
             mdm_tools::resolve::choices_in(&v, merge, self.sound_code()),
             &v,
         );
@@ -833,7 +837,7 @@ impl VideoDialog {
             return;
         };
         let was = choices.get(self.chosen).map(|c| c.label.clone());
-        let again = mdm_tools::resolve::with_subtitles_only(
+        let again = mdm_tools::resolve::with_lines_alone(
             mdm_tools::resolve::choices_in(&v, merge, self.sound_code()),
             &v,
         );
@@ -887,6 +891,31 @@ impl VideoDialog {
                 .is_some_and(|c| mdm_tools::resolve::subtitles_only(&c.selector))
     }
 
+    /// Thumbnail only is chosen (#3524): the video's picture saved as a file, no video.
+    fn thumbnail_only(&self) -> bool {
+        self.list.is_none()
+            && self
+                .video
+                .as_ref()
+                .and_then(|(_, c)| c.get(self.chosen))
+                .is_some_and(|c| mdm_tools::resolve::thumbnail_only(&c.selector))
+    }
+
+    /// The choice downloads no video or sound: the subtitles or the picture alone.
+    fn no_video(&self) -> bool {
+        self.subtitles_only() || self.thumbnail_only()
+    }
+
+    /// Why Download Now is greyed while Thumbnail only is chosen for a video whose page names no
+    /// picture (#3524), in English (`why_disabled` translates it).
+    fn thumbnail_problem(&self) -> Option<&'static str> {
+        (self.thumbnail_only() && !self.video.as_ref().is_some_and(|(v, _)| v.thumbnail))
+            // i18n: why Download Now is greyed in Download video: "Thumbnail only" is chosen (the picture the site shows for the video), and the site has none
+            .then_some(crate::i18n::mark(
+                "The site gives no thumbnail for this video",
+            ))
+    }
+
     /// Why Download Now is greyed while Subtitles only is chosen without subtitles (#2542), in
     /// English (`why_disabled` translates it).
     fn subtitles_problem(&self) -> Option<&'static str> {
@@ -897,7 +926,7 @@ impl VideoDialog {
 
     /// The part as typed (#1662): none while Part isn't ticked; why it can't be, else.
     pub fn part(&self) -> Result<Option<mdm_tools::part::Part>, mdm_tools::part::Problem> {
-        if !self.part_on || self.list.is_some() || self.subtitles_only() {
+        if !self.part_on || self.list.is_some() || self.no_video() {
             return Ok(None);
         }
         let duration = self.video.as_ref().and_then(|(v, _)| v.duration);
@@ -938,7 +967,7 @@ impl VideoDialog {
         // Its 4K in AV1 and VP9, HDR and SDR, each its own line (#755); 720p sized only
         // about (#801).
         const SAMPLE: &str = r#"{"title": "A conference talk about download managers, recorded in Lisbon",
-            "duration": 1830, "language": "en", "formats": [
+            "duration": 1830, "language": "en", "thumbnail": "https://video.example/talk.jpg", "formats": [
             {"format_id": "140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "quality": 3, "tbr": 129.5, "filesize": 29600000},
             {"format_id": "251", "ext": "webm", "vcodec": "none", "acodec": "opus", "quality": 3, "tbr": 121.8, "filesize": 27900000},
             {"format_id": "18", "ext": "mp4", "height": 360, "fps": 30, "vcodec": "avc1.42001E", "acodec": "mp4a.40.2", "filesize": 61000000},
@@ -1298,7 +1327,7 @@ impl VideoDialog {
         let declared = self
             .declared
             .as_ref()
-            .filter(|_| self.looked_up == self.page.trim())
+            .filter(|d| self.looked_up == self.page.trim() && d.serves(&c.selector))
             .and_then(|d| Some((url::Url::parse(&d.address).ok()?, d)));
         let (page, context) = match declared {
             Some((address, d)) => (address, declared_context(&self.context(), d)),
@@ -2173,13 +2202,15 @@ impl VideoDialog {
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
         let name_problem = self.name_problem();
-        let subs_problem = self.subtitles_problem();
+        let alone_problem = self
+            .subtitles_problem()
+            .or_else(|| self.thumbnail_problem());
         let ready = chosen
             && !busy
             && !stale
             && part_problem.is_none()
             && name_problem.is_none()
-            && subs_problem.is_none();
+            && alone_problem.is_none();
         let kind = |default: bool| match (ready, default) {
             (false, _) => ButtonKind::Disabled,
             (true, true) => ButtonKind::Default,
@@ -2272,7 +2303,7 @@ impl VideoDialog {
             Some(problem) if chosen && !busy && !stale => now.on_hover_text(problem),
             _ => now,
         };
-        let now = match subs_problem {
+        let now = match alone_problem {
             Some(problem) if chosen && !busy && !stale => winui::why_disabled(now, true, problem),
             _ => now,
         };
@@ -2760,6 +2791,7 @@ impl VideoDialog {
             && self.part().is_ok()
             && self.name_problem().is_none()
             && self.subtitles_problem().is_none()
+            && self.thumbnail_problem().is_none()
     }
 
     /// On a phone, the qualities as a bottom sheet over the page (its options stay under it,
@@ -3066,8 +3098,8 @@ impl VideoDialog {
                 .is_some_and(|c| mdm_tools::resolve::audio_conversion(&c.selector).is_some()),
         };
         let part = self.part_on && self.list.is_none();
-        // Subtitles only (#2542) has no video to put chapters in.
-        let alone = self.subtitles_only();
+        // Subtitles only (#2542) and Thumbnail only (#3524) have no video to put chapters in.
+        let alone = self.no_video();
         let can = ffmpeg && !converts && !part && !alone;
         let mut on = self.chapters && can;
         let resp = winui::checkbox_until(
@@ -3168,7 +3200,8 @@ impl VideoDialog {
         let length = mdm_tools::part::length(duration);
         let hours = length.is_some_and(|l| l >= 3600);
         let looked = self.video.as_ref().is_some_and(|(_, c)| !c.is_empty());
-        let alone = self.subtitles_only();
+        let picture = self.thumbnail_only();
+        let alone = self.no_video();
         let can = ffmpeg && self.list.is_none() && looked && length.is_some() && !alone;
         // i18n: checkbox in Download video: download only a part of the video or sound; the From and To boxes follow it
         const ONLY: &str = crate::i18n::mark("Only a part");
@@ -3193,9 +3226,10 @@ impl VideoDialog {
             // i18n: why Part is greyed in Download video: the page is a playlist, whose videos are downloaded whole
             "A playlist's videos are downloaded whole",
         );
+        let tick = winui::why_disabled(tick, ffmpeg && picture, THUMBNAIL_ALONE);
         let tick = winui::why_disabled(
             tick,
-            ffmpeg && alone,
+            ffmpeg && alone && !picture,
             // i18n: why Part (and the chapters) are greyed in Download video: "Subtitles only" is chosen, which downloads no video
             "Subtitles only downloads no video",
         );
@@ -3519,7 +3553,10 @@ impl VideoDialog {
         // Subtitles only (#2542) takes them whatever Part says (it has no part), and a playlist
         // has no Part.
         let alone = self.subtitles_only();
-        let on = !self.subs.is_empty() && !audio && (!self.part_on || alone || self.list.is_some());
+        let on = !self.subs.is_empty()
+            && !audio
+            && !self.thumbnail_only()
+            && (!self.part_on || alone || self.list.is_some());
         let items = sub_items(&self.subs, self.video.is_some(), self.offers_all());
         let shown: Vec<&str> = items.iter().map(String::as_str).collect();
         let pick = if on { self.sub_pick } else { 0 };
@@ -3708,10 +3745,10 @@ fn subs_at(subs: &[SubChoice], pick: usize, embed: bool, all: bool) -> Subs {
 }
 
 /// The subtitles saved with choice `c`, from the Subtitles list's choice `chosen`: none for a
-/// sound-only choice; into the video only where its file type holds them (and with ffmpeg,
-/// which VideoJob checks).
+/// sound-only choice or the picture alone; into the video only where its file type holds them
+/// (and with ffmpeg, which VideoJob checks).
 pub(crate) fn subs_for_choice(c: &Choice, chosen: &Subs) -> Subs {
-    if mdm_tools::resolve::is_audio(c) {
+    if mdm_tools::resolve::is_audio(c) || mdm_tools::resolve::thumbnail_only(&c.selector) {
         Subs::default()
     } else {
         Subs {
@@ -3793,19 +3830,38 @@ pub(crate) fn page_title<'a>(
     v: &Video,
     page: &str,
 ) -> Option<&'a str> {
+    title_given(context)
+        .filter(|_| v.page_titled || mdm_tools::resolve::named_after_address(&v.title, page))
+}
+
+/// The title of the page a video was sent from by the browser, as its file is named after it
+/// ([`page_title`]); none when it sent none.
+pub(crate) fn title_given(context: &mdm_ipc::Command) -> Option<&str> {
     context
         .video_title
         .as_deref()
         .map(|t| without_media_extension(t.trim()))
-        .filter(|t| {
-            !t.is_empty()
-                && (v.page_titled || mdm_tools::resolve::named_after_address(&v.title, page))
-        })
+        .filter(|t| !t.is_empty())
+}
+
+/// The address yt-dlp reads for the video's `page` a browser sent, and the browser's request for
+/// it (`context`).
+pub(crate) fn page_context(
+    page: &str,
+    mut context: mdm_ipc::Command,
+) -> (String, mdm_ipc::Command) {
+    let own = mdm_tools::pages::video_address(page);
+    // An embedded player taken to the video's own page (#359): the site that embedded it
+    // isn't that page's referer, and Dailymotion refuses its own page asked with one (403).
+    if own != page {
+        context.referer = None;
+    }
+    (own, context)
 }
 
 /// `title` without a video or sound file's extension at its end (`Episode 31.mp4` → `Episode
 /// 31`); as it is otherwise, or when nothing would be left.
-fn without_media_extension(title: &str) -> &str {
+pub(crate) fn without_media_extension(title: &str) -> &str {
     let media = |ext: &str| {
         mdm_engine::naming::TYPES.iter().any(|(t, e)| {
             e.eq_ignore_ascii_case(ext)
@@ -3869,10 +3925,17 @@ fn with_type(name: &str, was: &str, now: &str) -> String {
     }
 }
 
+/// Why Part (and a phone's Subtitles) are greyed while Thumbnail only is chosen (#3524).
+pub(crate) const THUMBNAIL_ALONE: &str =
+    // i18n: why Part and Subtitles are greyed in Download video: "Thumbnail only" is chosen, which saves the video's picture and nothing else
+    crate::i18n::mark("Thumbnail only saves the picture, without the video");
+
 /// A choice that is a video, which can go into an MKV (#2667): not a sound alone, not the
-/// subtitles alone (they keep their own files).
+/// subtitles or the picture alone (they keep their own files).
 pub(crate) fn takes_container(c: &Choice) -> bool {
-    !mdm_tools::resolve::is_audio(c) && !mdm_tools::resolve::subtitles_only(&c.selector)
+    !mdm_tools::resolve::is_audio(c)
+        && !mdm_tools::resolve::subtitles_only(&c.selector)
+        && !mdm_tools::resolve::thumbnail_only(&c.selector)
 }
 
 /// The file choice `c` is saved in when `chosen` is the one asked for (#2667): an MKV for a video
@@ -4433,6 +4496,10 @@ pub(crate) fn choice_label(label: &str) -> String {
     if label == mdm_tools::resolve::SUBS_ONLY_LABEL {
         // i18n: a choice in the Download video window, after the "Audio only" ones: only the subtitles chosen in the Subtitles list, saved as files (.srt), without the video
         return crate::i18n::t("Subtitles only").to_owned();
+    }
+    if label == mdm_tools::resolve::THUMB_ONLY_LABEL {
+        // i18n: a choice in the Download video window, after the "Audio only" ones: only the picture the site shows for the video (its thumbnail, its cover), saved as an image file (.jpg), without the video
+        return crate::i18n::t("Thumbnail only").to_owned();
     }
     if let Some(kind) = label.strip_prefix(mdm_tools::resolve::AUDIO_ORIGINAL) {
         return crate::i18n::fmt(
@@ -5434,6 +5501,7 @@ mod tests {
             needs_js_runtime: false,
             page_titled: false,
             picked: Vec::new(),
+            thumbnail: false,
         };
         let mp4 = Choice {
             ext: "mp4".into(),
@@ -5913,6 +5981,7 @@ mod tests {
             address: "https://player.vimeo.com/video/1244858801".into(),
             page: page.into(),
             name: Some("Before".into()),
+            page_pictured: true,
         });
         let added = |d: &VideoDialog| match d.added() {
             Some(VideoOut::One(add)) => add,
@@ -5926,6 +5995,13 @@ mod tests {
         assert_eq!(add.context.referer.as_deref(), Some(page));
         assert_eq!(add.context.user_agent.as_deref(), Some("UA"));
         assert_eq!(add.context.cookies, None);
+        // The picture only the page has (#3524): the page itself, asked as the browser did.
+        let film = d.chosen;
+        d.video.as_mut().unwrap().1[film].selector = mdm_tools::resolve::THUMB_ONLY.into();
+        let add = added(&d);
+        assert_eq!(add.page.as_str(), page);
+        assert_eq!(add.context.cookies.as_deref(), Some("session=1"));
+        d.video.as_mut().unwrap().1[film].selector = "22".into();
         // An address edited since: that address, as typed.
         d.page = "https://films.example/films/other".into();
         let add = added(&d);
@@ -6153,6 +6229,64 @@ mod tests {
             add.dest.file_name().unwrap().to_string_lossy(),
             "A conference talk about download managers, recorded in Lisbon.srt"
         );
+    }
+
+    /// #3524: Thumbnail only stands beside Subtitles only, after the videos and the sounds; chosen,
+    /// it has no part, subtitles, chapters or other file type, and adds a download of the picture
+    /// alone, a JPEG named as the video would be. A video whose page names no picture still has the
+    /// line, and Download Now says why it can't; the video itself downloads as ever.
+    #[test]
+    fn thumbnail_only_saves_the_picture_alone() {
+        let ffmpeg = || {
+            Some(mdm_tools::Installed {
+                version: "test".into(),
+                exe: PathBuf::from("ffmpeg"),
+            })
+        };
+        let mut d = looked_up(false).with_subs(Subs {
+            langs: vec!["de".into()],
+            automatic: false,
+            embed: true,
+        });
+        d.tools = Some((None, None, ffmpeg(), None));
+        d.show_sample();
+        d.container = Container::Mkv;
+        let best = d.chosen;
+        d.pick("thumbnail only");
+        let (_, choices) = d.video.as_ref().unwrap();
+        assert_eq!(d.chosen, choices.len() - 2, "beside Subtitles only");
+        assert_eq!(choice_label(&choices[d.chosen].label), "Thumbnail only");
+        assert!(d.thumbnail_only() && !d.subtitles_only());
+        d.part_on = true;
+        assert!(matches!(d.part(), Ok(None)), "no part");
+        assert_eq!(d.thumbnail_problem(), None);
+        assert!(d.ready());
+        let Some(VideoOut::One(add)) = d.added() else {
+            panic!("one download")
+        };
+        assert_eq!(add.selector, mdm_tools::resolve::THUMB_ONLY);
+        assert_eq!(add.subs, Subs::default(), "no subtitles with it");
+        assert_eq!(add.container, Container::Mp4, "no MKV of it");
+        assert_eq!(
+            add.dest.file_name().unwrap().to_string_lossy(),
+            "A conference talk about download managers, recorded in Lisbon.jpg"
+        );
+        // A video again: its subtitles as before.
+        d.part_on = false;
+        choose(&mut d, best);
+        assert_eq!(d.chosen_subs().langs, ["de"]);
+
+        // No picture: said on Download Now, for this line only.
+        let mut d = looked_up(false);
+        d.pick("thumbnail only");
+        assert!(d.thumbnail_only());
+        assert_eq!(
+            d.thumbnail_problem(),
+            Some("The site gives no thumbnail for this video")
+        );
+        assert!(!d.ready());
+        choose(&mut d, 0);
+        assert!(d.ready());
     }
 
     /// #2731: choosing Subtitles only with Subtitles on None picks a language at once (the

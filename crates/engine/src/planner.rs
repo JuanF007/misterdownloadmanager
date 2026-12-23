@@ -356,7 +356,14 @@ impl Planner {
         // 3. Split the segment that would finish last, unless its connection will be done with
         //    it before a new request could help. A speed not known counts as the usual one.
         let now = std::time::Instant::now();
-        let speed_of = |s: &Segment| shown_speed(s, now).or(self.pace).filter(|v| *v > 0.0);
+        let usual = self.pace.or_else(|| {
+            // Nothing finished yet: the average of the speeds shown so far.
+            let shown: Vec<f64> = (self.segs.iter())
+                .filter_map(|s| shown_speed(s, now))
+                .collect();
+            (!shown.is_empty()).then(|| shown.iter().sum::<f64>() / shown.len() as f64)
+        });
+        let speed_of = |s: &Segment| shown_speed(s, now).or(usual).filter(|v| *v > 0.0);
         let time_left = |s: &Segment| s.unclaimed() as f64 / speed_of(s).unwrap_or(1.0);
         let (i, seg) = self
             .segs

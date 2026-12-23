@@ -4,7 +4,7 @@
 
 When the browser can't hand a download to MDM, it keeps the download itself, so nothing is lost. The extension's toolbar button then shows a red **!**. Click it to see what's wrong, then **How to fix it** brings you to the matching section below.
 
-To check MDM's side, open **Options → General** in MDM and click **Test browser integration...**. It checks that browser integration is on, that this is the installed copy, that the browsers can find MDM, and which browsers' extension has connected; **How to fix it** opens the section for the first that fails.
+To check MDM's side, open **Options → General** in MDM and click **Test browser integration...**. It checks that browser integration is on, that this is the installed copy, that the browsers can find MDM, on Windows that Chrome and Edge can start its helper program, and which browsers' extension has connected; **How to fix it** opens the section for the first that fails.
 
 ## MDM isn't installed, or browser integration isn't set up {#not-installed}
 
@@ -32,9 +32,24 @@ When MDM isn't running, the browser starts it for each download and waits for it
 
 ## The connection to MDM failed {#host-failed}
 
-The browser started MDM's helper, but it stopped before answering. Security software is the usual cause.
+The browser found MDM's helper program, but couldn't start it, or the helper stopped before it answered. The popup shows the browser's own words under the message; they say which:
+
+| The browser says | What happened |
+|---|---|
+| Failed to start native messaging host. | Chrome, Edge or another Chromium browser couldn't start the helper. On Windows, look at **ComSpec** first (below). |
+| Error when communicating with the native messaging host., or Native host has exited. | The helper couldn't run, or stopped before it answered. Security software is a common cause. |
+| An unexpected error occurred | Firefox couldn't start the helper, or it stopped before it answered. |
+
+**On Windows, Firefox connects but Chrome and Edge don't?** Firefox starts the helper directly. Chrome, Edge and the other Chromium browsers start it through Windows' Command Prompt, which they find by the environment variable **ComSpec**. When ComSpec is missing or names something else, only they fail, and Command Prompt itself still opens as usual.
+
+1. In MDM, open **Options → General → Test browser integration...**. It starts the helper the way Chrome and Edge do. If it says **Chrome and Edge can't start the helper program**, the lines under it say why and what to do.
+2. To look at ComSpec yourself, press **Win + R**, type `cmd`, press Enter, then type `reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v ComSpec` and press Enter. It should say `%SystemRoot%\system32\cmd.exe`, with nothing after it, such as a `;`. Then type `reg query HKCU\Environment /v ComSpec`: it should find nothing.
+3. To put it right, search the Start menu for **environment variables** and open **Edit the system environment variables → Environment Variables...**. Set **ComSpec** under **System variables** to `%SystemRoot%\system32\cmd.exe`, and delete a **ComSpec** under your user's variables. Then sign out of Windows and in again.
+
+**Otherwise:**
 
 - Allow `misterdownloadmanager-nmhost.exe` (in MDM's folder) in your antivirus or anti-malware program.
+- On a work or school computer, a policy can turn Command Prompt off: ask who manages it.
 - Reinstall MDM to restore its files.
 - On Linux, with Firefox or Chromium installed as a Snap, see [Flatpak and Snap browsers](#linux-sandbox).
 - Uninstalled MDM on Linux? The .deb and .rpm take their browser files with them; the AppImage's and the tar.gz's stay in your home folder: [remove them](getting-started.md#uninstall-linux), and the extension too.
@@ -64,6 +79,15 @@ A download carries its site's cookies (and a form's data) to MDM. A few sites se
 
 **Download all links** and **Download selected links** send a long list of links in parts of up to 1 MB, so a page with tens of thousands of links reaches Link grabber whole. A single link longer than that, which no server takes, can't be sent: it is left out, the others still reach Link grabber, and this page opens to say so. When a site's cookies alone fill the 1 MB, no link can go with them: sign out and back in to the site, as above.
 
+## Nothing to download was found {#no-links}
+
+You chose **Download selected links** or **Download all links**, and there was no link or picture MDM can download, so nothing was sent.
+
+- **Download selected links** takes the links and pictures in the selection. When it holds no link, it takes the addresses written in it as text: those that start with `http://`, `https://` or `ftp://`, and magnet links. Select the whole address, from its first letter to its last.
+- An address written without its start (`example.com/file.zip`), or shortened by the page (`https://example.com/fi…zip`), isn't taken: it doesn't say where the file is. Look for the full one, copy it and click **Add URL** in MDM.
+- **Download all links** takes the page's links and pictures, not addresses written as text: select the text and choose **Download selected links** for those.
+- Some pages build their links only when you click, or are closed to extensions (the browser's own pages, its extension store). Copy the address there and click **Add URL** in MDM, or press **Ctrl+B** for several.
+
 ## Downloads stay with the browser although MDM is connected {#options}
 
 The extension is connected, but MDM's own settings leave this download to the browser. Check, in MDM:
@@ -78,7 +102,7 @@ Also check the extension's toolbar button: with **Take downloads from this brows
 
 ## The browser opens PDFs and music instead of sending them {#opened}
 
-MDM also takes the file types the browser would show or play itself (a PDF, an MP3, also in a frame of a page), when they're listed in **Options → File types** and **Also take files the browser would open** is ticked in **Options → General → Keys...**. This needs a Chromium browser (Chrome, Edge, Brave, Opera, Vivaldi) version 128 or later, or Firefox. Sites in MDM's excluded sites keep opening them in the browser. Hold **Alt** (**Option** on a Mac) while clicking a link to leave it to the browser: the extension follows it as a plain click does (the browser opens or downloads it, and a site's bot check runs in the tab first), instead of the browser's own Alt+click, which saves the link without opening it in Chromium browsers and Safari.
+MDM also takes the file types the browser would show or play itself (a PDF, an MP3, also in a frame of a page), when they're listed in **Options → File types** and **Also take files the browser would open** is ticked in **Options → General → Keys...**. This needs a Chromium browser (Chrome, Edge, Brave, Opera, Vivaldi) version 128 or later, or Firefox. Sites in MDM's excluded sites keep opening them in the browser. Hold the key chosen in **Options → General → Keys...** (**Alt**, or **Option** on a Mac, by default; also **Shift** or **Del/Delete**, and **Ctrl** on Windows and Linux, not on a Mac where Ctrl+click is the context menu) while clicking a link to leave it to the browser: with **Alt** the extension follows it as a plain click does (the browser opens or downloads it, and a site's bot check runs in the tab first), instead of the browser's own Alt+click (which in Chromium browsers and Safari saves the link without opening it); with **Ctrl** or **Shift** the browser's own click still opens a new tab or window, and the download it starts stays with the browser.
 
 ## No Download video button on YouTube in Chrome, Edge or Brave {#store-youtube}
 

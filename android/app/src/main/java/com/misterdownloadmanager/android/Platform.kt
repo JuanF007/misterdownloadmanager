@@ -198,7 +198,8 @@ object Platform {
                 }
                 "ok:"
             } ?: "err:no activity"
-            else -> "err:unknown call $what"
+            // What only this edition answers (src/full, src/play).
+            else -> EditionCalls.call(app, activity.get(), what, a) ?: "err:unknown call $what"
         }
     } catch (e: Exception) {
         Log.w("mdm", "platform $what", e)

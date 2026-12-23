@@ -11,9 +11,8 @@ such row whose English is still in i18n/en.tsv:
 A row whose English left en.tsv may go: the text it translated is gone.
 CI runs this on pull requests. translate.py itself never resends a reviewed row.
 
-Weblate's edits arrive the same way (tools/i18n/po.py import): a person's fix of a reviewed row is
-allowed, and a row marked "Needs editing" there gets a `#, fuzzy` line, a person's row still,
-never `#, machine`. So that a reviewer sees them, every reviewed row whose text changed and every
+A `#, fuzzy` line marks a person's row to look at again: a person's row still, never
+`#, machine`. So that a reviewer sees them, every reviewed row whose text changed and every
 reviewed row newly marked `#, fuzzy` is listed (without failing).
 
 It also fails a row the change adds or rewrites (or a whole new catalog) whose "translation" is

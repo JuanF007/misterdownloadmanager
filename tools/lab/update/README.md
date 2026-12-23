@@ -45,6 +45,8 @@ tools\lab\update\upd-win.ps1 ... -Shots -ShotDir <folder>   # plus screenshots, 
 
 Needs Python 3 and gpg (Git for Windows has one). The work folder is `target\update-e2e`, emptied first: the copies, releases, keys and `log.txt` are there.
 
+`-DataRoot <folder on another drive>` keeps the copies' data there, so the update's files are copied, not moved.
+
 Each copy is portable (`data\` beside its program), so `Install::PortableZip`. The windows open off the screens and nothing is clicked: closing a window is its title bar's `WM_CLOSE`.
 
 `-Shots` also captures Download complete and the "Installing the update..." state in English, German and Arabic, light and dark, with PrintWindow (`tools\lab\cap-own.ps1`).
@@ -76,6 +78,7 @@ Each runner prints `PASS` or `FAIL` per scenario and exits with 1 when any fails
 | `other-key` | `appimage-other-key` | refused ("the release's checksum list is not signed by its publisher's key"); nothing replaced or started |
 | `close-download` | `targz-close-download` | the update window closed while it downloads (the asset served at 1 MB/s by `slowserve.py`); nothing replaced or started |
 | `close-install` | `appimage-close-install` | the window closed during "Installing the update..." (held 8 s): the files are put in place, since that can't stop half-way, but nothing is started; the running copy stays and the next start is the new version |
+| `killed` | `targz-killed` | MDM ended while the files are being put in place (a release of 10000 small files): its program is there and starts, and that start puts the old version back whole |
 
 ## The files
 

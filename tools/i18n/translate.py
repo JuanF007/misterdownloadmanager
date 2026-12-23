@@ -10,9 +10,8 @@ re-run after new texts costs cents. Every row the model wrote gets a `#, machine
 for native review (delete the line once a native speaker approved the row). A row without that
 line is a person's work: it is never sent again (not by --redo, not when a check flags it; the
 flag is printed for the person to decide), and tools/i18n/reviewed_guard.py fails CI when a pull
-request changes or drops one. A `#, fuzzy` line (a person's row marked "Needs editing" on Weblate,
-tools/i18n/po.py) is a person's work too: kept as it is, flag and all. After writing, the
-catalogs' PO files for Weblate (i18n/po/) are written again.
+request changes or drops one. A `#, fuzzy` line (a person's row to look at again) is a person's
+work too: kept as it is, flag and all.
 
 The key: OPENROUTER_API_KEY, else %USERPROFILE%\\.mdm-dev\\openrouter.key (never in the repo).
 Requests run in parallel (--workers); a 429 or 5xx backs off and retries. Spending stops at
@@ -39,8 +38,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import catalog  # noqa: E402
 import lingo  # noqa: E402
-import po  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 I18N = ROOT / "i18n"
@@ -638,10 +637,10 @@ def review_drafts(key, review_model, lang, forms, rows, drafts, spend, pairs):
 
 
 def write_catalog(lang, rows, done, machine):
-    # A person's row flagged for another look (`#, fuzzy`: "Needs editing" on Weblate) keeps its
-    # flag while its text is the person's.
+    # A person's row flagged for another look (`#, fuzzy`) keeps its flag while its
+    # text is the person's.
     path = I18N / f"{lang['code']}.tsv"
-    old = po.Catalog(path.read_text(encoding="utf-8")).rows if path.exists() else {}
+    old = catalog.Catalog(path.read_text(encoding="utf-8")).rows if path.exists() else {}
     flagged = {k: r["text"] for k, r in old.items() if r["flag"] == "fuzzy"}
     lines = [
         f"# Mister Download Manager in {lang['english']} ({lang['native']}): tools/i18n/translate.py",
@@ -816,8 +815,6 @@ def main():
                                      "failed": {rows[i]["source"]: why for i, why in st["failed"].items()}}
         print(f"{code}: {len(st['done'])} rows, {missing} missing"
               + (f", {st['changed']} changed by the review" if args.rereview else ""))
-    # Weblate's copy of the catalogs written (i18n/po/<code>.po; CI checks it's current).
-    po.export(set(state))
     stamp = time.strftime("%Y%m%d-%H%M%S")
     (LOG / f"translate-{stamp}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"${spend.cost:.4f} over {spend.requests} requests, {spend.tokens_in:,} in / {spend.tokens_out:,} out, "

@@ -1176,6 +1176,29 @@ fn merge_failure(error: &str, kept: &[PathBuf]) -> String {
     )
 }
 
+/// Why a video download failed when MDM's own ffmpeg can't start and its repair didn't help
+/// (#3540): what to do, instead of ffmpeg's own error (the log has it), short enough for the
+/// progress window's five lines.
+fn ffmpeg_trouble(trouble: &mdm_tools::video::FfmpegTrouble) -> String {
+    use mdm_tools::video::FfmpegTrouble as T;
+    match trouble {
+        T::Again(folder) => crate::i18n::fmt(
+            // i18n: why a video download failed: MDM's copy of ffmpeg stopped working, MDM installed it again, and it still doesn't start; {folder} = the folder ffmpeg is in, to allow in the security program (antivirus); Resume = the button. Keep it short: it has five lines
+            crate::i18n::t(
+                "MDM's ffmpeg can't start, even installed again: a security program may be removing or blocking it. Allow this folder there, then press Resume after 10 minutes: {folder}",
+            ),
+            &[("folder", &crate::i18n::ltr(&folder.display().to_string()))],
+        ),
+        T::NotRepaired(e) => crate::i18n::fmt(
+            // i18n: why a video download failed: MDM's copy of ffmpeg stopped working and couldn't be installed again; {error} = why, in plain words; Resume = the button
+            crate::i18n::t(
+                "MDM's ffmpeg can't start, and MDM couldn't install it again: {error}. Resume tries once more",
+            ),
+            &[("error", &crate::errors::tools(e))],
+        ),
+    }
+}
+
 /// Why a video download failed when its saved file holds no picture, though the quality chosen
 /// (`quality`, yt-dlp's `2854 1920x1080`) is a video's (#3527): its file `kept` stays.
 fn no_picture(quality: &str, kept: &[PathBuf]) -> String {
@@ -1239,10 +1262,8 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
         V::Running if p.merging.is_some() => (State::Merging, None, None),
         V::Running => (State::Downloading, None, None),
         V::Done(f) => (State::Done, Some(f), None),
-        V::Failed(e) => (
-            State::Failed,
-            None,
-            Some(match (&p.no_picture, &p.merge_failed) {
+        V::Failed(e) => {
+            let why = match (&p.no_picture, &p.merge_failed) {
                 // Its file holds no picture, though a video's quality was chosen (#3527).
                 (Some(quality), kept) => no_picture(quality, kept.as_deref().unwrap_or_default()),
                 (None, Some(kept)) => merge_failure(&e, kept),
@@ -1252,8 +1273,13 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
                     Some(path) => crate::errors::describe(&mdm_engine::Error::PathTooLong(path)),
                     None => e,
                 },
-            }),
-        ),
+            };
+            let why = match &p.ffmpeg {
+                Some(trouble) => ffmpeg_trouble(trouble),
+                None => why,
+            };
+            (State::Failed, None, Some(why))
+        }
         V::Stopped => (State::Cancelled, None, None),
     };
     let size = p.total;
@@ -1394,6 +1420,17 @@ impl Job {
             Job::Zip(z) => z.snapshot(),
             Job::Video { job, url } => tool_snapshot(job.progress(), url),
             Job::Gallery { job, url } => tool_snapshot(job.progress(), url),
+        }
+    }
+
+    /// The bytes that have arrived, which its speed is measured by, `downloaded` being what its
+    /// snapshot says: a torrent's as its peers and web seeds send them (what it says it
+    /// downloaded grows by whole checked pieces, of several MB each, #3670). None: a torrent
+    /// that isn't in the session yet.
+    pub fn arrived(&self, downloaded: u64) -> Option<u64> {
+        match self {
+            Job::Torrent(t) => t.fetched(),
+            _ => Some(downloaded),
         }
     }
 
@@ -1599,6 +1636,9 @@ pub struct Live {
     /// counting while the app is in the background and draws no frames (android.rs `ticker`).
     pub dl: std::sync::Arc<Job>,
     pub speed: Speed,
+    /// A torrent's files are being checked: `speed` is how fast they are read, for the time the
+    /// check has left, and no transfer rate ([`Item::rate`]).
+    checking: bool,
     /// The engine's last event already copied into the item's log.
     seen: u64,
     /// A video's first stream address of this run is in `Item::file_url` (#795).
@@ -1616,11 +1656,14 @@ pub struct Live {
 
 impl Live {
     pub fn new(dl: Job, downloaded: u64) -> Self {
+        let arrived = dl.arrived(downloaded);
         Live {
             dl: std::sync::Arc::new(dl),
             seen: 0,
             addressed: false,
-            speed: Speed::new(Instant::now(), downloaded),
+            // A torrent's count begins once it is in the session ([`Job::arrived`]).
+            speed: Speed::new(Instant::now(), arrived, downloaded),
+            checking: false,
             active_at_us: Some(awake_us()),
             from: downloaded,
             waiting: false,
@@ -1629,11 +1672,13 @@ impl Live {
 
     /// A completed torrent started to seed: runs in the session without counting as download time.
     pub fn seeding(dl: Job, downloaded: u64) -> Self {
+        let arrived = dl.arrived(downloaded);
         Live {
             dl: std::sync::Arc::new(dl),
             seen: 0,
             addressed: false,
-            speed: Speed::new(Instant::now(), downloaded),
+            speed: Speed::new(Instant::now(), arrived, downloaded),
+            checking: false,
             active_at_us: None,
             from: downloaded,
             waiting: false,
@@ -1770,6 +1815,10 @@ pub fn until_on_processor_tick(now: Instant) -> std::time::Duration {
 /// A download's speed (#1176): an average of the bytes over time ([`average`]), whatever the
 /// frames that read them, and the figure shown from it, which changes on a steady clock
 /// ([`SHOWN_EVERY`]) so its digits can be read. The time left goes with the figure shown.
+///
+/// It is measured by the bytes that arrive, which for a torrent aren't the bytes done: those
+/// grow by whole checked pieces, so their pace is 0 for seconds, then far above the
+/// connection's (#3670). Any other download's are the same count.
 #[derive(Clone, Debug)]
 pub struct Speed {
     /// The average (bytes a second) and how much of it is measured (0 to 1): until the
@@ -1777,25 +1826,32 @@ pub struct Speed {
     /// towards the 0 it began at.
     avg: f64,
     weight: f64,
-    /// The bytes last read and when.
-    last: (Instant, u64),
+    /// The bytes that had arrived when last read (None: not counted yet), and when.
+    last: (Instant, Option<u64>),
+    /// The bytes done last read, and how many had arrived when they last changed: what has
+    /// arrived since is done too once its piece is checked.
+    done: (u64, u64),
     /// When a byte last came.
     moved: Instant,
-    /// The figures shown: the speed, the bytes done when it was read, and its tick.
+    /// The figures shown: the speed, the bytes done and those arrived since when it was read,
+    /// and its tick.
     shown: f64,
     shown_done: u64,
+    shown_ahead: u64,
     tick: Option<u64>,
 }
 
 impl Speed {
-    pub fn new(now: Instant, done: u64) -> Self {
+    pub fn new(now: Instant, arrived: Option<u64>, done: u64) -> Self {
         Speed {
             avg: 0.0,
             weight: 0.0,
-            last: (now, done),
+            last: (now, arrived),
+            done: (done, arrived.unwrap_or(0)),
             moved: now,
             shown: 0.0,
             shown_done: done,
+            shown_ahead: 0,
             tick: None,
         }
     }
@@ -1809,25 +1865,33 @@ impl Speed {
         }
     }
 
-    /// The bytes done read at `now`.
-    pub fn read(&mut self, now: Instant, done: u64) {
-        let (at, before) = self.last;
+    /// The bytes that have `arrived` and those `done`, read at `now`. Nothing is read while the
+    /// first aren't counted (None).
+    pub fn read(&mut self, now: Instant, arrived: Option<u64>, done: u64) {
+        let Some(arrived) = arrived else { return };
+        let (at, counted) = self.last;
+        // The first count: what arrived before it came at no known pace.
+        let before = counted.unwrap_or(arrived);
+        if counted.is_none() || arrived < before || done != self.done.0 {
+            self.done = (done, arrived);
+        }
         let dt = now.saturating_duration_since(at).as_secs_f64();
-        if done < before {
+        if arrived < before {
             // Fewer bytes than read before: bytes a dropped connection had counted, a video's
-            // next stream, a file started over. The average goes on from here (it says how
-            // fast the bytes come); a fresh one over a moment would jump.
-            self.last = (now, done);
-        } else if self.weight == 0.0 && done == before {
+            // next stream, a file started over, a torrent's count from its resume. The average
+            // goes on from here (it says how fast the bytes come); a fresh one over a moment
+            // would jump.
+            self.last = (now, Some(arrived));
+        } else if self.weight == 0.0 && arrived == before {
             // Nothing yet: the wait for the first byte isn't averaged in.
-            self.last = (now, done);
+            self.last = (now, Some(arrived));
             self.moved = now;
         } else if dt > 0.0 {
             let k = 1.0 - (-dt / SPEED_TAU).exp();
-            self.avg = average(self.avg, done - before, dt, SPEED_TAU);
+            self.avg = average(self.avg, arrived - before, dt, SPEED_TAU);
             self.weight += (1.0 - self.weight) * k;
-            self.last = (now, done);
-            if done > before {
+            self.last = (now, Some(arrived));
+            if arrived > before {
                 self.moved = now;
             } else if now.saturating_duration_since(self.moved).as_secs_f64() >= STILL {
                 self.avg = 0.0;
@@ -1837,15 +1901,16 @@ impl Speed {
         if self.tick != Some(tick) {
             self.tick = Some(tick);
             self.shown = self.average();
-            self.shown_done = self.last.1;
+            self.shown_done = done;
+            self.shown_ahead = arrived - self.done.1;
         }
     }
 
-    /// Every byte is in (#736): no speed any more, at once; measured afresh from `done`.
-    pub fn clear(&mut self, now: Instant, done: u64) {
+    /// No speed any more, at once (every byte is in, #736); measured afresh from here.
+    pub fn clear(&mut self, now: Instant, arrived: Option<u64>, done: u64) {
         *self = Speed {
             tick: self.tick,
-            ..Speed::new(now, done)
+            ..Speed::new(now, arrived, done)
         };
     }
 
@@ -1855,9 +1920,13 @@ impl Speed {
     }
 
     /// The time left (seconds) to `size` at the speed shown, from the bytes done when it was
-    /// read; None without a speed.
+    /// read and those arrived since; None without a speed. None too once more has arrived than
+    /// was missing: some of it is thrown away (a torrent's piece that failed its check), and how
+    /// much is still to come isn't known until the next piece is done.
     pub fn seconds_left(&self, size: u64) -> Option<f64> {
-        (self.shown > 1.0).then(|| size.saturating_sub(self.shown_done) as f64 / self.shown)
+        let missing = size.saturating_sub(self.shown_done);
+        let known = self.shown_ahead == 0 || self.shown_ahead < missing;
+        (self.shown > 1.0 && known).then(|| (missing - self.shown_ahead) as f64 / self.shown)
     }
 }
 
@@ -2274,9 +2343,22 @@ impl Item {
         if self.torrent.is_none() && every_byte_in(&s) {
             // Every byte in (#736): nothing comes in while the last of it is written out, the
             // file checked, joined or named; the rate the download ended on isn't one any more.
-            live.speed.clear(Instant::now(), self.downloaded);
+            let arrived = live.dl.arrived(self.downloaded);
+            live.speed.clear(Instant::now(), arrived, self.downloaded);
         } else {
-            live.speed.read(Instant::now(), self.downloaded);
+            // A torrent's files being checked: the pace they are read at, measured apart from
+            // the one its bytes arrive at.
+            let checking = matches!(&*live.dl, Job::Torrent(_)) && s.state == State::Verifying;
+            let arrived = if checking {
+                Some(self.downloaded)
+            } else {
+                live.dl.arrived(self.downloaded)
+            };
+            if checking != live.checking {
+                live.checking = checking;
+                live.speed.clear(Instant::now(), arrived, self.downloaded);
+            }
+            live.speed.read(Instant::now(), arrived, self.downloaded);
         }
         let seen = live.seen;
         for e in s.events.iter().filter(|e| e.seq > seen) {
@@ -2560,7 +2642,10 @@ impl Item {
     /// The speed shown (bytes a second): the list's Transfer rate, the progress window's, the
     /// total in the status strip and the tray's tip all show this one ([`Speed`]).
     pub fn rate(&self) -> f64 {
-        self.live.as_ref().map_or(0.0, |l| l.speed.shown())
+        self.live
+            .as_ref()
+            .filter(|l| !l.checking)
+            .map_or(0.0, |l| l.speed.shown())
     }
 
     /// The time left (seconds) at the speed shown, while it downloads with a known size.
@@ -3510,6 +3595,7 @@ mod file_address_tests {
             merging: None,
             merge_failed: None,
             no_picture: None,
+            ffmpeg: None,
             chapter_files: Vec::new(),
             recorded: 0,
             recording: false,
@@ -3803,6 +3889,30 @@ mod tests {
         p.merge_failed = None;
         let e = super::tool_snapshot(p, &url).error.unwrap();
         assert_eq!(e, "Postprocessing: Conversion failed!");
+    }
+
+    /// #3540: MDM's own ffmpeg, installed again and broken all the same, or not installed again:
+    /// the download says which and what to do, not ffmpeg's own error.
+    #[test]
+    fn a_failed_ffmpeg_repair_is_said() {
+        use mdm_tools::video::FfmpegTrouble;
+        let url = Url::parse("https://example.org/a.mp4").unwrap();
+        let mut p = mdm_tools::video::Progress {
+            state: mdm_tools::video::State::Failed("yt-dlp couldn't use ffmpeg".into()),
+            merge_failed: Some(vec![PathBuf::from("/v/Talk.f137.mp4")]),
+            ffmpeg: Some(FfmpegTrouble::Again(PathBuf::from("/tools/ffmpeg/9.1"))),
+            ..Default::default()
+        };
+        let e = super::tool_snapshot(p.clone(), &url).error.unwrap();
+        assert!(e.contains("even installed again") && e.contains("/tools/ffmpeg/9.1"));
+        assert!(!e.contains("yt-dlp"));
+        // A sound to convert: no stream kept.
+        p.merge_failed = None;
+        p.ffmpeg = Some(FfmpegTrouble::NotRepaired(std::sync::Arc::new(
+            mdm_tools::Error::BadChecksum,
+        )));
+        let e = super::tool_snapshot(p, &url).error.unwrap();
+        assert!(e.contains("couldn't install it again") && e.contains("signed checksum"));
     }
 
     /// #3527: a video whose saved file holds no picture, though a video's quality was chosen,
@@ -4305,6 +4415,7 @@ mod helper_connection_tests {
             merging: None,
             merge_failed: None,
             no_picture: None,
+            ffmpeg: None,
             chapter_files: Vec::new(),
             recorded: 0,
             recording: false,
@@ -4465,10 +4576,10 @@ mod speed_tests {
 
     /// Reads `bytes(t)` at each moment of `times`: the average after each, and the figure shown.
     fn run(times: &[f64], bytes: impl Fn(f64) -> u64) -> (Speed, Vec<(f64, f64, f64)>) {
-        let mut s = Speed::new(at(0.0), 0);
+        let mut s = Speed::new(at(0.0), Some(0), 0);
         let mut seen = Vec::new();
         for &t in times {
-            s.read(at(t), bytes(t));
+            s.read(at(t), Some(bytes(t)), bytes(t));
             seen.push((t, s.average(), s.shown()));
         }
         (s, seen)
@@ -4628,7 +4739,7 @@ mod speed_tests {
         let (s, _) = run(&every(0.04, 4.02), |t| (t * MB) as u64);
         let left = s.seconds_left((10.0 * MB) as u64).unwrap();
         assert!((left - 6.0).abs() < 0.05, "{left}");
-        assert_eq!(Speed::new(at(0.0), 0).seconds_left(100), None);
+        assert_eq!(Speed::new(at(0.0), Some(0), 0).seconds_left(100), None);
     }
 
     /// Nothing for a while: 0, not what is left of the average. Every byte in (#736): 0 at once.
@@ -4642,14 +4753,95 @@ mod speed_tests {
         assert_eq!((s.average(), s.shown()), (0.0, 0.0));
 
         let (mut s, _) = run(&every(0.25, 3.0), |t| (t * MB) as u64);
-        s.clear(at(3.1), (3.1 * MB) as u64);
+        let done = (3.1 * MB) as u64;
+        s.clear(at(3.1), Some(done), done);
         assert_eq!((s.average(), s.shown()), (0.0, 0.0));
 
         let (mut s, _) = run(&every(0.25, 3.0), |t| (t * MB) as u64);
-        s.read(at(3.25), 1000);
+        s.read(at(3.25), Some(1000), 1000);
         assert!((s.average() / MB - 1.0).abs() < 1e-6, "{}", s.average());
-        s.read(at(3.5), 1000 + MB as u64 / 4);
+        let more = 1000 + MB as u64 / 4;
+        s.read(at(3.5), Some(more), more);
         assert!((s.average() / MB - 1.0).abs() < 1e-6, "{}", s.average());
+    }
+
+    /// A torrent's speed (#3670): the bytes as they arrive, whatever the size of its pieces,
+    /// which are done only whole. Pieces of 16 KB to 64 MB at a wobbling 1 MB/s show the very
+    /// figures a file arriving so shows, and the time left moves with the bytes too, never by a
+    /// piece at a time.
+    #[test]
+    fn a_torrents_speed_is_the_same_whatever_its_pieces() {
+        let arrives = |t: f64| ((t + 0.5 * (1.0 - t.cos())) * MB) as u64;
+        let times = every(0.25, 100.0);
+        let (_, file) = run(&times, arrives);
+        let size = (200.0 * MB) as u64;
+        for piece in [16 << 10, 1 << 20, 16 << 20, 64u64 << 20] {
+            let mut s = Speed::new(at(0.0), Some(0), 0);
+            for (t, average, shown) in &file {
+                let arrived = arrives(*t);
+                s.read(at(*t), Some(arrived), arrived / piece * piece);
+                assert_eq!(
+                    (s.average(), s.shown()),
+                    (*average, *shown),
+                    "at {t} s, pieces of {piece}"
+                );
+                if *t > 5.0 {
+                    let left = s.seconds_left(size).unwrap() * s.shown();
+                    let real = (size - arrived) as f64;
+                    assert!(
+                        (left - real).abs() < 1.5 * MB,
+                        "{left} bytes left shown, {real} really, at {t} s, pieces of {piece}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// A torrent's count of what arrived starts once it is in the session, and from 0 again when
+    /// it resumes (#3670): neither what came before nor the drop to 0 is a speed.
+    #[test]
+    fn a_torrents_count_starting_and_starting_over_is_no_speed() {
+        let had = (300.0 * MB) as u64;
+        let mut s = Speed::new(at(0.0), None, had);
+        s.read(at(0.25), None, had);
+        // In the session, already running: 80 MB came before the first look.
+        for t in every(0.25, 4.0).into_iter().map(|t| t + 0.25) {
+            s.read(at(t), Some(((80.0 + t) * MB) as u64), had);
+            assert!(s.average() < 1.01 * MB, "{} at {t}", s.average());
+        }
+        assert!((s.average() / MB - 1.0).abs() < 0.01, "{}", s.average());
+        // Its count starts over.
+        for t in every(0.25, 4.0) {
+            s.read(at(4.25 + t), Some((t * MB) as u64), had);
+            assert!(
+                (s.average() / MB - 1.0).abs() < 0.1,
+                "{} at {t}",
+                s.average()
+            );
+        }
+    }
+
+    /// A torrent's piece that fails its check is thrown away and comes again (#3670): the speed
+    /// goes on (the bytes did arrive), and the time left, once more has arrived than was
+    /// missing, is unknown rather than 0, until the next piece is done.
+    #[test]
+    fn a_piece_thrown_away_leaves_the_speed_and_no_false_time_left() {
+        let size = (8.0 * MB) as u64;
+        let mut s = Speed::new(at(0.0), Some(0), 0);
+        for t in every(0.25, 15.75) {
+            s.read(at(t), Some((t * MB) as u64), 0);
+            assert!((s.average() / MB - 1.0).abs() < 1e-6, "{}", s.average());
+            let left = s.seconds_left(size);
+            match t {
+                t if t < 1.0 => {}
+                t if t < 8.0 => assert!((left.unwrap() - (8.0 - t)).abs() < 0.6, "{left:?} at {t}"),
+                t if t > 8.5 => assert_eq!(left, None, "at {t}"),
+                _ => {}
+            }
+        }
+        // Another torrent piece done: known again.
+        s.read(at(16.5), Some((16.5 * MB) as u64), size / 2);
+        assert!((s.seconds_left(size).unwrap() - 4.0).abs() < 0.1);
     }
 }
 
@@ -4973,6 +5165,7 @@ mod duration_tests {
             merging: None,
             merge_failed: None,
             no_picture: None,
+            ffmpeg: None,
             chapter_files: Vec::new(),
             recorded: 0,
             recording: false,

@@ -186,7 +186,25 @@
     "message": "확장 프로그램이 이 사이트를 읽을 수 없습니다(브라우저의 사이트 액세스)."
   },
   "popup_alt": {
-    "message": "Alt 키를 누른 채 링크를 클릭하면 브라우저가 다운로드합니다."
+    "message": "$key$ 키를 누른 채 링크를 클릭하면 브라우저가 다운로드합니다.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "이 페이지의 미디어"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "자막만 다운로드"
+  },
+  "video_thumb_only": {
+    "message": "썸네일만 다운로드"
   },
   "video_failed": {
     "message": "Mister Download Manager이(가) 설치되지 않았거나 시작되지 않았습니다."

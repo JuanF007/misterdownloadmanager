@@ -186,7 +186,25 @@
     "message": "Paplašinājumam nav atļauts lasīt šo vietni (pārlūkprogrammas vietnes piekļuve)."
   },
   "popup_alt": {
-    "message": "Turiet nospiestu Alt un noklikšķiniet uz saites, lai ļautu pārlūkprogrammai to lejupielādēt."
+    "message": "Turiet nospiestu $key$ un noklikšķiniet uz saites, lai ļautu pārlūkprogrammai to lejupielādēt.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Multivide šajā lapā"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Tikai subtitri"
+  },
+  "video_thumb_only": {
+    "message": "Tikai sīktēls"
   },
   "video_failed": {
     "message": "Mister Download Manager nav instalēts vai nav palaists"

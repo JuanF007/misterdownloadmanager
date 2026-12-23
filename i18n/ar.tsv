@@ -1196,6 +1196,10 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through. The sentence, with the same advice, is the cell's hover tip
 #, machine
 	Alt+click the link	انقر على الرابط مع الضغط على Alt
+#. text in the settings
+#. Options → General → Keys: the Alt key (Option on a Mac), held while clicking a link to leave its download to the browser
+#, machine
+	Alt	Alt
 #. text in requestedit.rs
 #. Site rule: check box; on, MDM connects the way a browser does from the first request to these sites, instead of only after a site turned it away ("this site lets only browsers through")
 #, machine
@@ -1975,6 +1979,22 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Christmas Island	جزيرة كريسماس
+#. text in extension.rs
+#. a check of Test browser integration (Windows): Chrome and Edge can start MDM's small helper program (misterdownloadmanager-nmhost)
+#, machine
+	Chrome and Edge can start the helper program	يمكن لـ Chrome وEdge تشغيل برنامج المساعد
+#. text in extension.rs
+#. a check of Test browser integration (Windows): Chrome and Edge can't start MDM's small helper program (misterdownloadmanager-nmhost); what happened shows on the line under it
+#, machine
+	Chrome and Edge can't start the helper program	لا يمكن لـ Chrome وEdge تشغيل برنامج المساعد
+#. text in extension.rs
+#. under "Chrome and Edge can't start the helper program" (Test browser integration, Windows): the environment variable ComSpec names another program than Windows' Command Prompt; {path} is what it should be. Command Prompt is Windows' own program: use Windows' name for it in this language
+#, machine
+	Chrome and Edge start it through Windows' Command Prompt, which the environment variable ComSpec names. Set ComSpec to {path}, then sign out of Windows and in again.	يشغّله Chrome وEdge عبر موجه الأوامر في Windows، الذي يحدده متغير البيئة ComSpec. اضبط ComSpec على {path}، ثم سجّل الخروج من Windows وسجّل الدخول من جديد.
+#. text in extension.rs
+#. under "Chrome and Edge can't start the helper program" (Test browser integration, Windows). Command Prompt is Windows' own program: use Windows' name for it in this language
+#, machine
+	Chrome and Edge start it through Windows' Command Prompt; Firefox doesn't need it. Security software or a policy can stop that: allow misterdownloadmanager-nmhost.exe there, then restart the browser.	يشغّله Chrome وEdge عبر موجه الأوامر في Windows، ولا يحتاج إليه Firefox. قد يمنع ذلك برنامج حماية أو سياسة: اسمح هناك بالبرنامج misterdownloadmanager-nmhost.exe، ثم أعد تشغيل المتصفح.
 #. button in the download list; button in the Options window; text in phonekit.rs
 #. verb: clears this filter
 	Clear	مسح
@@ -2329,6 +2349,14 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Croatia	كرواتيا
+#. text in the settings
+#. Options → General → Keys: the Ctrl key, held while clicking a link to leave its download to the browser
+#, machine
+	Ctrl	Ctrl
+#. text in the Options window
+#. Options → General → Keys, under the key list: Ctrl+click and Shift+click still open a new tab or window; with Ctrl or Shift chosen here, a download that starts stays with the browser
+#, machine
+	Ctrl+click and Shift+click still open a new tab or window; with Ctrl or Shift chosen, the download stays with the browser.	لا يزال النقر باستخدام Ctrl أو Shift يفتح علامة تبويب أو نافذة جديدة؛ وعند اختيار Ctrl أو Shift هنا، يبقى التنزيل لدى المتصفح.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cuba	كوبا
@@ -2418,6 +2446,10 @@
 	Default download settings	إعدادات التنزيل الافتراضية
 #. text in the Options window
 	Default max. conn. number	الحد الأقصى الافتراضي لعدد الاتصالات
+#. text in the settings
+#. Options → General → Keys: the Delete key (Del on some keyboards), held while clicking a link to leave its download to the browser
+#, machine
+	Del/Delete	Del/Delete
 #. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonedl.rs; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
@@ -3806,6 +3838,11 @@
 	History	المحفوظات
 #. text in the Options window
 	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.	اضغط على Alt أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله بدلا من Mister Download Manager.
+#. text in the Options window
+#. Options → General → Keys: the key named by {key} (Alt, Ctrl, Shift or Delete) is held while clicking a link to leave its download to the browser
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+#, machine
+	Hold {key} while clicking a link to let the browser download it instead of Mister Download Manager.	اضغط على {key} أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله بدلا من Mister Download Manager.
 #. text in phone.rs; text in phonebrowser.rs
 #. the phone's bottom bar: the dashboard page (the speed, the counts, the storage)
 #. the phone's browser: a button, the home page
@@ -4337,6 +4374,13 @@
 #. Edit tracker: under the box
 #, machine
 	Kept with the torrent, in the tracker's place. Empty, it is removed.	يتم حفظه مع التورنت، في مكان المتتبع. إذا كان فارغا، فستتم إزالته.
+#. text in settingsnames.rs
+#. Import settings: Options → General → Keys: the key held while clicking a link to leave its download to the browser
+#, machine
+	Key held while clicking a link to leave it to the browser	المفتاح الذي يُضغط أثناء النقر فوق ارتباط لتركه للمتصفح
+#. text in the Options window
+#, machine
+	Key to hold:	المفتاح:
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Keyboard shortcuts	اختصارات لوحة المفاتيح
 #. window title in the Options window
@@ -5506,6 +5550,10 @@
 #. RSS feeds window: the title in the empty list of feeds
 #, machine
 	No feeds yet	لا توجد موجزات بعد
+#. message or event log entry in the main window
+#. Add URL window, in red: "Add the page's files instead of the page" was ticked and the address had no files to list (or wasn't a web page); untick the box to download the address itself
+#, machine
+	No files found at this address	لم يُعثر على ملفات في هذا العنوان
 #. text in the Scheduler window
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
@@ -6692,6 +6740,11 @@
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
 	Reading the file list...	قيد قراءة قائمة الملفات...
+#. text in a dialog box
+#. Add URL window: shown while the web page at the address is read for its files ("Add the page's files instead of the page" ticked)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading the page...	جارٍ قراءة الصفحة...
 #. text in statswin.rs
 #. Statistics window: while the record is being read
 #. the trailing ... means it is still going on: keep it
@@ -7474,6 +7527,14 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Shield up: {n} blocked on this page	الدرع قيد التشغيل: تم حظر {n} على هذه الصفحة
+#. text in the settings
+#. Options → General → Keys: the Shift key, held while clicking a link to leave its download to the browser
+#, machine
+	Shift	Shift
+#. text in the Options window
+#. Options → General → Keys, under the key list (Mac): Shift+click still opens a new window; with Shift chosen here, a download that starts stays with the browser
+#, machine
+	Shift+click still opens a new window; with Shift chosen, the download stays with the browser.	لا يزال النقر باستخدام Shift يفتح نافذة جديدة؛ وعند اختيار Shift هنا، يبقى التنزيل لدى المتصفح.
 #. text in the Options window; text in settingsnames.rs
 #. Options → General: label for the global keyboard shortcut that shows or hides MDM's main window (#558)
 	Shortcut to show or hide window:	اختصار إظهار أو إخفاء النافذة:
@@ -7865,6 +7926,18 @@
 #. Options → Downloads → Edit...: progress and Download complete windows open one beside the other in the bottom corner of the screen, not over the main window
 #, machine
 	Stack download windows in a corner of the screen	تكديس نوافذ التنزيل في إحدى زوايا الشاشة
+#. text in the Options window
+#. Options → Downloads → Edit...: over two choices, how the progress and Download complete windows open when there are several: "Over each other" or "Side by side in a corner of the screen"
+#, machine
+	When several download windows are open	عند فتح عدة نوافذ تنزيل
+#. text in the Options window
+#. Options → Downloads → Edit...: several download windows open over each other, each a small step further down and to the side, like a fan of cards, so that every title bar can be seen
+#, machine
+	Over each other, a step apart	فوق بعضها، مع إزاحة بسيطة
+#. text in the Options window
+#. Options → Downloads → Edit...: several download windows open one beside the other in the bottom corner of the screen, none over another
+#, machine
+	Side by side in a corner of the screen	جنبًا إلى جنب في إحدى زوايا الشاشة
 #. text in the Link grabber window; text in grabberphone.rs; text in phonesystem.rs; text in remote.rs
 #. Link grabber button: download the ticked links now
 #. the phone's queue card: start the queue now
@@ -8872,6 +8945,11 @@
 #, machine
 	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): Alt+click the link to let the browser download it	أرسل الخادم {sent} فقط بينما ملف المتصفح هو {size} (رابط يعمل مرة واحدة، أو في المتصفح فقط): Alt+انقر فوق الرابط للسماح للمتصفح بتنزيله
 #. text in errors.rs
+#. why a download failed (#1460): the browser's own download of the link was a file of {size} (such as 117.65 MB), but when MDM asked the server for it, it sent only {sent} (such as 4.65 KB): an error or a notice, not the file. Some links work only once, or only in the browser. {key}: the key held while clicking the link (Alt by default), which leaves the download to the browser
+#. {size} = a file size such as "4.2 MB"; {key} = a key name such as "Alt" (keep the braces as they are)
+#, machine
+	the server sent only {sent} where the browser's file is {size} (a link that works once, or only in the browser): {key}+click the link to let the browser download it	أرسل الخادم {sent} فقط بينما ملف المتصفح هو {size} (رابط يعمل مرة واحدة، أو في المتصفح فقط): انقر فوق الرابط مع الضغط على {key} للسماح للمتصفح بتنزيله
+#. text in errors.rs
 #. why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
 #, machine
 	the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)	أرسل الخادم الملف مضغوطا ({coding}) ولا يمكن فك ضغطه: وصل تالفا (أعد تنزيله)
@@ -8896,6 +8974,10 @@
 #. why Part is greyed in Download video: the site doesn't say how long the video is (a live stream, for one)
 #, machine
 	The site doesn't say how long this video is	لا يذكر الموقع مدة هذا الفيديو
+#. text in the Download video window
+#. why Download Now is greyed in Download video: "Thumbnail only" is chosen (the picture the site shows for the video), and the site has none
+#, machine
+	The site gives no thumbnail for this video	لا يوفّر الموقع صورة مصغرة لهذا الفيديو
 #. text in stats.rs
 #. Statistics window, Reliability: a failure reason: the site sent a web page, a bot check or asked to wait
 #, machine
@@ -9382,6 +9464,10 @@
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #, machine
 	this site lets only browsers through; Alt+click the link	يسمح هذا الموقع للمتصفحات فقط بالمرور؛ انقر فوق الرابط مع الضغط على Alt
+#. text in errors.rs
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+#, machine
+	this site lets only browsers through; {key}+click the link	يسمح هذا الموقع للمتصفحات فقط بالمرور؛ انقر فوق الرابط مع الضغط على {key}
 #. text in the Download video window
 #. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
 #, machine
@@ -9479,6 +9565,14 @@
 #. message or event log entry in the main window
 #. event log: a torrent goes through the user's debrid account, not to peers; {service} its name ("Real-Debrid")
 	Through {service}: the service downloads the torrent, then MDM its files	عبر {service}: تجلب الخدمة التورنت، ثم يجلب MDM ملفاته
+#. text in the Download video window
+#. why Part and Subtitles are greyed in Download video: "Thumbnail only" is chosen, which saves the video's picture and nothing else
+#, machine
+	Thumbnail only saves the picture, without the video	«الصورة المصغرة فقط» يحفظ الصورة من دون الفيديو
+#. text in the Download video window
+#. a choice in the Download video window, after the "Audio only" ones: only the picture the site shows for the video (its thumbnail, its cover), saved as an image file (.jpg), without the video
+#, machine
+	Thumbnail only	الصورة المصغرة فقط
 #. text in the Scheduler window
 	Thursday	الخميس
 #. text in the Scheduler window
@@ -11001,6 +11095,11 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	{kb} wasn't installed: {error}	لم يتم تثبيت {kb}: {error}
+#. text in the Link grabber window
+#. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through; {key} is the key held while clicking the link (Alt by default)
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+#, machine
+	{key}+click the link	انقر على الرابط مع الضغط على {key}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
@@ -11456,6 +11555,10 @@ extension	All qualities and subtitles...	كل الجودات والترجمات.
 #, machine
 extension	Allow on all sites	السماح على كل المواقع
 #. text in the browser extension
+#. name of the Alt key (Option on a Mac) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Alt	Alt
+#. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
 extension	Another Mister Download Manager (a server)	Mister Download Manager آخر (خادم)
@@ -11554,6 +11657,14 @@ extension	Copy link	نسخ الرابط
 #. in the menu under the download button over a video: finding the video's qualities failed; the app's own explanation follows on the next line
 #, machine
 extension	Could not look it up	تعذر البحث
+#. text in the browser extension
+#. name of the Ctrl key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Ctrl	Ctrl
+#. text in the browser extension
+#. name of the Delete key (Del on some keyboards) in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Del/Delete	Del/Delete
 #. text in the browser extension
 #. button of the question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): deletes the file; verb
 #, machine
@@ -11692,8 +11803,10 @@ extension	Hide on this video	إخفاء على هذا الفيديو
 #, machine
 extension	Hide the download button in full screen	إخفاء زر التنزيل في وضع ملء الشاشة
 #. text in the browser extension
-#. hint in the toolbar button's popup; Alt is the keyboard key
-extension	Hold Alt while clicking a link to let the browser download it.	اضغط على Alt أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله.
+#. hint in the toolbar button's popup; $key$ is the keyboard key held while clicking a link (Alt by default, set in the app's Options → General → Keys)
+#. {key} = a key name such as "Alt" (keep the braces as they are)
+#, machine
+extension	Hold {key} while clicking a link to let the browser download it.	اضغط على {key} أثناء النقر فوق ارتباط للسماح للمتصفح بتنزيله.
 #. text in the browser extension
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
 extension	How to fix it	كيفية إصلاحها
@@ -12087,6 +12200,10 @@ extension	Settings	الإعدادات
 #, machine
 extension	Share...	مشاركة...
 #. text in the browser extension
+#. name of the Shift key in the popup's hint; the app's Options → General → Keys chooses it
+#, machine
+extension	Shift	Shift
+#. text in the browser extension
 #. button on the download button over a video after a download was added: shows that download in the app's window; verb; very short
 #. name of the row of filters in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) (All, Running, Done, Failed), read by screen readers; verb
 #. label read by screen readers for the row of chips (All, Video, Audio only) that filters the list of qualities in the menu of the download button over a video; a verb, short
@@ -12242,6 +12359,10 @@ extension	This system can't do that.	لا يمكن لهذا النظام الق�
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app is too old to list its downloads here
 #, machine
 extension	This version can't list its downloads here yet.	لا يمكن لهذا الإصدار سرد تنزيلاته هنا بعد.
+#. text in the browser extension
+#. command in the menu of the download button over a video, shown when the site has a picture of the video (its thumbnail, its cover): saves only that picture (as a .jpg file), no video and no sound, without opening the app's window; also the short name of that download shown on the button afterwards
+#, machine
+extension	Thumbnail only	الصورة المصغرة فقط
 #. text in the browser extension
 #. button on the download button over a video when it is off on this web site: turns it on again here; verb; very short
 #, machine
@@ -13190,3 +13311,218 @@ unit	{n} MB/sec	{n} ميغابايت/ثانية
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} Mbit/s	{n} ميجابت/ث
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the button that says yes
+#, machine
+updater	Agree	أوافق
+#. text in android/selfupdate.rs
+#. Android's updater: Android's own window asks whether to update
+#, machine
+updater	Android asks you to confirm	يطلب منك أندرويد التأكيد
+#. text in android/selfupdate.rs
+#. why Android's update stopped, Android giving no reason
+#, machine
+updater	Android couldn't install the update.	تعذر على أندرويد تثبيت التحديث.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {why} Android's own message, in English
+#, machine
+updater	Android couldn't install the update: {why}	تعذر على أندرويد تثبيت التحديث: {why}
+#. text in android/selfupdate.rs
+#. Android's updater: the person came back from Android's page without allowing it
+#, machine
+updater	Android doesn't let the app install its update yet	لا يسمح أندرويد للتطبيق بتثبيت تحديثه بعد
+#. text in android/selfupdate.rs
+#. Android's updater: Android must allow MDM to install apps first
+#, machine
+updater	Android needs your permission first	يحتاج أندرويد إلى إذنك أولا
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+#, machine
+updater	Android waited too long for your answer. Try again.	انتظر أندرويد إجابتك مدة طويلة. حاول مرة أخرى.
+#. text in android/selfupdate.rs
+#. Android's updater: the downloaded file is being checked before it's installed
+#. the trailing ... means it is still going on: keep it
+#, machine
+updater	Checking the download...	جار فحص التنزيل...
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the button that says no
+#, machine
+updater	Don't agree	لا أوافق
+#. text in android/selfupdate.rs
+#. Android's updater, on mobile data, the size not known: the question's title
+#, machine
+updater	Download the update on this connection?	هل تريد تنزيل التحديث عبر هذا الاتصال؟
+#. text in android/selfupdate.rs
+#. Android's updater, on mobile data: the question's title; {size} the download's size ("92.10 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+updater	Download {size} on this connection?	هل تريد تنزيل {size} عبر هذا الاتصال؟
+#. text in android/selfupdate.rs
+#. Android's updater: the new version is being downloaded; {version} its number
+#. {version} = a version number (keep the braces as they are)
+#, machine
+updater	Downloading version {version}	جار تنزيل الإصدار {version}
+#. text in android/selfupdate.rs
+#. Android's updater: the update is ready, but downloads run
+#, machine
+updater	Downloads are running	هناك تنزيلات جارية
+#. text in android/selfupdate.rs
+#. Android's updater: what else the person can do when they don't want to give the permission
+#, machine
+updater	If you'd rather not, cancel and get the new version from GitHub.	إذا كنت لا تريد ذلك، فألغ واحصل على الإصدار الجديد من GitHub.
+#. text in android/selfupdate.rs
+#. Android's updater: the button that installs the update without waiting for the downloads
+#, machine
+updater	Install now	تثبيت الآن
+#. text in android/selfupdate.rs
+#. Android's updater: the choice between waiting for the downloads and installing now
+#, machine
+updater	Installing closes the app. The update can wait until they finish. If you install it now, they're paused, and go on when you open the app again.	يؤدي التثبيت إلى إغلاق التطبيق. يمكن للتحديث أن ينتظر حتى تنتهي. إذا ثبته الآن، فستتوقف مؤقتا ثم تتابع عندما تفتح التطبيق من جديد.
+#. text in android/selfupdate.rs
+#. Android's updater: where the new version comes from
+#, machine
+updater	It comes from Mister Download Manager's page on GitHub.	يأتي من صفحة Mister Download Manager على GitHub.
+#. text in android/selfupdate.rs
+#. Android's updater, while the update waits for the downloads
+#, machine
+updater	It's installed when they finish and the app is open.	سيثبت عندما تنتهي ويكون التطبيق مفتوحا.
+#. text in android/selfupdate.rs
+#. Android's updater: asking GitHub for the new version's size and checksum
+#. the trailing ... means it is still going on: keep it
+#, machine
+updater	Looking at the new version...	جار الاطلاع على الإصدار الجديد...
+#. text in android/selfupdate.rs
+#. Android's updater, once the update is in; {version} the version it is now
+#. {version} = a version number (keep the braces as they are)
+#, machine
+updater	Mister Download Manager was updated to version {version}.	تم تحديث Mister Download Manager إلى الإصدار {version}.
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: what the person agrees to
+#, machine
+updater	Mister Download Manager will download its new versions from its page on GitHub and install them. Each time, you start it, and Android asks you before anything is installed.	سينزل Mister Download Manager إصداراته الجديدة من صفحته على GitHub ويثبتها. أنت من يبدأ ذلك في كل مرة، ويسألك أندرويد قبل تثبيت أي شيء.
+#. text in android/selfupdate.rs
+#. Android's updater: what to do on Android's own page; "Allow from this source" is that page's switch, as Android names it in the reader's language
+#, machine
+updater	On the page Android opens for Mister Download Manager, turn on "Allow from this source", then come back.	في الصفحة التي يفتحها أندرويد لتطبيق Mister Download Manager، فعل "السماح من هذا المصدر"، ثم عد إلى هنا.
+#. text in phoneupdate.rs
+#. Android's updater: opens the version's page on GitHub, where its files are
+#, machine
+updater	Open its page on GitHub	فتح صفحته على GitHub
+#. text in android/selfupdate.rs
+#. Android's updater: the button that opens Android's page where MDM is allowed to install apps
+#, machine
+updater	Open settings	فتح الإعدادات
+#. text in android/selfupdate.rs
+#. Android's updater: Android's installer is about to ask
+#. the trailing ... means it is still going on: keep it
+#, machine
+updater	Opening Android's installer...	جار فتح مثبت أندرويد...
+#. text in phoneupdate.rs
+#. Android's updater: the notice's button, which opens the page of the new version
+#, machine
+updater	See the update	عرض التحديث
+#. text in phoneupdate.rs
+#. Android's updater: this version isn't offered again; the next one is
+#, machine
+updater	Skip this version	تخطي هذا الإصدار
+#. text in android/selfupdate.rs
+#. Android's updater: the notification's text once the update is in, under "Mister Download Manager was updated to version {version}."
+#, machine
+updater	Tap to open it.	اضغط لفتحه.
+#. text in android/selfupdate.rs
+#. Android's updater: what happens once the person confirms in Android's window
+#, machine
+updater	The app closes while it's updated. Open it again after that.	يغلق التطبيق أثناء تحديثه. افتحه من جديد بعد ذلك.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+#, machine
+updater	The downloaded file is damaged, so it was deleted. Try again.	الملف الذي تم تنزيله تالف، لذلك حذف. حاول مرة أخرى.
+#. text in android/selfupdate.rs
+#, machine
+updater	The downloaded file isn't newer than the version you have, so it was deleted.	الملف الذي تم تنزيله ليس أحدث من الإصدار الذي لديك، لذلك حذف.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+#, machine
+updater	The downloaded file isn't this edition of Mister Download Manager, so it was deleted.	الملف الذي تم تنزيله ليس هذه النسخة من Mister Download Manager، لذلك حذف.
+#. text in android/selfupdate.rs
+#. why Android's update stopped: Android puts an app over another only when the same publisher signed both
+#, machine
+updater	The new version and your copy are signed by different publishers, so Android can't update one with the other. A copy from an app store, such as F-Droid, is updated there.	الإصدار الجديد ونسختك موقعان من ناشرين مختلفين، لذلك لا يستطيع أندرويد تحديث أحدهما بالآخر. النسخة المثبتة من متجر تطبيقات، مثل F-Droid، تحدث من هناك.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {why} what went wrong with the network
+#, machine
+updater	The new version couldn't be downloaded: {why}	تعذر تنزيل الإصدار الجديد: {why}
+#. text in android/selfupdate.rs
+#. why Android's update stopped: Google's Play Protect, a phone maker's check or a company's administrator refused it
+#, machine
+updater	The phone blocked the installation. Play Protect, the phone's maker or its administrator can do that: look in the phone's security settings.	حظر الهاتف التثبيت. يمكن أن يفعل ذلك Play Protect أو الشركة المصنعة للهاتف أو مسؤوله: تحقق من إعدادات الأمان في الهاتف.
+#. text in android/selfupdate.rs
+#, machine
+updater	The release on GitHub has no file for Android yet. Try again later.	لا يتضمن الإصدار على GitHub ملفا لأندرويد بعد. حاول مرة أخرى لاحقا.
+#. text in android/selfupdate.rs
+#. Android's updater: the update waits for the downloads
+#, machine
+updater	The update waits for your downloads	ينتظر التحديث انتهاء تنزيلاتك
+#. text in android/selfupdate.rs
+#. Android's updater: the update stopped; the reason is under it
+#, machine
+updater	The update wasn't installed	لم يثبت التحديث
+#. text in android/selfupdate.rs
+#, machine
+updater	There isn't enough free space on the phone. Make some room, then try again.	لا توجد مساحة خالية كافية على الهاتف. أفرغ بعض المساحة، ثم حاول مرة أخرى.
+#. text in android/selfupdate.rs
+#. why Android's update stopped; {size} the free space it needs ("300.00 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+updater	There isn't enough free space: {size} is needed. Make some room, then try again.	لا توجد مساحة خالية كافية: يلزم {size}. أفرغ بعض المساحة، ثم حاول مرة أخرى.
+#. text in android/selfupdate.rs
+#. Android's updater: the copy came from an app store (F-Droid, IzzyOnDroid...); {store} its name
+#, machine
+updater	This copy was installed with {store}. This update comes from Mister Download Manager's page on GitHub instead.	ثبتت هذه النسخة عن طريق {store}. أما هذا التحديث فيأتي من صفحة Mister Download Manager على GitHub.
+#. text in android/selfupdate.rs
+#. why Android's update stopped
+#, machine
+updater	This phone can't run the new version.	لا يستطيع هذا الهاتف تشغيل الإصدار الجديد.
+#. text in android/selfupdate.rs
+#. Android's updater, its first use: the question's title
+#, machine
+updater	Update from GitHub?	هل تريد التحديث من GitHub؟
+#. text in android/selfupdate.rs; text in phoneupdate.rs
+#. Android's updater: a newer version of MDM is out; {version} its number
+#. {version} = a version number (keep the braces as they are)
+#, machine
+updater	Version {version} is available	الإصدار {version} متاح
+#. text in phoneupdate.rs
+#. Android's updater: the new version was published, its Android file comes a little later; {version} its number
+#. {version} = a version number (keep the braces as they are)
+#, machine
+updater	Version {version} is out, but its file for Android isn't on GitHub yet. Try again later.	صدر الإصدار {version}، لكن ملفه لأندرويد ليس على GitHub بعد. حاول مرة أخرى لاحقا.
+#. text in android/selfupdate.rs
+#. Android's updater: Android's own page is open, where the person allows MDM to install apps
+#. the trailing ... means it is still going on: keep it
+#, machine
+updater	Waiting for Android's permission...	في انتظار إذن أندرويد...
+#. text in phoneupdate.rs
+#. Android's updater: opens the new version's page, with the list of changes
+#, machine
+updater	What's new	الجديد
+#. text in android/selfupdate.rs
+#. Android's updater: the button that installs the update once the downloads finish
+#, machine
+updater	When they finish	عندما تنتهي
+#. text in android/selfupdate.rs
+#, machine
+updater	You cancelled the installation. The new version is still ready to install.	ألغيت التثبيت. لا يزال الإصدار الجديد جاهزا للتثبيت.
+#. text in android/selfupdate.rs
+#. Android's updater, on a version the person chose to skip before
+#, machine
+updater	You chose to skip this version.	اخترت تخطي هذا الإصدار.
+#. text in android/selfupdate.rs
+#. Android's updater: why it asks before downloading on mobile data
+#, machine
+updater	You're on mobile data, or another connection that may cost money.	أنت تستخدم بيانات الجوال أو اتصالا آخر قد يكلف مالا.
+#. text in android/selfupdate.rs
+#. Android's updater: how much of the update is downloaded: "12.00 MB of 92.10 MB"
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+updater	{got} of {size}	{got} من {size}

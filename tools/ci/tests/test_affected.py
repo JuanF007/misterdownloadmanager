@@ -43,6 +43,19 @@ def run(*files: str, event: str = "pull_request", diff: dict | None = None) -> a
 class GoldenCases(unittest.TestCase):
     """The owner's cases: what a typical change runs."""
 
+    def test_docs_alone_build_nothing(self):
+        d = run("docs/index.md", "docs/images/help/view-theme.webp", "ROADMAP.md", "changes/x.md")
+        self.assertEqual(d.mode, "scoped")
+        self.assertFalse(d.rust())
+        o = d.outputs()
+        for flag in ("android", "fuzz", "extension", "translations"):
+            self.assertEqual(o[flag], "false", flag)
+        # With code beside them, the docs count again: the app's tests read them.
+        d = run("docs/index.md", "LICENSE")
+        self.assertIn("mdm-app", d.affected)
+        # Elsewhere than on a pull request, everything runs.
+        self.assertEqual(run("docs/index.md", event="schedule").mode, "full")
+
     def test_website_only_builds_no_rust(self):
         d = run("website/index.html", "website/main.js", "tools/website/build.py", "README.md")
         self.assertEqual(d.mode, "scoped")
@@ -429,7 +442,8 @@ class EveryReadIsMapped(unittest.TestCase):
                 files = [f for f in files if affected.matches(f, glob)]
                 self.assertTrue(files, (src, target))
             for f in files:
-                d = run(f)
+                # Beside a file nothing reads: docs alone build nothing (TEXT_ONLY).
+                d = run(f, "LICENSE")
                 if d.mode != "full" and crate not in d.affected:
                     missing.append(f"{f} (read by {src})")
         self.assertEqual(missing, [], "map these in tools/ci/affected.py's RULES to the crate that reads them")
@@ -486,13 +500,21 @@ class Workflows(unittest.TestCase):
         listed = {n.strip() for n in needs.split(",")}
         self.assertEqual(listed, set(jobs) - {"ci-ok", "nightly-issue"})
 
-    def test_paths_ignore_and_root_full_agree(self):
-        # What ci.yml's paths-ignore skips must be inert or the app's docs (read only on main and
-        # the nightly when nothing else changed): never a root file.
+    def test_text_only_and_paths_ignore_agree(self):
+        # What a push skips (ci.yml's paths-ignore) is what a pull request builds nothing for
+        # (TEXT_ONLY): inert, or the app's docs (read by the nightly): never a root file.
         sys.path.insert(0, str(ROOT / "tools" / "security" / "tests"))
         import test_ci_paths
-        for g in test_ci_paths.listed("ci.yml", "pull_request", "paths-ignore"):
+        self.assertEqual(test_ci_paths.listed("ci.yml", "push", "paths-ignore"), affected.TEXT_ONLY)
+        for g in affected.TEXT_ONLY:
             self.assertFalse(any(affected.matches(g, p) for p in affected.ROOT_FULL), g)
+
+    def test_ci_runs_on_every_pull_request(self):
+        # main takes a pull request only with ci.yml's "CI passed" result: a filter on the paths
+        # would leave some without one, and they could never be merged.
+        text = (self.WF / "ci.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^  pull_request:\n(?!    )")
+        self.assertIn("\n    name: CI passed\n    if: always()\n", text)
 
 
 if __name__ == "__main__":

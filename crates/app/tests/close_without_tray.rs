@@ -261,6 +261,71 @@ fn closing_follows_the_option_and_the_tray_icon() {
     assert!(log(&data4).contains("close: quitting"), "{}", log(&data4));
 }
 
+/// #2741: with "Show the icon in the notification area" off, MDM makes no icon, though this copy
+/// would have one (MDM_TEST_TRAY). Closing still follows "Keep running when closing the window":
+/// on, the window hides, neither quitting nor waiting in the taskbar, and starting MDM again shows
+/// it, twice over; off, closing quits. Started with the session, no window shows at all.
+#[test]
+#[ignore = "opens the app's windows (off-screen): needs OpenGL or Direct3D; run with --ignored"]
+fn with_the_icon_off_closing_hides_and_a_second_start_brings_mdm_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let wait = Duration::from_secs(60);
+    let turn_off = |data: &Path| {
+        let file = data.join("downloads.json");
+        let mut list: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        list["settings"]["tray_icon"] = false.into();
+        std::fs::write(&file, list.to_string()).unwrap();
+    };
+
+    let on = data(dir.path(), "keep-running", true);
+    turn_off(&on);
+    let mut app = Process(env(&mut Command::new(APP), &on, true).spawn().unwrap());
+    wait_for(&mut app, &on, "first frame drawn", wait);
+    for _ in 0..2 {
+        wait_visible(app.id(), true, Duration::from_secs(20));
+        assert!(close_main(app.id()), "no main window to close");
+        wait_visible(app.id(), false, Duration::from_secs(20));
+        assert!(app.try_wait().unwrap().is_none(), "MDM quit");
+        let _ = env(&mut Command::new(APP), &on, true).status();
+    }
+    wait_visible(app.id(), true, Duration::from_secs(20));
+    let _ = env(&mut Command::new(APP), &on, true).arg("/exit").status();
+    let _ = wait_exit(&mut app, Duration::from_secs(20));
+    let text = log(&on);
+    assert!(
+        !text.contains("tray icon shown"),
+        "an icon was made:\n{text}"
+    );
+
+    // Started with the session: hidden, and there until it is started again.
+    let mut app = Process(
+        env(&mut Command::new(APP), &on, true)
+            .arg("/startup")
+            .spawn()
+            .unwrap(),
+    );
+    wait_for(
+        &mut app,
+        &on,
+        "started with the session: hidden, with no tray icon",
+        wait,
+    );
+    assert_eq!(main_visible(app.id()), "False");
+    let _ = env(&mut Command::new(APP), &on, true).status();
+    wait_visible(app.id(), true, Duration::from_secs(20));
+    let _ = env(&mut Command::new(APP), &on, true).arg("/exit").status();
+    let _ = wait_exit(&mut app, Duration::from_secs(20));
+
+    let off = data(dir.path(), "quit", false);
+    turn_off(&off);
+    let mut app = Process(env(&mut Command::new(APP), &off, true).spawn().unwrap());
+    wait_for(&mut app, &off, "first frame drawn", wait);
+    assert!(close_main(app.id()), "no main window to close");
+    let status = wait_exit(&mut app, Duration::from_secs(20));
+    assert!(status.success(), "{status}");
+}
+
 /// The app's environment with its real tray icon, the shell asked for real; `placed` false says
 /// the shell gives the icon no place (MDM_TEST_TRAY_RECT=0), as the reporters' did for an icon
 /// behind ^ (#750, #718, #754, #545).

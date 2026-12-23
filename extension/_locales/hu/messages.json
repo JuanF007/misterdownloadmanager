@@ -186,7 +186,25 @@
     "message": "A bővítmény nem olvashatja ezt a webhelyet (a böngésző webhely-hozzáférése)."
   },
   "popup_alt": {
-    "message": "Tartsa lenyomva az Alt billentyűt, miközben egy hivatkozásra kattint, hogy a böngésző töltse le azt."
+    "message": "Tartsa lenyomva az $key$ billentyűt, miközben egy hivatkozásra kattint, hogy a böngésző töltse le azt.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Média ezen az oldalon"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Csak feliratok"
+  },
+  "video_thumb_only": {
+    "message": "Csak bélyegkép"
   },
   "video_failed": {
     "message": "Az Mister Download Manager nincs telepítve, vagy nem indult el"

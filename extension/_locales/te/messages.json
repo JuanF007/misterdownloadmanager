@@ -186,7 +186,25 @@
     "message": "ఈ సైట్‌ను చదవడానికి పొడిగింపుకు అనుమతి లేదు (బ్రౌజర్ సైట్ యాక్సెస్)."
   },
   "popup_alt": {
-    "message": "బ్రౌజర్ ద్వారా డౌన్‌లోడ్ చేయడానికి లింక్‌ను క్లిక్ చేస్తున్నప్పుడు Alt కీని నొక్కి ఉంచండి."
+    "message": "బ్రౌజర్ ద్వారా డౌన్‌లోడ్ చేయడానికి లింక్‌ను క్లిక్ చేస్తున్నప్పుడు $key$ కీని నొక్కి ఉంచండి.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "ఈ పేజీలోని మీడియా"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "ఉపశీర్షికలు మాత్రమే"
+  },
+  "video_thumb_only": {
+    "message": "థంబ్‌నెయిల్ మాత్రమే"
   },
   "video_failed": {
     "message": "Mister Download Manager ఇన్‌స్టాల్ చేయబడలేదు లేదా ప్రారంభం కాలేదు"

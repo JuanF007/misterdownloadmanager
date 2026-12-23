@@ -186,7 +186,25 @@
     "message": "Extensia nu are permisiunea de a citi acest site (accesul la site al browserului)."
   },
   "popup_alt": {
-    "message": "Țineți apăsat Alt în timp ce faceți clic pe un link pentru a lăsa browserul să-l descarce."
+    "message": "Țineți apăsat $key$ în timp ce faceți clic pe un link pentru a lăsa browserul să-l descarce.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Media pe această pagină"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Doar subtitrări"
+  },
+  "video_thumb_only": {
+    "message": "Doar miniatura"
   },
   "video_failed": {
     "message": "Mister Download Manager nu este instalat sau nu a pornit"

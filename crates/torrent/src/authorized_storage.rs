@@ -335,7 +335,7 @@ impl Parts {
                 }
             },
         };
-        file.sync_data()
+        mdm_engine::disk::flush_data(&file)
     }
 }
 
@@ -400,7 +400,7 @@ fn move_parts_into(parts: &Path, file: &File, len: u64, piece: u64) -> io::Resul
                 write_at(file, len - piece, rest)?;
             }
         }
-        file.sync_data()?;
+        mdm_engine::disk::flush_data(file)?;
     }
     std::fs::remove_file(parts)
 }
@@ -592,7 +592,7 @@ impl FileSlot {
             .lock()
             .map_err(|_| io::Error::other("lock"))? = len;
         if self.written.swap(false, Ordering::AcqRel) {
-            file.sync_data()?;
+            mdm_engine::disk::flush_data(&file)?;
         }
         Ok(())
     }
@@ -611,7 +611,7 @@ impl FileSlot {
                 return Ok(());
             };
             if self.written.swap(false, Ordering::AcqRel)
-                && let Err(e) = file.sync_data()
+                && let Err(e) = mdm_engine::disk::flush_data(&file)
             {
                 *slot = Some(file);
                 return Err(e);
@@ -786,7 +786,7 @@ impl Storage {
         let _opening = slot.opening.lock().map_err(|_| io::Error::other("lock"))?;
         match open_one(slot.index) {
             Ok(given) if given.path == slot.path => {
-                given.file.sync_data()?;
+                mdm_engine::disk::flush_data(&given.file)?;
                 slot.written.store(false, Ordering::Release);
                 Ok(())
             }

@@ -61,7 +61,7 @@ Untick it and nothing new is counted. MDM then asks whether to delete the statis
 
 **Minimize to the notification area** makes Minimize hide the main window, and a download's progress window, in the notification area (the system tray); downloads go on. On by default. Where the tray has no icon, the main window minimizes to the taskbar instead.
 
-It is greyed where no tray shows MDM's icon (some Linux desktops). In a Wayland session the main window stays minimized in the dock, since Wayland can't hide a window.
+It is greyed where no tray shows MDM's icon (some Linux desktops). In a Wayland window (**View → Window system**) Minimize is the desktop's: the main window goes to its dock or taskbar, where it has one.
 
 ## Keep downloading after closing the window {#close-to-tray}
 
@@ -71,6 +71,17 @@ If there is no icon for MDM at all, not even behind the **^** of hidden icons, t
 
 ![Options, General: Minimize to the notification area, Keep running when closing the window, with the arrow, and Show downloads when the notification area icon is clicked](images/help/general-tray.webp)
 *Keep running when closing the window: the close button hides MDM, downloads go on.*
+
+## Hide MDM's tray icon {#tray-icon}
+
+**Show the icon in the notification area** gives MDM its icon there (in the menu bar on macOS). On by default. **View → Tray icon** changes the same choice.
+
+Untick it and the icon goes at once, and MDM never makes one. The rest works on:
+
+- With **Keep running when closing the window** on, closing the window still leaves MDM running, with nothing to click. **Start MDM again to bring its window back.** To quit, choose **Tasks → Exit**.
+- Minimize puts the window on the taskbar. **Minimize to the notification area** and **Show downloads when the notification area icon is clicked** are greyed, and keep their choice for when the icon is back.
+- With **Launch Mister Download Manager on startup** on, MDM starts with no window and no icon.
+- What the icon's menu offers is in the window's own menus. What only its tip said, such as how many downloads finished while **Download complete** was snoozed, is on the line under the list.
 
 ## What a click on the tray icon does {#tray-panel}
 
@@ -112,7 +123,7 @@ Unticked, the crash report window offers **Send automatically** beside **Send ma
 
 ## Check that the browser reaches MDM {#test-browser-integration}
 
-**Test browser integration...** checks, in order, what stands between a browser and MDM: that browser integration is on, that this is the installed copy, that the browsers can find MDM's helper program, and which browsers' extension has connected (with its version). A check that fails says why, and **How to fix it** opens its section in [The browser and MDM aren't connected](browser-help.md). When something is missing, **Set it up** puts it back.
+**Test browser integration...** checks, in order, what stands between a browser and MDM: that browser integration is on, that this is the installed copy, that the browsers can find MDM's helper program, on Windows that Chrome and Edge can start it (MDM starts it once the way they do), and which browsers' extension has connected (with its version). A check that fails says why, and **How to fix it** opens its section in [The browser and MDM aren't connected](browser-help.md). When something is missing, **Set it up** puts it back.
 
 Use it when a click on a download link in the browser doesn't reach MDM.
 
@@ -123,11 +134,11 @@ Use it when a click on a download link in the browser doesn't reach MDM.
 
 **Customize keys to prevent or force downloading with MDM → Keys...** opens a small window:
 
-- Hold **Alt** while clicking a link to let the browser download it instead of MDM, as the window reminds you.
+- **Key to hold:** the key held while clicking a link to let the browser download it instead of MDM: **Alt** (**Option** on a Mac) by default, or **Shift** or **Del/Delete**, and **Ctrl** on Windows and Linux (on a Mac, Ctrl+click is the context menu, so Ctrl is not in the list). With **Ctrl** or **Shift** chosen, Ctrl+click or Shift+click still opens a new tab or window in the browser, and a download it starts stays with the browser (on a Mac, **Shift**+click still opens a new window). The window reminds you of the choice, and the browser extension follows it; a change applies when you return to the browser, without reopening the extension's popup. The Windows key isn't in the list, since holding it opens Windows' own shortcuts. With **Del/Delete** chosen, click once in the page first: the browser tells the extension about the key only in the page, or the frame of it, you are working in. Some pages use the Delete key themselves (a mail site deletes the selected message), so choose another key if you use such a page.
 - **Also take files the browser would open (PDF, music, video)**: on by default. A PDF, a song or a video the browser would show in a tab comes to MDM as a download. Untick it to let the browser open them in a tab, as it would without MDM; a link whose file the browser saves still comes to MDM.
 
-![The Keys window: hold Alt while clicking a link to let the browser download it, and Also take files the browser would open](images/help/general-keys.webp)
-*Keys: Alt keeps a download in the browser; the box decides about PDF, music and video.*
+![The Keys window: the key to hold while clicking a link to let the browser download it, and Also take files the browser would open](images/help/general-keys.webp)
+*Keys: the chosen key (Alt by default) keeps a download in the browser; the box decides about PDF, music and video.*
 
 ## The browser's right-click menu (greyed) {#context-menu}
 

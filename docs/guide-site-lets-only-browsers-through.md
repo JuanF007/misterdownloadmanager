@@ -1,13 +1,13 @@
-# What does "this site lets only browsers through; Alt+click the link" mean?
+# What does "this site lets only browsers through; &lt;key&gt;+click the link" mean?
 
 [← Back to docs index](README.md)
 
-The site's bot check (Cloudflare's, for one) turned MDM away, even after MDM asked again the way your browser connects, with your browser's cookies for that site. Hold **Alt** (**Option** on a Mac) and click the link in the browser: the browser opens it, runs the site's check, and keeps the download that comes after it. For a site where this happens every time, switch on **Pause on** the site in the add-on's popup.
+The site's bot check (Cloudflare's, for one) turned MDM away, even after MDM asked again the way your browser connects, with your browser's cookies for that site. Hold the key MDM names in the error (**Alt**, or **Option** on a Mac, by default) and click the link in the browser: the browser opens it, runs the site's check, and keeps the download that comes after it. The key is chosen in **Options → General → Keys...**. For a site where this happens every time, switch on **Pause on** the site in the add-on's popup.
 
 ## Download it now
 
 1. Go back to the page with the link in your browser.
-2. Hold **Alt** (**Option** on a Mac) and click the link.
+2. Hold the key MDM names (**Alt**, or **Option** on a Mac, by default; chosen in **Options → General → Keys...**) and click the link.
 3. The browser opens it in the tab and runs the site's check there ("Just a moment...", sometimes a box to tick).
 4. The browser then downloads the file itself. MDM leaves that download alone for a minute after your click.
 

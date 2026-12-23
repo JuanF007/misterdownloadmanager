@@ -186,7 +186,25 @@
     "message": "Rozšíření nemá povoleno číst tento web (přístup prohlížeče k webu)."
   },
   "popup_alt": {
-    "message": "Při kliknutí na odkaz podržte Alt, aby ho stáhl prohlížeč."
+    "message": "Při kliknutí na odkaz podržte $key$, aby ho stáhl prohlížeč.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Média na této stránce"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Pouze titulky"
+  },
+  "video_thumb_only": {
+    "message": "Pouze miniatura"
   },
   "video_failed": {
     "message": "Aplikace Mister Download Manager není nainstalovaná nebo se nespustila"

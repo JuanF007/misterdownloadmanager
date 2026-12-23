@@ -17,7 +17,6 @@ loopback | crates/remote/tests/server.rs | for listen in ["0.0.0.0" | addresses 
 # data-dir
 data-dir | crates/cli/tests/launcher.rs | | the launcher starts this test's own program, copied in as a stand-in for the app; no MDM runs
 data-dir | tools/lab/macos/showcase.sh | | lib.sh's start function gives every copy its own MDM_DATA_DIR (mdm_settings writes it first)
-data-dir | tools/lab/update/upd-win.ps1 | | each copy is portable, with its own data folder beside it (data\ next to the copied program)
 
 # android-exported
 android-exported | android/app/src/main/AndroidManifest.xml | .MainActivity | the launcher activity: Android starts it, and it takes shared links and files (SEND, VIEW)
@@ -36,7 +35,7 @@ debug-code | crates/app/src/pacfetch.rs | eprintln!( | a proxy script that can't
 # private-path
 private-path | CLAUDE.md | @notes/ | the agent guide's include of an optional, git-ignored notes file; it names no computer or person
 
-# english-row: words a language uses as they are in English (a native speaker kept them on Weblate).
-english-row | i18n/it.tsv | Offline | Italian uses "offline" as it is (kept by an Italian translator on Weblate)
+# english-row: words a language uses as they are in English (a native speaker kept them).
+english-row | i18n/it.tsv | Offline | Italian uses "offline" as it is (kept by an Italian translator)
 english-row | i18n/sv.tsv | Maximum | the Swedish word is the same (suggested by a Swedish translator)
 english-row | i18n/sv.tsv | Ma&ximum | the Swedish word is the same (suggested by a Swedish translator)

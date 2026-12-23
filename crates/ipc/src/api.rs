@@ -509,6 +509,10 @@ pub struct VideoLookupAnswer {
     /// (#2731, [`crate::VideoPick::subs_only`]). False from an app older than the field.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub subs_only: bool,
+    /// `ready`: the page names a picture of the video, so the menu may offer "Thumbnail only"
+    /// (#3524, [`crate::VideoPick::thumb_only`]). False from an app older than the field.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub thumb_only: bool,
 }
 
 /// One subtitle track offered by the browser's quality menu.

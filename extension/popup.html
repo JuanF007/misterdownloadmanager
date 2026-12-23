@@ -17,6 +17,8 @@
     </header>
     <div id="problem" class="problem" hidden>
       <p id="problem-text"></p>
+      <!-- The browser's own words for it (#3620), in English whatever the language. -->
+      <p id="problem-said" class="problem-said" dir="ltr" lang="en" hidden></p>
       <a id="fix" class="link" data-i18n="popup_fix" target="_blank" rel="noopener"></a>
     </div>
     <!-- A copy loaded by hand: it won't update itself; the store's will (#1613). -->
@@ -127,7 +129,7 @@
           </div>
           <p id="images-said" class="note" role="status" hidden></p>
         </section>
-        <p class="note tip" data-i18n="popup_alt"></p>
+        <p id="popup-alt" class="note tip"></p>
       </div>
     </section>
 

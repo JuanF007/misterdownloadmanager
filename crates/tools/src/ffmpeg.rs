@@ -420,10 +420,7 @@ pub fn installed(dir: &Path) -> Option<Installed> {
 
 /// MDM's own install in `dir`.
 fn own(dir: &Path) -> Option<Installed> {
-    std::fs::read(dir.join("ffmpeg").join("current.json"))
-        .ok()
-        .and_then(|text| serde_json::from_slice::<Installed>(&text).ok())
-        .filter(|i| i.exe.is_file())
+    crate::autoupdate::current_in(&dir.join("ffmpeg"))
 }
 
 /// Install the build MDM's signed list names into `dir` unless the installed one is as new, the
@@ -525,9 +522,34 @@ async fn install_from(
             settled,
         });
     }
-    // Download to a file beside the install (MDM's own build: about 7 MB; BtbN's: 80), checked
-    // against the list's SHA-256.
-    std::fs::create_dir_all(&root)?;
+    let exe = download_build(build, own_build, &root, &root, net, progress).await?;
+    tracing::info!("ffmpeg {version} verified against MDM's signed list and installed");
+    let settled = Some(crate::autoupdate::settle(
+        &root,
+        Installed {
+            version: version.clone(),
+            exe,
+        },
+    )?);
+    Ok(Got {
+        latest: version,
+        settled,
+    })
+}
+
+/// Download `build` (for `own_build`, `win64`) to a file in `root` (MDM's own build: about 7 MB;
+/// BtbN's: 80), checked against the SHA-256 the list gives, and unpack it into
+/// `into/<version>/`: its program.
+async fn download_build(
+    build: &Build,
+    own_build: &str,
+    root: &Path,
+    into: &Path,
+    net: &mdm_engine::Options,
+    progress: Option<&crate::update::Progress>,
+) -> Result<PathBuf, Error> {
+    let version = &build.version;
+    std::fs::create_dir_all(root)?;
     // Named by its checksum: one build's cut-off download resumes, never another's. A zip on
     // Windows, a tar.xz on Linux and macOS (only MDM's own builds come as one).
     let tar_xz = build.name.ends_with(".tar.xz");
@@ -543,24 +565,12 @@ async fn install_from(
         "ffmpeg"
     };
     let res = if tar_xz {
-        unpack_tar_xz(&zip_path, &root, &version, exe)
+        unpack_tar_xz(&zip_path, into, version, exe)
     } else {
-        unpack(&zip_path, &root, &version, &build.url)
+        unpack(&zip_path, into, version, &build.url)
     };
     let _ = std::fs::remove_file(&zip_path);
-    let exe = res?;
-    tracing::info!("ffmpeg {version} verified against MDM's signed list and installed");
-    let settled = Some(crate::autoupdate::settle(
-        &root,
-        Installed {
-            version: version.clone(),
-            exe,
-        },
-    )?);
-    Ok(Got {
-        latest: version,
-        settled,
-    })
+    res
 }
 
 /// The build of ffmpeg MDM's installer or zip brought ([`BUNDLED`], beside the program), if
@@ -625,23 +635,318 @@ fn place_from(
     }
     let list = parse(list).map_err(Error::FfmpegList)?;
     let build = list.build_for(os, arch).map_err(Error::FfmpegList)?;
+    let exe = unpack_brought(zip, build, &root)?;
+    let version = build.version.clone();
+    tracing::info!("ffmpeg {version} that came with MDM checked against its list: placed");
+    let settled = crate::autoupdate::settle(&root, Installed { version, exe })?;
+    Ok(Some(settled))
+}
+
+/// Unpack `zip` into `into/<version>/`, once it is `build` (its SHA-256): its program.
+fn unpack_brought(zip: &Path, build: &Build, into: &Path) -> Result<PathBuf, Error> {
     if crate::sha256_of(zip)? != build.sha256 {
         return Err(Error::FfmpegList(ListError::NotListed));
     }
-    let version = build.version.clone();
-    let exe = if build.name.ends_with(".tar.xz") {
-        let exe = if os == "windows" {
+    if build.name.ends_with(".tar.xz") {
+        let exe = if build.os == "windows" {
             "ffmpeg.exe"
         } else {
             "ffmpeg"
         };
-        unpack_tar_xz(zip, &root, &version, exe)?
+        unpack_tar_xz(zip, into, &build.version, exe)
     } else {
-        unpack(zip, &root, &version, &build.url)?
+        unpack(zip, into, &build.version, &build.url)
+    }
+}
+
+// ---- Repair (#3540) ----------------------------------------------------------------------------
+
+/// What came of an ffmpeg that failed a download ([`mend`]).
+#[derive(Clone, Debug)]
+pub enum Mended {
+    /// Left as it is: it starts, or it isn't MDM's own copy (the person's or the system's is only
+    /// reported), or what stops it isn't its files.
+    Left,
+    /// A fresh copy is in its place, and starts: the download may go on.
+    Repaired,
+    /// MDM installed it again and it can't start all the same (or no longer): no second time now.
+    Again,
+    /// It couldn't be installed again (why).
+    Failed(std::sync::Arc<Error>),
+}
+
+/// The last repair here: of which program, when it ended, what came of it.
+static LAST_REPAIR: std::sync::Mutex<Option<(PathBuf, std::time::Instant, Mended)>> =
+    std::sync::Mutex::new(None);
+/// One repair at a time in this copy of MDM; the install lock keeps other copies' apart.
+static REPAIRING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// How long a repair waits for another install of ffmpeg under way (an update's, another copy of
+/// MDM's repair) to end.
+const REPAIR_WAITS: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// A build and the list it is checked against, for a repair to take as the one that came with MDM
+/// ([`bring`], tests).
+static BROUGHT: std::sync::RwLock<Option<(PathBuf, String)>> = std::sync::RwLock::new(None);
+
+/// Tests only: a repair takes the build in this file, checked against this list, as the one that
+/// came with MDM. Does nothing in a release build.
+#[doc(hidden)]
+pub fn bring(brought: Option<(PathBuf, String)>) {
+    if cfg!(debug_assertions) {
+        *BROUGHT.write().unwrap_or_else(|e| e.into_inner()) = brought;
+    }
+}
+
+/// Where a repair takes its fresh copy from.
+struct Fresh<'a> {
+    /// The build that came with MDM, and the list that must name it.
+    brought: Option<(PathBuf, String)>,
+    /// Else the one MDM's signed list (`source`) names, downloaded this way.
+    net: Option<&'a mdm_engine::Options>,
+    source: Source<'a>,
+    system: (&'a str, &'a str),
+}
+
+/// MDM's own ffmpeg `exe` (in the tools folder `dir`) failed a download whose run began at `began`:
+/// when it can't start (a file of it missing, damaged or blocked), it is installed again (#3540),
+/// in its place, so that every download under way goes on naming the right one, and asked to
+/// start. The fresh copy is the one that came with MDM, where there is one no older than the
+/// broken one, else a download; both are checked as a first install is. `again`: this download had
+/// it repaired already.
+///
+/// - Never a copy the person chose, nor the system's: [`Mended::Left`]. Android's and a Flatpak's
+///   come with the app or its runtime, which alone can mend them: left too.
+/// - One repair for all the downloads it fails at once: the others wait, and get what came of it.
+/// - Once in [`crate::autoupdate::HEAL_EVERY`]: when something takes the new copy away again (a
+///   security program), that is said, and it isn't installed over and over.
+///
+/// `say` is told as a repair starts and ends, for the download's log. Runs programs and makes file
+/// calls: for a download's own thread.
+pub async fn mend(
+    dir: &Path,
+    exe: &Path,
+    net: Option<&mdm_engine::Options>,
+    began: std::time::Instant,
+    again: bool,
+    say: &(dyn Fn(String) + Sync),
+) -> Mended {
+    if !available() || crate::helpers_frozen() {
+        return Mended::Left;
+    }
+    let for_tests = BROUGHT.read().unwrap_or_else(|e| e.into_inner()).clone();
+    let list = list_url();
+    let fresh = Fresh {
+        brought: for_tests.or_else(|| Some((bundled_zip()?, BUILT_WITH.to_owned()))),
+        net,
+        source: Source {
+            list: &list,
+            signed: &crate::signed_by_mdm,
+        },
+        system: (std::env::consts::OS, std::env::consts::ARCH),
     };
-    tracing::info!("ffmpeg {version} that came with MDM checked against its list: placed");
-    let settled = crate::autoupdate::settle(&root, Installed { version, exe })?;
-    Ok(Some(settled))
+    mend_with(dir, exe, &fresh, began, again, say).await
+}
+
+/// [`mend`] with a copy from `fresh`.
+async fn mend_with(
+    dir: &Path,
+    exe: &Path,
+    fresh: &Fresh<'_>,
+    began: std::time::Instant,
+    again: bool,
+    say: &(dyn Fn(String) + Sync),
+) -> Mended {
+    if mine(dir, exe).is_none() {
+        return Mended::Left;
+    }
+    let _one = REPAIRING.lock().await;
+    let last = || LAST_REPAIR.lock().unwrap_or_else(|e| e.into_inner());
+    // Repaired (or tried) for another download since this run began: that repair is this one's.
+    let shared = last()
+        .as_ref()
+        .filter(|(of, ended, _)| of == exe && *ended >= began)
+        .map(|(_, _, got)| got.clone());
+    if let Some(got) = shared {
+        return got;
+    }
+    let got = mend_alone(dir, exe, fresh, began, again, say)
+        .await
+        .unwrap_or_else(|e| {
+            tracing::warn!("MDM's own ffmpeg couldn't be installed again: {e}");
+            Mended::Failed(std::sync::Arc::new(e))
+        });
+    if !matches!(got, Mended::Left) {
+        *last() = Some((exe.to_owned(), std::time::Instant::now(), got.clone()));
+    }
+    got
+}
+
+/// MDM's own copy, when `exe` is it (its program may be gone) and the person chose no other.
+fn mine(dir: &Path, exe: &Path) -> Option<Installed> {
+    if crate::chosen::chosen(dir, crate::chosen::Helper::Ffmpeg).is_some() {
+        return None;
+    }
+    let root = dir.join("ffmpeg");
+    let current = std::fs::read(root.join("current.json")).ok()?;
+    serde_json::from_slice::<Installed>(&current)
+        .ok()
+        .filter(|i| i.exe == exe && exe.starts_with(&root))
+}
+
+/// [`mend_with`]'s work, one at a time.
+async fn mend_alone(
+    dir: &Path,
+    exe: &Path,
+    fresh: &Fresh<'_>,
+    began: std::time::Instant,
+    again: bool,
+    say: &(dyn Fn(String) + Sync),
+) -> Result<Mended, Error> {
+    use crate::autoupdate::{self as au, Tool};
+    let root = dir.join("ffmpeg");
+    let waits = std::time::Instant::now() + REPAIR_WAITS;
+    let _installing = loop {
+        match au::installing(&root, "ffmpeg") {
+            Err(Error::Busy(_)) if std::time::Instant::now() < waits => {
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            }
+            got => break got?,
+        }
+    };
+    // As it is now: another copy of MDM may have mended or changed it meanwhile.
+    let Some(current) = mine(dir, exe) else {
+        return Ok(Mended::Left);
+    };
+    let repaired = au::read(dir).of(Tool::Ffmpeg).repaired;
+    let now = au::unix_now();
+    let why = match answers(exe) {
+        Err(e) if e.broken => e.why,
+        Err(_) => return Ok(Mended::Left),
+        Ok(()) => {
+            let since = now - began.elapsed().as_secs() as i64;
+            return Ok(match repaired {
+                Some(at) if at >= since => Mended::Repaired,
+                _ => Mended::Left,
+            });
+        }
+    };
+    if again || repaired.is_some_and(|at| (0..au::HEAL_EVERY).contains(&(now - at))) {
+        tracing::warn!("MDM's own ffmpeg can't start again after its repair: {why}");
+        return Ok(Mended::Again);
+    }
+    tracing::warn!("MDM's own ffmpeg can't start ({why}): installing it again");
+    say(format!(
+        "MDM's own ffmpeg can't start ({why}): installing it again"
+    ));
+    // Unpacked beside it first (a folder that passes for no version), then file by file into its
+    // place.
+    let aside = root.join(".repair");
+    let _ = std::fs::remove_dir_all(&aside);
+    let placed = match fresh_copy(&current, &root, &aside, fresh).await {
+        Ok((version, new)) => put_in_place(&new, exe).map(|()| version),
+        Err(e) => Err(e),
+    };
+    let _ = std::fs::remove_dir_all(&aside);
+    let version = placed?;
+    if version != current.version {
+        let now = Installed {
+            version: version.clone(),
+            exe: exe.to_owned(),
+        };
+        let json = serde_json::to_vec_pretty(&now).map_err(std::io::Error::other)?;
+        craft_atomic::atomic_write(&root.join("current.json"), &json)?;
+    }
+    au::change(dir, |s| {
+        let t = s.tools.entry(Tool::Ffmpeg.name().to_owned()).or_default();
+        t.repaired = Some(au::unix_now());
+    });
+    Ok(match answers(exe) {
+        Ok(()) => {
+            tracing::info!("MDM's own ffmpeg {version} installed again: it starts");
+            say(format!("ffmpeg {version} is installed again"));
+            Mended::Repaired
+        }
+        Err(e) => {
+            tracing::warn!("MDM's own ffmpeg {version} installed again can't start: {e}");
+            Mended::Again
+        }
+    })
+}
+
+/// Whether `exe` answers `-version`, as yt-dlp asks it. One just written may be held for a moment
+/// by another program starting then (Linux): asked again, for 2 s at most.
+fn answers(exe: &Path) -> Result<(), crate::proc::NoStart> {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    loop {
+        match crate::proc::starts(exe, "-version", std::time::Duration::from_secs(20)) {
+            Err(e) if e.busy && std::time::Instant::now() < until => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            got => return got,
+        }
+    }
+}
+
+/// A checked copy of ffmpeg no older than `current`, unpacked into `aside/<version>/`: its version
+/// and its program. The one that came with MDM, else the one MDM's signed list names.
+async fn fresh_copy(
+    current: &Installed,
+    root: &Path,
+    aside: &Path,
+    fresh: &Fresh<'_>,
+) -> Result<(String, PathBuf), Error> {
+    let (os, arch) = fresh.system;
+    // Never an older one in its place: an update to the version the folder is named after would
+    // then be unpacked over the copy in use.
+    let older = |version: &str| newer(&current.version, version);
+    if let Some((zip, list)) = &fresh.brought {
+        let list = parse(list).map_err(Error::FfmpegList)?;
+        let build = list.build_for(os, arch).map_err(Error::FfmpegList)?;
+        if !older(&build.version) {
+            match unpack_brought(zip, build, aside) {
+                Ok(exe) => {
+                    tracing::info!("ffmpeg {} that came with MDM is used again", build.version);
+                    return Ok((build.version.clone(), exe));
+                }
+                Err(e) => tracing::warn!(
+                    "the ffmpeg that came with MDM wasn't used ({e}): it is downloaded instead"
+                ),
+            }
+        }
+    }
+    let missing = || Error::Missing("ffmpeg build to install again".into());
+    let (Some(net), Some(own_build)) = (fresh.net, build_for(os, arch)) else {
+        return Err(missing());
+    };
+    let list = checked_list(root, net, &fresh.source)
+        .await
+        .map_err(Error::FfmpegList)?;
+    let build = list.build_for(os, arch).map_err(Error::FfmpegList)?;
+    if older(&build.version) {
+        return Err(missing());
+    }
+    let exe = download_build(build, own_build, root, aside, net, None).await?;
+    tracing::info!("ffmpeg {} downloaded again", build.version);
+    Ok((build.version.clone(), exe))
+}
+
+/// Move the files of the build whose program is `new` over those of the one whose program is
+/// `exe`, the program itself last.
+fn put_in_place(new: &Path, exe: &Path) -> Result<(), Error> {
+    let folder_of = |p: &Path| p.parent().map(Path::to_owned).unwrap_or_default();
+    let (from, to) = (folder_of(new), folder_of(exe));
+    std::fs::create_dir_all(&to)?;
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&from)?
+        .map(|e| e.map(|e| e.path()))
+        .collect::<Result<_, _>>()?;
+    files.sort_by_key(|f| f == new);
+    for f in files {
+        let name = f.file_name().unwrap_or_default();
+        // A security program may hold a file just written for a moment.
+        crate::video::retrying(|| std::fs::rename(&f, to.join(name)))?;
+    }
+    Ok(())
 }
 
 /// `root/<version>/`, the folder a build is unpacked into, made; a version that isn't a plain
@@ -1570,6 +1875,104 @@ mod tests {
             crate::autoupdate::previous_in(&d.join("ffmpeg")).map(|p| p.version),
             Some("9.1.20261207".to_owned())
         );
+    }
+
+    /// #3540: a copy that can't start, with none brought by MDM (or only an older one), is installed
+    /// again from the signed list, in its place, under the version it now is; a build that isn't
+    /// the one the list names leaves everything as it was.
+    #[tokio::test]
+    async fn a_broken_copy_is_installed_again_from_the_signed_list() {
+        let files = tempfile::tempdir().unwrap();
+        let f = files.path();
+        let name = "mdm-ffmpeg-9.1-20261231-win64.zip";
+        zip_of(&f.join(name), "a newer build");
+        let lab = mdm_labserver::LabServer::start(mdm_labserver::Config {
+            files: Some(f.to_owned()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        let key = crate::openpgp::TestKey::new();
+        let public = key.public_armored();
+        let signed = move |data: &[u8], sig: &[u8]| crate::signed_by(&public, data, sig);
+        let line = own_line(
+            &f.join(name),
+            "9.1.20261231",
+            &lab.url(&format!("/files/{name}")),
+        );
+        let publish = |file: &str, line: &str| {
+            let text = format!("{FORMAT}\nsequence 5\n{line}");
+            std::fs::write(f.join(file), &text).unwrap();
+            std::fs::write(f.join(format!("{file}.sig")), key.sign(text.as_bytes())).unwrap();
+            lab.url(&format!("/files/{file}"))
+        };
+        let good = publish("good.txt", &line);
+        let sum = line.split(' ').nth(4).unwrap();
+        let wrong = publish("wrong.txt", &line.replace(sum, &hex::encode([7; 32])));
+        // What came with MDM is older than the broken copy: not used.
+        let brought = f.join("ffmpeg.zip");
+        zip_of(&brought, "an older build");
+        let older = format!(
+            "{FORMAT}\nsequence 4\n{}",
+            own_line(
+                &brought,
+                "9.1.20261201",
+                "https://x/mdm-ffmpeg-9.1-20261201-win64.zip"
+            )
+        );
+        let net = crate::net(mdm_engine::Proxy::None);
+        let tools = tempfile::tempdir().unwrap();
+        let d = tools.path();
+        let root = d.join("ffmpeg");
+        let exe = root.join("9.1.20261207").join("ffmpeg.exe");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(&exe, "").unwrap();
+        let was = Installed {
+            version: "9.1.20261207".into(),
+            exe: exe.clone(),
+        };
+        std::fs::write(root.join("current.json"), serde_json::to_vec(&was).unwrap()).unwrap();
+        let mend = async |list: &str| {
+            let fresh = Fresh {
+                brought: Some((brought.clone(), older.clone())),
+                net: Some(&net),
+                source: Source {
+                    list,
+                    signed: &signed,
+                },
+                system: ("windows", "x86_64"),
+            };
+            mend_with(d, &exe, &fresh, std::time::Instant::now(), false, &|_| ()).await
+        };
+
+        let got = mend(&wrong).await;
+        assert!(
+            matches!(&got, Mended::Failed(e) if matches!(**e, Error::FfmpegList(ListError::NotListed))),
+            "{got:?}"
+        );
+        assert_eq!(std::fs::read(&exe).unwrap(), b"", "left as it was");
+        assert_eq!(own(d), Some(was));
+
+        // Installed again (this test's build is no program: it can't start either, and says so).
+        let got = mend(&good).await;
+        assert!(matches!(got, Mended::Again), "{got:?}");
+        assert_eq!(std::fs::read_to_string(&exe).unwrap(), "a newer build");
+        assert!(exe.with_file_name("avcodec-62.dll").is_file());
+        assert_eq!(
+            own(d),
+            Some(Installed {
+                version: "9.1.20261231".into(),
+                exe: exe.clone()
+            }),
+            "in its place, under its version"
+        );
+        assert!(!root.join(".repair").exists());
+
+        // Broken again within the time: not installed a second time.
+        std::fs::write(&exe, "").unwrap();
+        let got = mend(&good).await;
+        assert!(matches!(got, Mended::Again), "{got:?}");
+        assert_eq!(std::fs::read(&exe).unwrap(), b"");
     }
 
     /// #2350: the list this MDM is built with names MDM's own build for each Windows processor

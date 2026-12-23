@@ -269,6 +269,22 @@ fn the_edge_addons_copy_is_served() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// #3620: the app starts the host as a browser does, to see that it can, and asks it
+/// `HOST_CHECK`: one answer, no browser noted as connected, the app not called.
+#[test]
+fn the_apps_check_is_answered_and_leaves_nothing() {
+    let dir = data_dir("check", serde_json::json!({}));
+    let app = fake_app(&dir, "ok");
+    let check = serde_json::from_str(mdm_ipc::extension::HOST_CHECK).unwrap();
+    let (replies, ok) = run(&dir, CALLER, &[check]);
+    assert!(ok);
+    assert_eq!(replies.len(), 1, "{replies:?}");
+    assert_eq!(replies[0]["why"], "refused", "{replies:?}");
+    assert!(!dir.join("extension-seen").exists(), "a browser was noted");
+    assert!(app.try_recv().is_err(), "the app was called");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn strangers_are_refused() {
     let dir = data_dir("strangers", serde_json::json!({}));

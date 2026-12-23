@@ -186,7 +186,25 @@
     "message": "Plėtiniui neleidžiama skaityti šios svetainės (naršyklės prieiga prie svetainės)."
   },
   "popup_alt": {
-    "message": "Laikykite nuspaudę Alt ir spustelėkite nuorodą, kad ją atsisiųstų naršyklė."
+    "message": "Laikykite nuspaudę $key$ ir spustelėkite nuorodą, kad ją atsisiųstų naršyklė.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Medija šiame puslapyje"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Tik subtitrai"
+  },
+  "video_thumb_only": {
+    "message": "Tik miniatiūra"
   },
   "video_failed": {
     "message": "Mister Download Manager neįdiegta arba nepasileido"

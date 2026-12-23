@@ -186,7 +186,25 @@
     "message": "Utvidelsen har ikke tillatelse til å lese dette nettstedet (nettleserens nettstedstilgang)."
   },
   "popup_alt": {
-    "message": "Hold Alt mens du klikker på en kobling for å la nettleseren laste den ned."
+    "message": "Hold $key$ mens du klikker på en kobling for å la nettleseren laste den ned.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "bypass_key_alt": {
+    "message": "Alt"
+  },
+  "bypass_key_ctrl": {
+    "message": "Ctrl"
+  },
+  "bypass_key_shift": {
+    "message": "Shift"
+  },
+  "bypass_key_delete": {
+    "message": "Del/Delete"
   },
   "popup_media": {
     "message": "Medier på denne siden"
@@ -416,6 +434,9 @@
   },
   "video_subs_only": {
     "message": "Kun undertekster"
+  },
+  "video_thumb_only": {
+    "message": "Kun miniatyrbilde"
   },
   "video_failed": {
     "message": "Mister Download Manager er ikke installert eller startet ikke"

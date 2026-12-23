@@ -48,8 +48,12 @@ winget, AUR or any other package.
    [`changes/`](changes) (one per change, [CONTRIBUTING.md](CONTRIBUTING.md#changelog-entries)),
    and deletes them: its sections in the order Added, Changed, Deprecated, Removed, Fixed,
    Security, and each section's entries in their files' names' order (rename a file to move its
-   entry). Read the section through before merging. [ROADMAP.md](ROADMAP.md) moves the version
-   to done. The website's "Coming with version X.Y.Z" notes go by themselves.
+   entry). Read the section through before merging.
+   `python tools/release/roadmap.py assemble` puts the lines of [`roadmap/`](roadmap) into
+   [ROADMAP.md](ROADMAP.md) and deletes their files; it changes nothing, and says which file to
+   fix, when a line replaces an item it can't find. Then, by hand, "Done since" becomes the
+   version's section, an empty `## Done since X.Y.Z` with its note takes its place, and the
+   page's first lines name the version. The website's "Coming with version X.Y.Z" notes go by themselves.
 2. Before the tag: on main, `python tools/i18n/translate.py --all` fills the texts the cycle added
    (it sends only the rows a catalog lacks; commit its catalogs in their own pull request).
    `python tools/i18n/complete_check.py` lists what is still missing per language; the release

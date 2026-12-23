@@ -128,6 +128,9 @@ button, input { font: inherit; color: inherit; }
 .conn.warn .dot { background: var(--warn); }
 .problem { margin: 0 12px 8px; padding: 8px 10px; border-radius: var(--r); background: var(--bad-soft); border: 1px solid var(--bad-line); font-size: 12px; }
 .problem p { margin: 0 0 2px; }
+.problem .problem-said { color: var(--text-2); overflow-wrap: anywhere; user-select: text; }
+/* Its words run left to right; the line still starts where the others do. */
+[dir="rtl"] .problem-said { text-align: right; }
 
 /* ---- buttons ----------------------------------------------------------------------------- */
 .btn {

@@ -124,6 +124,12 @@ pub struct Command {
     #[serde(skip)]
     #[schemars(skip)]
     pub received: Option<Received>,
+    /// Set by the Android app alone, on a download another app on the phone handed over (#2173,
+    /// never read from a request line): any app can send one, so the download's window always
+    /// opens and a duplicate is always asked about, whatever Options says.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub ask_first: bool,
     /// The aria2-compatible RPC server (#2171, crates/aria2): a program speaking aria2's RPC asks
     /// (never read from a request line); answered with an [`aria2::Answer`].
     #[serde(skip)]
@@ -418,7 +424,16 @@ pub struct VideoPick {
     /// ([`api::VideoLookupAnswer::subs_only`]), with `choice` [`SUBS_ONLY_CHOICE`].
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub subs_only: bool,
+    /// The menu's "Thumbnail only" (#3524): the video's picture alone, saved as the Download video
+    /// window's choice saves it, instead of a quality. Sent only when the look-up's answer offered
+    /// it ([`api::VideoLookupAnswer::thumb_only`]), with `choice` [`THUMB_ONLY_CHOICE`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub thumb_only: bool,
 }
+
+/// [`VideoPick::choice`] with [`VideoPick::thumb_only`] (#3524): beyond every list, as
+/// [`SUBS_ONLY_CHOICE`], for an app that doesn't know the field.
+pub const THUMB_ONLY_CHOICE: usize = SUBS_ONLY_CHOICE + 1;
 
 /// [`VideoPick::choice`] with [`VideoPick::subs_only`] (#2731): a place no menu has (0.6.0's
 /// app takes at most 96 and refuses any other, answering `use-window`), so an app that doesn't

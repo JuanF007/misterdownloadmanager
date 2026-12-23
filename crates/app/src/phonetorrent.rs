@@ -161,7 +161,7 @@ impl App {
                                 "down",
                                 crate::i18n::t("Transfer rate"),
                                 "",
-                                &crate::i18n::ltr(&crate::app::phone::phone_rate(s.down_speed)),
+                                &crate::i18n::ltr(&crate::app::phone::phone_rate(item.rate())),
                             );
                             field(
                                 ui,
